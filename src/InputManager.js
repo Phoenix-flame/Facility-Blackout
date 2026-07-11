@@ -1,0 +1,8 @@
+export class InputManager{
+  constructor(element){this.element=element;this.keys=new Set();this.pressed=new Set();this.mouse={dx:0,dy:0,left:false,right:false,wheel:0,leftPressed:false};this.locked=false;this.enabled=false;this.onLockChange=null;this.bind()}
+  bind(){window.addEventListener("keydown",e=>{if(!this.keys.has(e.code))this.pressed.add(e.code);this.keys.add(e.code);if(["Space","ArrowUp","ArrowDown"].includes(e.code))e.preventDefault()});window.addEventListener("keyup",e=>this.keys.delete(e.code));window.addEventListener("mousedown",e=>{if(e.button===0){if(!this.mouse.left)this.mouse.leftPressed=true;this.mouse.left=true}if(e.button===2)this.mouse.right=true});window.addEventListener("mouseup",e=>{if(e.button===0)this.mouse.left=false;if(e.button===2)this.mouse.right=false});window.addEventListener("mousemove",e=>{if(this.locked){this.mouse.dx+=e.movementX;this.mouse.dy+=e.movementY}});window.addEventListener("wheel",e=>{this.mouse.wheel+=Math.sign(e.deltaY)},{passive:true});window.addEventListener("contextmenu",e=>e.preventDefault());document.addEventListener("pointerlockchange",()=>{this.locked=document.pointerLockElement===this.element;this.onLockChange?.(this.locked)});window.addEventListener("blur",()=>{this.keys.clear();this.mouse.left=this.mouse.right=false})}
+  requestLock(){if(this.element.requestPointerLock)this.element.requestPointerLock();else throw new Error("Pointer Lock is not supported by this browser.")}
+  isDown(...codes){return codes.some(c=>this.keys.has(c))}
+  consume(code){if(!this.pressed.has(code))return false;this.pressed.delete(code);return true}
+  endFrame(){this.mouse.dx=0;this.mouse.dy=0;this.mouse.wheel=0;this.mouse.leftPressed=false;this.pressed.clear()}
+}

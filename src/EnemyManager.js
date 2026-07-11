@@ -1,0 +1,15 @@
+import * as THREE from "three";
+import { TILE } from "./config.js";
+import { distance2D,segmentSphere,cellCenter,worldToCell } from "./utils.js";
+import { Enemy } from "./Enemy.js";
+export class EnemyManager{
+  constructor(game,spawns){this.game=game;this.items=[];const countFactor=game.difficulty.count;spawns.forEach((s,i)=>{if(i<3||Math.random()<=countFactor)this.items.push(new Enemy(this,[s[0],s[1]],s[2]))})}
+  update(dt,time){for(const e of this.items)e.update(dt,time)}
+  raycast(origin,direction,maxDistance){let best=null;for(const enemy of this.items){if(!enemy.alive)continue;const center=enemy.position.clone();center.y+=enemy.type==="heavy"?.45:0;const distance=segmentSphere(origin,direction,center,enemy.radius*(enemy.type==="heavy"?1.2:1),maxDistance);if(distance!=null&&(!best||distance<best.distance))best={enemy,distance,point:origin.clone().addScaledVector(direction,distance)}}return best}
+  alertNearby(position,radius){for(const e of this.items)if(e.alive&&distance2D(e.position,position)<radius)e.alert(position)}
+  separation(enemy){const result=new THREE.Vector3();for(const other of this.items){if(other===enemy||!other.alive)continue;const d=distance2D(enemy.position,other.position);if(d>0&&d<enemy.radius+other.radius+.35)result.add(new THREE.Vector3(enemy.position.x-other.position.x,0,enemy.position.z-other.position.z).normalize().multiplyScalar(1-d/(enemy.radius+other.radius+.35)))}return result}
+  findPath(start,target){const sx=worldToCell(start.x),sz=worldToCell(start.z),tx=worldToCell(target.x),tz=worldToCell(target.z),key=(x,z)=>`${x},${z}`,open=[{x:sx,z:sz,g:0,f:0}],came=new Map(),cost=new Map([[key(sx,sz),0]]),dirs=[[1,0],[-1,0],[0,1],[0,-1]],limit=350;let iterations=0,found=null;while(open.length&&iterations++<limit){open.sort((a,b)=>a.f-b.f);const current=open.shift();if(current.x===tx&&current.z===tz){found=current;break}for(const [dx,dz] of dirs){const x=current.x+dx,z=current.z+dz;if(this.game.level.isSolidCell(x,z))continue;const k=key(x,z),g=current.g+1;if(g<(cost.get(k)??Infinity)){cost.set(k,g);came.set(k,current);open.push({x,z,g,f:g+Math.abs(tx-x)+Math.abs(tz-z)})}}}if(!found)return[target.clone()];const cells=[];let c=found;while(c&&!(c.x===sx&&c.z===sz)){cells.push(new THREE.Vector3(cellCenter(c.x),0,cellCenter(c.z)));c=came.get(key(c.x,c.z))}return cells.reverse().slice(0,18)}
+  onEnemyKilled(enemy){if(this.game.level.powerOn&&this.game.level.finalWaveSpawned&&this.items.every(e=>!e.alive)){this.game.level.exitActive=true;this.game.hud.notify("CONTAINMENT CLEARED — EXTRACTION OPEN");this.game.setObjective("Reach the extraction elevator")}}
+  spawnWave(){const wave=[[24,18,"crawler"],[27,18,"crawler"],[26,12,"drone"],[20,4,"heavy"]];for(const s of wave)this.items.push(new Enemy(this,[s[0],s[1]],s[2]));this.game.level.finalWaveSpawned=true;this.game.stats.totalEnemies=this.items.length;this.alertNearby(this.game.player.position,100)}
+  clear(){for(const e of this.items)this.game.level.group.remove(e.mesh);this.items.length=0}
+}
