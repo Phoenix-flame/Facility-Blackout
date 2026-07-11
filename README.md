@@ -78,6 +78,156 @@ Copy the shape of `LEVEL_DEFINITION` in `src/data/levelDefinition.js`. Define th
 
 Settings, difficulty, and the best score persist in `localStorage`. Add `?debug=true` to the URL to display coordinates, map cell, FPS, enemy-state totals, active projectiles, and active particles.
 
+## Development roadmap
+
+The roadmap develops depth before adding breadth. Each milestone must remain playable on its own, preserve the retro visual identity, and keep gameplay data outside runtime classes where practical.
+
+### Milestone order
+
+| Version | Focus | Playable outcome |
+| --- | --- | --- |
+| `0.10` | Architecture | Clear system folders and focused data modules. Completed. |
+| `0.11` | Vertical slice | Better combat, tactical AI, an energy weapon, a sentry variant, terminal defense, checkpoints, and mission ranking. |
+| `0.12` | Facility campaign | Four connected zones, varied objectives, shortcuts, encounter scripting, and a complete extraction route. |
+| `0.13` | Progression and atmosphere | Meaningful upgrades, stronger reactive lighting and sound, environmental storytelling, and dynamic music. |
+| `0.14` | Replayability | Behavioral difficulty modes, encounter variation, challenges, New Game+, seeded runs, and speedrun support. |
+| `1.0` | Release hardening | Balance, accessibility, performance budgets, regression tests, save migration, and full browser verification. |
+
+Milestones are ordered by dependency: combat feedback comes before larger encounters; AI perception comes before flanking and defense missions; campaign zones come before seeded campaign variation.
+
+### 0.11 — Combat and AI vertical slice
+
+#### Combat feedback
+
+- Add enemy hit reactions, directional knockback, stagger thresholds, and short pain states.
+- Distinguish flesh, armor, metal, concrete, and explosive impacts with different particles, colors, sounds, and decals where affordable.
+- Improve view-weapon animation with weapon-specific recoil, recovery, reload motion, muzzle flash, and movement sway.
+- Add headshots and explicit weak points to enemies that visually communicate them.
+- Give Scatter Cannon pellets individual impact feedback while combining damage reporting into one readable hit event.
+- Add a brief, optional slow-motion accent for heavy kills and multi-kills.
+- Reserve strong camera shake for explosions, heavy attacks, and powerful weapons; do not shake menus or ordinary movement.
+
+#### AI perception and tactics
+
+- Replace instant awareness with sound events carrying a position, radius, intensity, and lifetime.
+- Expand the state flow to `idle → suspicious → investigate → chase/attack → search → idle`.
+- Store and share a last-known player position between nearby alerted enemies.
+- Add cover evaluation, flanking, retreat, suppression, and role-specific preferred distances.
+- Improve separation and navigation reservations so enemies do not overlap or select the same destination.
+- Make difficulty change reaction time, coordination, search persistence, accuracy, and tactical choices—not only health and damage.
+
+#### Vertical-slice content
+
+- Add an Energy Rifle with a distinct charge/heat mechanic instead of duplicating the Pulse Carbine.
+- Add a Security Sentry variant distinct from the existing Facility Guard Drone, with a visible weak point and suppressive-fire role.
+- Add a control-room terminal-defense objective with readable preparation, defense, and completion stages.
+- Add restartable checkpoints before the defense encounter and extraction sequence.
+- Add an end-of-mission rank based on completion time, accuracy, secrets, damage taken, and optional objectives.
+
+#### Acceptance criteria
+
+- Every damaging hit produces correct material feedback and only one registered damage event.
+- Enemies can investigate a missed gunshot without knowing the player's exact current position.
+- At least one enemy can flank while another suppresses without blocking navigation.
+- Pausing freezes combat, projectiles, particles, slow motion, and looping combat audio.
+- Restarting a checkpoint restores objectives, enemies, pickups, doors, player inventory, and random state consistently.
+
+### 0.12 — Facility campaign and objectives
+
+#### Connected zones
+
+- Expand the facility into Generator and Maintenance, Research Laboratories, Security and Control, and Underground Extraction zones.
+- Give each zone a unique material palette, lighting behavior, ambient sound, landmark, enemy mix, and combat rhythm.
+- Add doors, elevators, vents, ramps, and one-way unlocks that form shortcuts back through previously visited areas.
+- Stream or activate zones in groups so inactive areas do not update enemies, effects, or expensive lights.
+
+#### Objective framework
+
+- Generalize objectives into data-defined stages with start, progress, completion, failure, HUD text, and checkpoint hooks.
+- Restore three circuit breakers in an order chosen by the player.
+- Carry a large fuse that temporarily occupies one weapon slot.
+- Defend a terminal while a visible override timer progresses.
+- Destroy infected machinery with weak points and escalating enemy responses.
+- Escort a maintenance drone whose route can pause, reroute, and recover from combat.
+- Offer a safer extraction route and a faster high-risk route with different encounters and ranking effects.
+
+#### Encounter direction
+
+- Define encounters as data: trigger area, spawn groups, pacing rules, reinforcements, completion rule, and rewards.
+- Introduce enemies gradually and avoid spawning them directly in the player's view.
+- Give every arena cover, retreat space, at least two movement routes, and a recognizable exit.
+
+#### Acceptance criteria
+
+- The campaign can be completed from a new game through extraction without debug commands.
+- Every main objective and shortcut survives save/checkpoint restoration.
+- Each zone is recognizable from a screenshot without relying on HUD text.
+- No required key, fuse, switch, escort target, or enemy can become permanently unreachable.
+
+### 0.13 — Progression and atmosphere
+
+#### Run progression
+
+- Add weapon upgrades that change behavior: alternate fire, charge behavior, pellet pattern, reload style, or heat handling.
+- Add limited health, armor, flashlight battery, reload, and movement upgrades.
+- Add increasing access-card clearance for optional rooms and shortcuts.
+- Present upgrade choices at controlled points and prevent mutually exclusive upgrades from stacking incorrectly.
+- Prefer upgrades with visible mechanical consequences over repeated small percentage bonuses.
+
+#### Optional persistent progression
+
+- Unlock weapons, challenge modifiers, lore entries, and starting choices without permanently increasing base damage.
+- Version the save format and provide migration or safe reset behavior when data changes.
+
+#### Atmosphere
+
+- Make emergency, room, and machinery lights react to local and global power state.
+- Add layered ventilation, electrical, structural, alarm, machinery, and distant-creature ambience.
+- Use terminals, room damage, equipment placement, and short logs for environmental storytelling.
+- Use darkness as a directed encounter tool while keeping navigation and interactive objects readable.
+- Add controlled flicker events that can briefly reveal threats without becoming constant visual noise.
+- Build exploration, suspicion, combat, critical-health, and objective-complete music layers with smooth transitions.
+
+#### Acceptance criteria
+
+- Upgrades can be serialized, restored, and reflected correctly in HUD and weapon behavior.
+- Power changes have synchronized visual, audio, door, objective, and navigation consequences.
+- Music does not restart abruptly when enemies repeatedly enter and leave alert range.
+- Critical paths remain readable with the flashlight disabled and minimum supported render resolution.
+
+### 0.14 — Replayability and challenge
+
+- Expand end-of-mission ranking with clear score breakdowns and stored personal bests per difficulty.
+- Randomize eligible pickups, patrol routes, and encounter compositions while keeping mandatory progression items fixed.
+- Add optional challenge objectives such as no healing, all secrets, accuracy target, or time target.
+- Add New Game+ with remixed encounters, retained unlocks, and new upgrade combinations.
+- Add daily or user-entered seeds that reproduce placement and encounter decisions exactly.
+- Add a speedrun mode with an in-game timer, split times, deterministic seeds, and pause/loading rules.
+- Keep Recruit, Operative, and Nightmare distinct through AI behavior, resources, encounter composition, and checkpoint rules.
+
+#### Acceptance criteria
+
+- Entering the same seed and mode produces the same randomized gameplay content.
+- Randomization never blocks keys, switches, doors, objectives, or extraction.
+- Scores from incompatible rule sets are stored separately.
+- A completed run can immediately restart without stale enemies, audio nodes, lights, timers, or event listeners.
+
+### 1.0 — Architecture and release hardening
+
+- Introduce a small event interface for damage, sound, objective, checkpoint, and score events so systems do not gain direct circular dependencies.
+- Add explicit lifecycle methods for each runtime system: create, start, update, pause/resume where needed, and dispose.
+- Move encounter, objective, upgrade, and zone content into validated data definitions.
+- Add deterministic random-number generation for seeded modes and checkpoint restoration.
+- Add automated tests for math, collision, damage, inventory, objective transitions, save migration, and deterministic generation.
+- Add a browser smoke test for menu start, pointer lock, pause/resume, checkpoint restart, game over, and victory.
+- Define budgets for active enemies, particles, projectiles, dynamic lights, audio voices, draw calls, and frame time.
+- Verify desktop Chrome, Firefox, Edge, and Safari at every supported internal resolution.
+- Bundle or provide a documented local Three.js option so the final release can run without depending on a live CDN.
+
+### Scope control
+
+The `1.0` plan remains a focused single-player desktop FPS. Multiplayer, a general-purpose level editor, mobile touch controls, user accounts, and backend services are outside this roadmap. New features should enter a milestone only when they strengthen its playable outcome and include acceptance criteria.
+
 ## Project structure
 
 ```text
