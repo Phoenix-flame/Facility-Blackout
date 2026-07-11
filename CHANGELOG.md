@@ -1,17 +1,19 @@
 # Changelog
 
-## 0.11.0-alpha.1 — Combat feedback and tactical AI
+## 0.11.0 — Vertical-slice content
 
-- Added per-archetype weak points, critical hit markers, directional knockback, damage-based stagger, short pain states, and kill slow motion.
-- Added material-aware impacts and audio for flesh, armor, metal, concrete, wood, and explosive props.
-- Aggregated multi-pellet damage per enemy while preserving individual pellet impact feedback and accuracy statistics.
-- Added weapon-specific recoil motion and clearer reload animation.
-- Replaced perfect gunfire alerts with positional sound events affected by range, hearing, and occlusion.
-- Added suspicious, investigate, flank, retreat, suppress, and search behavior with shared last-known positions.
-- Added basic cover evaluation, preferred combat ranges, tactical destination reservations, and stronger separation.
-- Extended difficulty settings with coordination, search persistence, and flanking frequency.
-- Pausing now suspends generated audio along with the game simulation.
-- Added active sound-event counts to debug mode.
+- Added the experimental Energy Rifle with hold-to-charge damage, variable capacitor use, heat accumulation, overheat lockout, cooling, dedicated HUD meter, audio, and procedural weapon rendering.
+- Added the Security Sentry as a distinct armored enemy with a visible high-damage core and timed suppressive-fire bursts.
+- Replaced the immediate final wave with a staged terminal-defense sequence: preparation, player-triggered override, three timed waves, hostile clearance, and completion.
+- Added full-state checkpoints before terminal defense and extraction with pause/death restart actions.
+- Added S–D mission ranking using completion time, accuracy, secrets, damage taken, and two optional objectives.
+- Added dependency-free tests for mission-rank scoring and terminal-defense stage transitions.
+
+## 0.10.2 — Roadmap status
+
+- Added a clear roadmap status convention.
+- Crossed out only the completed architecture foundation work.
+- Kept partially implemented and future requirements uncrossed to avoid overstating progress.
 
 ## 0.10.1 — Development roadmap
 

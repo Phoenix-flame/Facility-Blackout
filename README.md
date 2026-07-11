@@ -23,7 +23,7 @@ Open `http://localhost:8080`. An internet connection is needed for the Three.js 
 - `Shift`: sprint
 - `Space` or `E`: interact with doors, switches, and secret panels
 - `R`: reload
-- `1`, `2`, `3` or mouse wheel: switch weapons
+- `1`, `2`, `3`, `4` or mouse wheel: switch weapons
 - `F`: flashlight
 - `M`: minimap
 - `P` or `Esc`: pause
@@ -31,15 +31,17 @@ Open `http://localhost:8080`. An internet connection is needed for the Three.js 
 ## Included systems
 
 - Low-resolution rendering at 320×180, 426×240, 640×360, or native resolution
-- Arc Pistol, Scatter Cannon, and automatic Pulse Carbine with magazines, reserve ammunition, reloads, recoil, spread, muzzle flashes, and procedural weapon animation
-- Aggregated pellet damage, enemy weak points, hit markers, stagger, directional knockback, kill accents, and flesh/armor/metal/concrete/wood/explosive impact feedback
-- Crawling Specimens, Facility Guard Drones, and Heavy Mutants
-- Enemy sound investigation, shared last-known positions, tactical roles, cover selection, flanking, suppression, retreat, line-of-sight checks, cached grid A* paths, reserved destinations, separation steering, melee combat, and projectile combat
+- Arc Pistol, Scatter Cannon, automatic Pulse Carbine, and charge/heat-driven Energy Rifle
+- Crawling Specimens, Facility Guard Drones, Heavy Mutants, and suppressive Security Sentries with exposed weak points
+- Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
 - Health, armor absorption, red access key, ammunition, weapons, and medical pickups
 - Sliding normal, locked, and power-dependent doors
 - Explosive barrels with splash damage and chain reactions
 - Procedural retro textures, generated sound, fog, emergency lights, flashlight, particles, HUD, minimap, objectives, settings, score, game-over, and victory screens
 - One complete data-defined facility level with ramps/raised extraction floor, a control room, storage, combat spaces, cover, a secret panel, and a final wave
+- A staged control-room terminal defense with preparation, timed waves, completion, and readable HUD progress
+- Restartable checkpoints before terminal defense and extraction
+- S–D mission ranking based on time, accuracy, secrets, damage taken, and optional objectives
 
 ## Architecture
 
@@ -59,9 +61,7 @@ The game loop clamps delta time, then updates input/player movement, weapons, en
 
 ## Enemy AI
 
-Enemies use explicit `idle`, `suspicious`, `investigate`, `chase`, `flank`, `retreat`, `suppress`, `search`, `attack`, `hurt`, and `dead` states. Vision requires range and clear grid line-of-sight. Gunfire creates a short-lived positional sound; enemies in hearing range investigate that location without receiving the player's current coordinates. Enemies that establish visual contact share their last-known position with nearby allies according to difficulty.
-
-Alert enemies periodically run A* over the collision grid and follow a cached short path. The manager assigns pressure, flank, suppress, and retreat roles, evaluates basic cover for vulnerable ranged units, reserves tactical destinations, and applies stronger separation to reduce overlap. Difficulty affects reaction, search persistence, coordination, flanking frequency, accuracy, fire rate, health, damage, and population.
+Enemies use explicit `idle`, `patrol/search`, `alert`, `chase`, `attack`, `hurt`, and `dead` states. Vision requires range and clear grid line-of-sight. Gunfire alerts nearby enemies. Alert enemies periodically run A* over the collision grid and follow a cached short path, with local separation to reduce overlap. Drones maintain ranged combat through physical projectiles; other archetypes use melee ranges.
 
 ## Editing content
 
@@ -85,12 +85,14 @@ Settings, difficulty, and the best score persist in `localStorage`. Add `?debug=
 
 The roadmap develops depth before adding breadth. Each milestone must remain playable on its own, preserve the retro visual identity, and keep gameplay data outside runtime classes where practical.
 
+Status convention: completed work is marked `✅` and written as ~~struck through~~. Uncrossed items are not fully implemented. A feature is not marked complete when only part of its required behavior exists.
+
 ### Milestone order
 
 | Version | Focus | Playable outcome |
 | --- | --- | --- |
-| `0.10` | Architecture | Clear system folders and focused data modules. Completed. |
-| `0.11` | Vertical slice | Better combat, tactical AI, an energy weapon, a sentry variant, terminal defense, checkpoints, and mission ranking. |
+| ~~`0.10`~~ | ~~Architecture~~ | ✅ ~~Clear system folders and focused data modules. Completed.~~ |
+| `0.11` | Vertical slice | Vertical-slice content is complete; broader combat-feedback and tactical-AI work remains. |
 | `0.12` | Facility campaign | Four connected zones, varied objectives, shortcuts, encounter scripting, and a complete extraction route. |
 | `0.13` | Progression and atmosphere | Meaningful upgrades, stronger reactive lighting and sound, environmental storytelling, and dynamic music. |
 | `0.14` | Replayability | Behavioral difficulty modes, encounter variation, challenges, New Game+, seeded runs, and speedrun support. |
@@ -98,36 +100,43 @@ The roadmap develops depth before adding breadth. Each milestone must remain pla
 
 Milestones are ordered by dependency: combat feedback comes before larger encounters; AI perception comes before flanking and defense missions; campaign zones come before seeded campaign variation.
 
-### 0.11 — Combat and AI vertical slice
+### 0.10 — Architecture foundation ✅
 
-Status: **in progress**. The combat-feedback and tactical-AI foundation below is implemented in `0.11.0-alpha.1`. The Energy Rifle, Security Sentry variant, terminal-defense objective, checkpoints, and mission ranking remain for the rest of the milestone.
+- [x] ~~Reorganize the flat source tree into clear runtime-system folders.~~
+- [x] ~~Separate core, player, weapon, enemy, level, physics, audio, effects, UI, shared, and data responsibilities.~~
+- [x] ~~Split the global configuration into focused game, player, weapon, enemy, and world data modules.~~
+- [x] ~~Establish `core/Game.js` as the composition root and frame-loop coordinator.~~
+- [x] ~~Update all module imports and developer documentation for the new structure.~~
+- [x] ~~Preserve the existing gameplay, controls, level content, and saved-setting keys during the refactor.~~
+
+### 0.11 — Combat and AI vertical slice
 
 #### Combat feedback
 
-- [x] Add enemy hit reactions, directional knockback, stagger thresholds, and short pain states.
-- [x] Distinguish flesh, armor, metal, concrete, wood, and explosive impacts with different particles, colors, and sounds.
-- [x] Improve view-weapon animation with weapon-specific recoil, recovery, reload motion, muzzle flash, and movement sway.
-- [x] Add headshots and explicit weak points for organic enemies and the drone's exposed eye.
-- [x] Give Scatter Cannon pellets individual impact feedback while combining target damage into one hit event.
-- [x] Add a brief slow-motion accent for weak-point and Heavy Mutant kills.
-- [x] Reserve camera shake for received damage and heavy events; menus and ordinary movement remain stable.
+- Add enemy hit reactions, directional knockback, stagger thresholds, and short pain states.
+- Distinguish flesh, armor, metal, concrete, and explosive impacts with different particles, colors, sounds, and decals where affordable.
+- Improve view-weapon animation with weapon-specific recoil, recovery, reload motion, muzzle flash, and movement sway.
+- Add headshots and explicit weak points to enemies that visually communicate them.
+- Give Scatter Cannon pellets individual impact feedback while combining damage reporting into one readable hit event.
+- Add a brief, optional slow-motion accent for heavy kills and multi-kills.
+- Reserve strong camera shake for explosions, heavy attacks, and powerful weapons; do not shake menus or ordinary movement.
 
 #### AI perception and tactics
 
-- [x] Replace instant awareness with sound events carrying a position, radius, intensity, type, and lifetime.
-- [x] Expand the state flow to `idle → suspicious → investigate → chase/attack → search → idle` with flank, retreat, suppress, hurt, and dead branches.
-- [x] Store and share a last-known player position between nearby alerted enemies.
-- [x] Add cover evaluation, flanking, retreat, suppression, and role-specific preferred distances.
-- [x] Improve separation and navigation reservations so enemies are less likely to overlap or select the same destination.
-- [x] Make difficulty change reaction time, coordination, search persistence, accuracy, and tactical choices—not only health and damage.
+- Replace instant awareness with sound events carrying a position, radius, intensity, and lifetime.
+- Expand the state flow to `idle → suspicious → investigate → chase/attack → search → idle`.
+- Store and share a last-known player position between nearby alerted enemies.
+- Add cover evaluation, flanking, retreat, suppression, and role-specific preferred distances.
+- Improve separation and navigation reservations so enemies do not overlap or select the same destination.
+- Make difficulty change reaction time, coordination, search persistence, accuracy, and tactical choices—not only health and damage.
 
 #### Vertical-slice content
 
-- Add an Energy Rifle with a distinct charge/heat mechanic instead of duplicating the Pulse Carbine.
-- Add a Security Sentry variant distinct from the existing Facility Guard Drone, with a visible weak point and suppressive-fire role.
-- Add a control-room terminal-defense objective with readable preparation, defense, and completion stages.
-- Add restartable checkpoints before the defense encounter and extraction sequence.
-- Add an end-of-mission rank based on completion time, accuracy, secrets, damage taken, and optional objectives.
+- [x] ~~Add an Energy Rifle with a distinct charge/heat mechanic instead of duplicating the Pulse Carbine.~~
+- [x] ~~Add a Security Sentry variant distinct from the existing Facility Guard Drone, with a visible weak point and suppressive-fire role.~~
+- [x] ~~Add a control-room terminal-defense objective with readable preparation, defense, and completion stages.~~
+- [x] ~~Add restartable checkpoints before the defense encounter and extraction sequence.~~
+- [x] ~~Add an end-of-mission rank based on completion time, accuracy, secrets, damage taken, and optional objectives.~~
 
 #### Acceptance criteria
 
@@ -240,15 +249,19 @@ facility-blackout/
 ├── index.html
 ├── styles.css
 ├── README.md
+├── tests/
+│   └── verticalSlice.test.mjs
 └── src/
     ├── main.js
     ├── core/
+    │   ├── CheckpointManager.js
     │   ├── Game.js
     │   └── InputManager.js
     ├── data/
     │   ├── enemyConfig.js
     │   ├── gameConfig.js
     │   ├── levelDefinition.js
+    │   ├── missionConfig.js
     │   ├── playerConfig.js
     │   ├── weaponConfig.js
     │   └── worldConfig.js
@@ -271,11 +284,21 @@ facility-blackout/
     │   └── AudioManager.js
     ├── effects/
     │   └── ParticleSystem.js
+    ├── objectives/
+    │   └── TerminalDefense.js
+    ├── progression/
+    │   └── MissionRank.js
     ├── ui/
     │   ├── HUD.js
     │   └── Menu.js
     └── shared/
         └── math.js
+```
+
+Run the dependency-free vertical-slice logic tests with:
+
+```bash
+node tests/verticalSlice.test.mjs
 ```
 
 ## Known limitations

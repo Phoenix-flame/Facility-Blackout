@@ -1,7 +1,7 @@
 export const DIFFICULTIES = {
-  Recruit: { health: .72, damage: .68, reaction: 1.3, accuracy: .65, rate: .78, count: .78, coordination: .65, searchTime: 4.5, flankChance: .18 },
-  Operative: { health: 1, damage: 1, reaction: 1, accuracy: 1, rate: 1, count: 1, coordination: 1, searchTime: 7, flankChance: .42 },
-  Nightmare: { health: 1.42, damage: 1.38, reaction: .62, accuracy: 1.35, rate: 1.28, count: 1.25, coordination: 1.35, searchTime: 10, flankChance: .7 }
+  Recruit: { health: .72, damage: .68, reaction: 1.3, accuracy: .65, rate: .78, count: .78 },
+  Operative: { health: 1, damage: 1, reaction: 1, accuracy: 1, rate: 1, count: 1 },
+  Nightmare: { health: 1.42, damage: 1.38, reaction: .62, accuracy: 1.35, rate: 1.28, count: 1.25 }
 };
 
 export const DEFAULT_SETTINGS = {

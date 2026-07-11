@@ -1,16 +1,279 @@
 import * as THREE from "three";
 import { WEAPONS } from "../data/weaponConfig.js";
-import { randomRange } from "../shared/math.js";
-export class WeaponSystem{
-  constructor(game,canvas){this.game=game;this.canvas=canvas;this.ctx=canvas.getContext("2d");this.owned=[true,false,false];this.magazines=WEAPONS.map(w=>w.magazine);this.reserve={cells:72,shells:0,pulse:0};this.index=0;this.cooldown=0;this.reloadTimer=0;this.switchTimer=0;this.anim=0;this.fireKick=0;this.emptyLatch=false}
-  update(dt,input,time){this.cooldown=Math.max(0,this.cooldown-dt);this.anim+=dt;this.fireKick=Math.max(0,this.fireKick-dt*6);if(this.reloadTimer>0){this.reloadTimer-=dt;if(this.reloadTimer<=0)this.finishReload()}if(this.switchTimer>0)this.switchTimer-=dt;for(let i=0;i<3;i++)if(input.consume(`Digit${i+1}`))this.switchTo(i);if(input.mouse.wheel){const dir=input.mouse.wheel>0?1:-1;this.cycle(dir)}if(input.consume("KeyR"))this.reload();const w=WEAPONS[this.index],wantsFire=w.automatic?input.mouse.left:input.mouse.leftPressed;if(wantsFire)this.fire(input.mouse.right);this.draw(time,this.game.player.velocity.length())}
-  fire(focused=false){const w=WEAPONS[this.index];if(this.cooldown>0||this.reloadTimer>0||this.switchTimer>0)return;if(this.magazines[this.index]<=0){if(!this.emptyLatch){this.game.audio.tone("locked");this.emptyLatch=true}this.reload();return}this.emptyLatch=false;this.magazines[this.index]--;this.cooldown=w.fireDelay;this.fireKick=1;this.game.player.addRecoil(w.recoil);this.game.stats.shotsFired+=w.pellets;this.game.audio.tone(w.id==="arc"?"pistol":w.id==="scatter"?"scatter":"pulse");this.game.emitSound(this.game.player.position,w.id==="scatter"?25:w.id==="pulse"?20:17,w.id==="scatter"?1.25:1,"gunshot");const origin=this.game.camera.position.clone(),base=new THREE.Vector3(0,0,-1).applyQuaternion(this.game.camera.quaternion),spread=w.spread*(focused?.45:1),enemyHits=new Map(),impactSounds=new Set();for(let i=0;i<w.pellets;i++){const dir=base.clone().add(new THREE.Vector3(randomRange(-spread,spread),randomRange(-spread,spread),randomRange(-spread,spread))).normalize(),wall=this.game.level.raycast(origin,dir,80),wallDist=wall?.distance??80,enemyHit=this.game.enemies.raycast(origin,dir,wallDist);if(enemyHit){const multiplier=enemyHit.enemy.damageMultiplier(enemyHit.hitZone),hit=enemyHits.get(enemyHit.enemy)||{damage:0,direction:new THREE.Vector3(),critical:false};hit.damage+=w.damage*multiplier;hit.direction.add(dir);hit.critical ||= enemyHit.hitZone==="weak";enemyHits.set(enemyHit.enemy,hit);this.game.stats.shotsHit++;this.game.particles.impact(enemyHit.point,enemyHit.surface,dir);impactSounds.add(enemyHit.surface)}else if(wall){const surface=wall.object.userData.surface||"metal",barrel=wall.object.userData.barrel;if(barrel)this.game.level.damageBarrel(barrel,w.damage);this.game.particles.impact(wall.point,surface,dir);impactSounds.add(surface)}}let critical=false;for(const [enemy,hit] of enemyHits){const direction=hit.direction.lengthSq()?hit.direction.normalize():base,actual=enemy.takeDamage(hit.damage,origin,direction,hit.critical?"weak":"body",true);this.game.stats.damageDealt+=actual;critical ||= hit.critical}if(enemyHits.size)this.game.hud.hitMarker(critical);if(critical)this.game.audio.tone("critical");else{const surface=impactSounds.values().next().value;if(surface)this.game.audio.tone(surface==="flesh"?"impactFlesh":surface==="armor"?"impactArmor":surface==="concrete"?"impactConcrete":surface==="wood"?"impactWood":"impactMetal")}if(this.magazines[this.index]===0&&this.reserve[w.ammo]>0)setTimeout(()=>this.reload(),180)}
-  reload(){const w=WEAPONS[this.index],need=w.magazine-this.magazines[this.index];if(this.reloadTimer>0||need<=0||this.reserve[w.ammo]<=0||this.switchTimer>0)return;this.reloadTimer=w.reload;this.game.audio.tone("reload");this.game.hud.notify(`RELOADING ${w.name}`)}
-  finishReload(){const w=WEAPONS[this.index],amount=Math.min(w.magazine-this.magazines[this.index],this.reserve[w.ammo]);this.magazines[this.index]+=amount;this.reserve[w.ammo]-=amount}
-  unlock(index,ammo){const wasOwned=this.owned[index];this.owned[index]=true;this.addAmmo(WEAPONS[index].ammo,ammo);if(!wasOwned)this.switchTo(index);return true}
-  addAmmo(type,amount){const w=WEAPONS.find(v=>v.ammo===type),max=w?.reserveMax??200;if(this.reserve[type]>=max)return false;this.reserve[type]=Math.min(max,(this.reserve[type]||0)+amount);return true}
-  switchTo(index){if(!this.owned[index]||index===this.index)return;this.index=index;this.switchTimer=.48;this.reloadTimer=0;this.game.audio.tone("ui")}
-  cycle(direction){for(let i=1;i<=3;i++){const n=(this.index+i*direction+9)%3;if(this.owned[n]){this.switchTo(n);break}}}
-  draw(time,speed){const c=this.ctx;c.clearRect(0,0,320,180);const w=WEAPONS[this.index],bobX=Math.sin(time*7)*Math.min(5,speed),bobY=Math.abs(Math.cos(time*7))*Math.min(4,speed),switchDrop=Math.sin(Math.min(1,this.switchTimer/.48)*Math.PI)*70,reloadPhase=this.reloadTimer>0?1-this.reloadTimer/w.reload:0,reloadDrop=this.reloadTimer>0?Math.sin(reloadPhase*Math.PI)*55:0,kick=this.fireKick*(w.id==="scatter"?25:w.id==="arc"?16:11),kickX=this.fireKick*Math.sin(time*39)*(w.id==="pulse"?4:2),x=160+bobX+kickX,y=176+bobY+switchDrop+reloadDrop+kick;c.save();c.translate(x,y);c.rotate((this.reloadTimer>0?Math.sin(reloadPhase*Math.PI)*.17:0)+(w.id==="scatter"?-this.fireKick*.035:this.fireKick*.018));c.fillStyle="#020403";c.fillRect(-45,-5,90,40);if(w.id==="arc"){c.fillStyle="#213b35";c.fillRect(-24,-72,48,70);c.fillStyle="#86c9aa";c.fillRect(-18,-65,36,9);c.fillStyle="#101a17";c.fillRect(-15,-31,30,52);c.fillStyle=w.color;c.fillRect(-8,-71,16,3)}else if(w.id==="scatter"){c.fillStyle="#4a3823";c.fillRect(-46,-55,92,54);c.fillStyle="#242a27";c.fillRect(-34,-84,68,36);c.fillStyle="#84653c";c.fillRect(-44,-45,88,9);c.fillStyle=w.color;c.fillRect(-22,-80,44,4)}else{c.fillStyle="#20283e";c.fillRect(-54,-48,108,48);c.fillStyle="#35446b";c.fillRect(-38,-78,76,35);c.fillStyle="#0c1220";c.fillRect(-27,-29,54,44);c.fillStyle=w.color;c.fillRect(-25,-73,50,5)}c.fillStyle="#b1a28a";c.fillRect(-56,-4,31,42);c.fillRect(25,-4,31,42);if(this.fireKick>.35){c.globalAlpha=Math.min(1,this.fireKick*1.2);c.fillStyle=w.color;c.beginPath();c.moveTo(-22,-83);c.lineTo(0,-120-randomRange(0,10));c.lineTo(22,-83);c.lineTo(0,-94);c.fill()}c.restore()}
-  get current(){return WEAPONS[this.index]}
+import { clamp, randomRange } from "../shared/math.js";
+
+export class WeaponSystem {
+  constructor(game, canvas) {
+    this.game = game;
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.owned = WEAPONS.map((_, index) => index === 0);
+    this.magazines = WEAPONS.map(weapon => weapon.magazine);
+    this.reserve = { cells:72, shells:0, pulse:0, energy:0 };
+    this.index = 0;
+    this.cooldown = 0;
+    this.reloadTimer = 0;
+    this.switchTimer = 0;
+    this.anim = 0;
+    this.fireKick = 0;
+    this.emptyLatch = false;
+    this.charge = 0;
+    this.heat = 0;
+    this.overheated = false;
+    this.wasTriggerDown = false;
+  }
+
+  update(dt, input, time) {
+    this.cooldown = Math.max(0, this.cooldown - dt);
+    this.anim += dt;
+    this.fireKick = Math.max(0, this.fireKick - dt * 6);
+    if (this.reloadTimer > 0) {
+      this.reloadTimer -= dt;
+      if (this.reloadTimer <= 0) this.finishReload();
+    }
+    if (this.switchTimer > 0) this.switchTimer -= dt;
+    for (let i = 0; i < WEAPONS.length; i++) {
+      if (input.consume(`Digit${i + 1}`)) this.switchTo(i);
+    }
+    if (input.mouse.wheel) this.cycle(input.mouse.wheel > 0 ? 1 : -1);
+    if (input.consume("KeyR")) this.reload();
+
+    const weapon = this.current;
+    if (weapon.id === "energy") this.updateEnergyRifle(dt, input);
+    else {
+      this.charge = 0;
+      this.coolHeat(dt);
+      const wantsFire = weapon.automatic ? input.mouse.left : input.mouse.leftPressed;
+      if (wantsFire) this.fireStandard(input.mouse.right);
+    }
+    this.draw(time, this.game.player.velocity.length());
+  }
+
+  updateEnergyRifle(dt, input) {
+    this.coolHeat(dt, input.mouse.left);
+    if (this.overheated && this.heat <= 35) {
+      this.overheated = false;
+      this.game.hud.notify("ENERGY RIFLE COOLED");
+    }
+    const blocked = this.cooldown > 0 || this.reloadTimer > 0 || this.switchTimer > 0 || this.overheated;
+    if (input.mouse.left && !blocked && this.magazines[this.index] > 0) {
+      if (this.charge === 0) this.game.audio.tone("charge");
+      this.charge = Math.min(1, this.charge + dt / this.current.chargeTime);
+      if (this.charge >= 1) this.fireEnergy(1);
+    } else if (!input.mouse.left && this.wasTriggerDown && this.charge >= this.current.minCharge && !blocked) {
+      this.fireEnergy(this.charge);
+    } else if (!input.mouse.left && this.charge < this.current.minCharge) {
+      this.charge = 0;
+    }
+    if (input.mouse.left && !blocked && this.magazines[this.index] <= 0) this.reload();
+    this.wasTriggerDown = input.mouse.left;
+  }
+
+  coolHeat(dt, charging = false) {
+    if (!charging || this.overheated) {
+      const multiplier = this.overheated ? 1.55 : 1;
+      const coolRate = this.current.coolRate || 20;
+      this.heat = Math.max(0, this.heat - coolRate * multiplier * dt);
+    }
+  }
+
+  fireStandard(focused = false) {
+    const weapon = this.current;
+    if (!this.canFire()) return;
+    if (this.magazines[this.index] <= 0) return this.handleEmpty();
+    this.magazines[this.index]--;
+    this.cooldown = weapon.fireDelay;
+    this.fireKick = 1;
+    this.game.player.addRecoil(weapon.recoil);
+    this.game.audio.tone(weapon.id === "arc" ? "pistol" : weapon.id === "scatter" ? "scatter" : "pulse");
+    this.game.alertEnemies(this.game.player.position, 18);
+    const origin = this.game.camera.position.clone();
+    const base = new THREE.Vector3(0, 0, -1).applyQuaternion(this.game.camera.quaternion);
+    const spread = weapon.spread * (focused ? .45 : 1);
+    for (let i = 0; i < weapon.pellets; i++) {
+      const direction = base.clone().add(new THREE.Vector3(
+        randomRange(-spread, spread),
+        randomRange(-spread, spread),
+        randomRange(-spread, spread)
+      )).normalize();
+      this.traceShot(origin, direction, weapon.damage);
+    }
+    this.game.stats.shotsFired += weapon.pellets;
+    if (this.magazines[this.index] === 0 && this.reserve[weapon.ammo] > 0) setTimeout(() => this.reload(), 180);
+  }
+
+  fireEnergy(charge) {
+    const weapon = this.current;
+    if (!this.canFire() || this.overheated) return;
+    const ratio = clamp(charge, weapon.minCharge, 1);
+    const cost = Math.min(this.magazines[this.index], Math.ceil(7 + ratio * 13));
+    if (cost <= 0) return this.handleEmpty();
+    this.magazines[this.index] -= cost;
+    this.cooldown = weapon.fireDelay;
+    this.fireKick = 1;
+    this.charge = 0;
+    this.heat = Math.min(100, this.heat + weapon.heatPerShot + ratio * weapon.heatPerCharge);
+    this.overheated = this.heat >= 100;
+    this.game.player.addRecoil(weapon.recoil * (.65 + ratio * .75));
+    this.game.audio.tone("energy");
+    this.game.alertEnemies(this.game.player.position, 24);
+    const origin = this.game.camera.position.clone();
+    const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(this.game.camera.quaternion).normalize();
+    this.traceShot(origin, direction, weapon.damage + ratio * 72, 7 + ratio * 10);
+    this.game.stats.shotsFired++;
+    if (this.overheated) this.game.hud.notify("ENERGY RIFLE OVERHEATED");
+  }
+
+  traceShot(origin, direction, damage, particlePower = 3) {
+    const wall = this.game.level.raycast(origin, direction, 80);
+    const wallDistance = wall?.distance ?? 80;
+    const enemyHit = this.game.enemies.raycast(origin, direction, wallDistance);
+    if (enemyHit) {
+      const appliedDamage = damage * (enemyHit.weakPoint ? enemyHit.enemy.config.weakPointMultiplier || 2 : 1);
+      enemyHit.enemy.takeDamage(appliedDamage, origin, direction, { weakPoint: enemyHit.weakPoint });
+      this.game.stats.shotsHit++;
+      this.game.stats.damageDealt += appliedDamage;
+      const color = enemyHit.weakPoint ? 0xfff36b : ["drone", "sentry"].includes(enemyHit.enemy.type) ? 0x55dfff : 0xb92d25;
+      this.game.particles.burst(enemyHit.point, color, enemyHit.weakPoint ? 10 : 4, particlePower);
+      if (enemyHit.weakPoint) this.game.hud.notify("WEAK POINT HIT");
+    } else if (wall) {
+      const barrel = wall.object.userData.barrel;
+      if (barrel) this.game.level.damageBarrel(barrel, damage);
+      this.game.particles.burst(wall.point, 0xffc25c, 3, particlePower);
+    }
+  }
+
+  canFire() {
+    return this.cooldown <= 0 && this.reloadTimer <= 0 && this.switchTimer <= 0;
+  }
+
+  handleEmpty() {
+    if (!this.emptyLatch) {
+      this.game.audio.tone("locked");
+      this.emptyLatch = true;
+    }
+    this.reload();
+  }
+
+  reload() {
+    const weapon = this.current;
+    const need = weapon.magazine - this.magazines[this.index];
+    if (this.reloadTimer > 0 || need <= 0 || this.reserve[weapon.ammo] <= 0 || this.switchTimer > 0) return;
+    this.charge = 0;
+    this.reloadTimer = weapon.reload;
+    this.game.audio.tone("reload");
+    this.game.hud.notify(`RELOADING ${weapon.name}`);
+  }
+
+  finishReload() {
+    const weapon = this.current;
+    const amount = Math.min(weapon.magazine - this.magazines[this.index], this.reserve[weapon.ammo]);
+    this.magazines[this.index] += amount;
+    this.reserve[weapon.ammo] -= amount;
+  }
+
+  unlock(index, ammo) {
+    const wasOwned = this.owned[index];
+    this.owned[index] = true;
+    this.addAmmo(WEAPONS[index].ammo, ammo);
+    if (!wasOwned) this.switchTo(index);
+    return true;
+  }
+
+  addAmmo(type, amount) {
+    const weapon = WEAPONS.find(value => value.ammo === type);
+    const max = weapon?.reserveMax ?? 200;
+    if ((this.reserve[type] || 0) >= max) return false;
+    this.reserve[type] = Math.min(max, (this.reserve[type] || 0) + amount);
+    return true;
+  }
+
+  switchTo(index) {
+    if (!this.owned[index] || index === this.index) return;
+    this.index = index;
+    this.switchTimer = .48;
+    this.reloadTimer = 0;
+    this.charge = 0;
+    this.wasTriggerDown = false;
+    this.game.audio.tone("ui");
+  }
+
+  cycle(direction) {
+    for (let i = 1; i <= WEAPONS.length; i++) {
+      const next = (this.index + i * direction + WEAPONS.length * 2) % WEAPONS.length;
+      if (this.owned[next]) {
+        this.switchTo(next);
+        break;
+      }
+    }
+  }
+
+  draw(time, speed) {
+    const context = this.ctx;
+    context.clearRect(0, 0, 320, 180);
+    const weapon = this.current;
+    const bobX = Math.sin(time * 7) * Math.min(5, speed);
+    const bobY = Math.abs(Math.cos(time * 7)) * Math.min(4, speed);
+    const switchDrop = Math.sin(Math.min(1, this.switchTimer / .48) * Math.PI) * 70;
+    const reloadDrop = this.reloadTimer > 0 ? Math.sin((1 - this.reloadTimer / weapon.reload) * Math.PI) * 55 : 0;
+    const kick = this.fireKick * 18;
+    context.save();
+    context.translate(160 + bobX, 176 + bobY + switchDrop + reloadDrop + kick);
+    context.fillStyle = "#020403";
+    context.fillRect(-45, -5, 90, 40);
+    if (weapon.id === "arc") {
+      context.fillStyle = "#213b35"; context.fillRect(-24, -72, 48, 70);
+      context.fillStyle = "#86c9aa"; context.fillRect(-18, -65, 36, 9);
+      context.fillStyle = "#101a17"; context.fillRect(-15, -31, 30, 52);
+      context.fillStyle = weapon.color; context.fillRect(-8, -71, 16, 3);
+    } else if (weapon.id === "scatter") {
+      context.fillStyle = "#4a3823"; context.fillRect(-46, -55, 92, 54);
+      context.fillStyle = "#242a27"; context.fillRect(-34, -84, 68, 36);
+      context.fillStyle = "#84653c"; context.fillRect(-44, -45, 88, 9);
+      context.fillStyle = weapon.color; context.fillRect(-22, -80, 44, 4);
+    } else if (weapon.id === "energy") {
+      context.fillStyle = "#163e43"; context.fillRect(-58, -50, 116, 50);
+      context.fillStyle = "#2b6870"; context.fillRect(-42, -82, 84, 38);
+      context.fillStyle = "#07191c"; context.fillRect(-31, -37, 62, 39);
+      context.fillStyle = this.overheated ? "#ff493d" : weapon.color;
+      context.fillRect(-35, -75, 70 * Math.max(.08, this.charge), 7);
+      context.globalAlpha = .35 + this.charge * .65;
+      context.beginPath(); context.arc(0, -63, 8 + this.charge * 5, 0, Math.PI * 2); context.fill();
+      context.globalAlpha = 1;
+    } else {
+      context.fillStyle = "#20283e"; context.fillRect(-54, -48, 108, 48);
+      context.fillStyle = "#35446b"; context.fillRect(-38, -78, 76, 35);
+      context.fillStyle = "#0c1220"; context.fillRect(-27, -29, 54, 44);
+      context.fillStyle = weapon.color; context.fillRect(-25, -73, 50, 5);
+    }
+    context.fillStyle = "#b1a28a";
+    context.fillRect(-56, -4, 31, 42); context.fillRect(25, -4, 31, 42);
+    if (this.fireKick > .45) {
+      context.globalAlpha = this.fireKick;
+      context.fillStyle = weapon.color;
+      context.beginPath();
+      context.moveTo(-22, -83); context.lineTo(0, -120 - randomRange(0, 10));
+      context.lineTo(22, -83); context.lineTo(0, -94); context.fill();
+    }
+    context.restore();
+  }
+
+  serialize() {
+    return {
+      owned: [...this.owned], magazines: [...this.magazines], reserve: { ...this.reserve },
+      index: this.index, heat: this.heat, overheated: this.overheated
+    };
+  }
+
+  restore(state = {}) {
+    if (Array.isArray(state.owned)) this.owned = [...state.owned];
+    if (Array.isArray(state.magazines)) this.magazines = [...state.magazines];
+    if (state.reserve) this.reserve = { ...this.reserve, ...state.reserve };
+    this.index = Number.isFinite(state.index) ? state.index : 0;
+    this.heat = state.heat || 0;
+    this.overheated = !!state.overheated;
+    this.charge = 0;
+  }
+
+  get current() { return WEAPONS[this.index]; }
 }

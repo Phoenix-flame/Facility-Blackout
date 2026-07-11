@@ -10,4 +10,6 @@ export class Player{
   heal(amount){if(this.health>=this.maxHealth)return false;this.health=Math.min(this.maxHealth,this.health+amount);return true}
   addArmor(amount){if(this.armor>=100)return false;this.armor=Math.min(100,this.armor+amount);return true}
   addRecoil(value){this.recoil=Math.min(2,this.recoil+value)}
+  serialize(){return{position:this.position.toArray(),velocity:this.velocity.toArray(),yaw:this.yaw,pitch:this.pitch,health:this.health,armor:this.armor,keys:[...this.keys]}}
+  restore(state={}){if(state.position)this.position.fromArray(state.position);if(state.velocity)this.velocity.fromArray(state.velocity);this.yaw=state.yaw||0;this.pitch=state.pitch||0;this.health=state.health??this.maxHealth;this.armor=state.armor||0;this.keys=new Set(state.keys||[]);this.dead=false;this.damageCooldown=0;this.syncCamera()}
 }

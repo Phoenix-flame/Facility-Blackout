@@ -16,7 +16,7 @@
     <canvas id="weapon-canvas" width="320" height="180" aria-hidden="true"></canvas>
     <div id="damage-flash"></div><div id="vignette"></div>
     <section id="hud" class="hidden" aria-live="polite">
-      <div id="objective"><small>PRIMARY OBJECTIVE</small><span id="objective-text">Find the red access key</span></div>
+      <div id="objective"><small>PRIMARY OBJECTIVE</small><span id="objective-text">Find the red access key</span><div id="objective-progress" class="hidden"><i></i><b></b></div></div>
       <div id="debug-panel" class="hidden"></div>
       <div id="notification-stack"></div>
       <div id="interaction"></div>
@@ -27,7 +27,7 @@
         <div class="stat health"><small>VITAL</small><strong id="health">100</strong></div>
         <div class="stat armor"><small>ARMOR</small><strong id="armor">0</strong></div>
         <div id="portrait"><div class="portrait-eye"></div><div class="portrait-eye"></div><span>OPERATIVE<br>07</span></div>
-        <div class="weapon-info"><small id="weapon-name">ARC PISTOL</small><strong><span id="magazine">12</span><em>/</em><span id="reserve">72</span></strong></div>
+        <div class="weapon-info"><small id="weapon-name">ARC PISTOL</small><strong><span id="magazine">12</span><em>/</em><span id="reserve">72</span></strong><div id="weapon-state" class="hidden"><i></i><b></b></div></div>
         <div class="key-slot" id="key-slot"><span>◆</span><small>RED KEY</small></div>
       </div>
     </section>
@@ -42,13 +42,14 @@
         <button data-panel="controls">CONTROLS</button>
         <button data-panel="about">MISSION FILE</button>
       </nav>
-      <footer><span>BUILD 0.11.0-alpha.1</span><span>ORIGINAL WEBGL PROTOTYPE</span></footer>
+      <footer><span>BUILD 0.11.0</span><span>ORIGINAL WEBGL PROTOTYPE</span></footer>
     </section>
 
     <section id="pause-menu" class="screen compact">
       <header><small>SYSTEM INTERRUPT</small><h2>PAUSED</h2></header>
       <nav class="menu-actions">
         <button data-action="resume" class="primary">RESUME</button>
+        <button data-action="restart-checkpoint">RESTART CHECKPOINT</button>
         <button data-action="restart">RESTART LEVEL</button>
         <button data-panel="settings">SETTINGS</button>
         <button data-action="main-menu">ABORT MISSION</button>
@@ -67,7 +68,7 @@
 
     <section id="controls-panel" class="screen compact panel info-panel">
       <header><small>OPERATIVE HANDBOOK</small><h2>CONTROLS</h2></header>
-      <div class="control-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Fire</span><span><kbd>RMB</kbd> Focus</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE / E</kbd> Interact</span><span><kbd>R</kbd> Reload</span><span><kbd>1 2 3</kbd> Weapons</span><span><kbd>F</kbd> Flashlight</span><span><kbd>M</kbd> Minimap</span><span><kbd>P / ESC</kbd> Pause</span></div>
+      <div class="control-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Fire / Charge</span><span><kbd>RMB</kbd> Focus</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE / E</kbd> Interact</span><span><kbd>R</kbd> Reload</span><span><kbd>1 2 3 4</kbd> Weapons</span><span><kbd>F</kbd> Flashlight</span><span><kbd>M</kbd> Minimap</span><span><kbd>P / ESC</kbd> Pause</span></div>
       <button data-action="back" class="primary">RETURN</button>
     </section>
 
@@ -79,7 +80,7 @@
     </section>
 
     <section id="loading-screen" class="screen compact"><header><small>INITIALIZING CONTAINMENT MAP</small><h2>LOADING</h2></header><div class="load-track"><i></i></div></section>
-    <section id="result-screen" class="screen compact"><header><small id="result-kicker">MISSION STATUS</small><h2 id="result-title">EXTRACTED</h2></header><div id="result-stats"></div><nav class="menu-actions"><button data-action="restart" class="primary">PLAY AGAIN</button><button data-action="main-menu">MAIN MENU</button></nav></section>
+    <section id="result-screen" class="screen compact"><header><small id="result-kicker">MISSION STATUS</small><h2 id="result-title">EXTRACTED</h2></header><div id="mission-rank" class="hidden"><small>MISSION RANK</small><strong>D</strong><span>0 / 100</span></div><div id="result-stats"></div><nav class="menu-actions"><button data-action="restart-checkpoint" id="checkpoint-result-button">RESTART CHECKPOINT</button><button data-action="restart" class="primary">PLAY AGAIN</button><button data-action="main-menu">MAIN MENU</button></nav></section>
     <section id="error-screen" class="screen compact"><header><small>SYSTEM FAILURE</small><h2>UNABLE TO START</h2></header><p id="error-message"></p></section>
     <div id="pointer-prompt">CLICK TO RE-ENGAGE MOUSE CONTROL</div>
   </main>

@@ -23,7 +23,7 @@ export const LEVEL_DEFINITION={
     [5,8,"crawler"],[5,13,"crawler"],[10,10,"drone"],[14,11,"crawler"],[15,3,"drone"],[9,17,"crawler"],[14,18,"heavy"],[20,11,"drone"],[24,13,"crawler"],[27,17,"heavy"],[26,5,"drone"],[21,4,"crawler"]
   ],
   pickups:[
-    [4,12,"cells"],[9,11,"weapon-scatter"],[12,10,"health-small"],[10,19,"red-key"],[13,18,"armor-shard"],[15,18,"shells"],[20,10,"weapon-pulse"],[21,15,"pulse"],[25,11,"health-large"],[27,4,"armor-full"]
+    [4,12,"cells"],[9,11,"weapon-scatter"],[12,10,"health-small"],[10,19,"red-key"],[13,18,"armor-shard"],[15,18,"shells"],[20,10,"weapon-pulse"],[21,15,"pulse"],[21,17,"weapon-energy"],[24,16,"energy"],[25,11,"health-large"],[27,4,"armor-full"]
   ],
   barrels:[[10,8],[14,8],[20,14],[25,15],[27,10]],
   crates:[[3,10],[9,9],[15,12],[20,16],[26,13]],
