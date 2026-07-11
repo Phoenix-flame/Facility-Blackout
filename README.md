@@ -32,8 +32,9 @@ Open `http://localhost:8080`. An internet connection is needed for the Three.js 
 
 - Low-resolution rendering at 320×180, 426×240, 640×360, or native resolution
 - Arc Pistol, Scatter Cannon, and automatic Pulse Carbine with magazines, reserve ammunition, reloads, recoil, spread, muzzle flashes, and procedural weapon animation
+- Aggregated pellet damage, enemy weak points, hit markers, stagger, directional knockback, kill accents, and flesh/armor/metal/concrete/wood/explosive impact feedback
 - Crawling Specimens, Facility Guard Drones, and Heavy Mutants
-- Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
+- Enemy sound investigation, shared last-known positions, tactical roles, cover selection, flanking, suppression, retreat, line-of-sight checks, cached grid A* paths, reserved destinations, separation steering, melee combat, and projectile combat
 - Health, armor absorption, red access key, ammunition, weapons, and medical pickups
 - Sliding normal, locked, and power-dependent doors
 - Explosive barrels with splash damage and chain reactions
@@ -58,7 +59,9 @@ The game loop clamps delta time, then updates input/player movement, weapons, en
 
 ## Enemy AI
 
-Enemies use explicit `idle`, `patrol/search`, `alert`, `chase`, `attack`, `hurt`, and `dead` states. Vision requires range and clear grid line-of-sight. Gunfire alerts nearby enemies. Alert enemies periodically run A* over the collision grid and follow a cached short path, with local separation to reduce overlap. Drones maintain ranged combat through physical projectiles; other archetypes use melee ranges.
+Enemies use explicit `idle`, `suspicious`, `investigate`, `chase`, `flank`, `retreat`, `suppress`, `search`, `attack`, `hurt`, and `dead` states. Vision requires range and clear grid line-of-sight. Gunfire creates a short-lived positional sound; enemies in hearing range investigate that location without receiving the player's current coordinates. Enemies that establish visual contact share their last-known position with nearby allies according to difficulty.
+
+Alert enemies periodically run A* over the collision grid and follow a cached short path. The manager assigns pressure, flank, suppress, and retreat roles, evaluates basic cover for vulnerable ranged units, reserves tactical destinations, and applies stronger separation to reduce overlap. Difficulty affects reaction, search persistence, coordination, flanking frequency, accuracy, fire rate, health, damage, and population.
 
 ## Editing content
 
@@ -97,24 +100,26 @@ Milestones are ordered by dependency: combat feedback comes before larger encoun
 
 ### 0.11 — Combat and AI vertical slice
 
+Status: **in progress**. The combat-feedback and tactical-AI foundation below is implemented in `0.11.0-alpha.1`. The Energy Rifle, Security Sentry variant, terminal-defense objective, checkpoints, and mission ranking remain for the rest of the milestone.
+
 #### Combat feedback
 
-- Add enemy hit reactions, directional knockback, stagger thresholds, and short pain states.
-- Distinguish flesh, armor, metal, concrete, and explosive impacts with different particles, colors, sounds, and decals where affordable.
-- Improve view-weapon animation with weapon-specific recoil, recovery, reload motion, muzzle flash, and movement sway.
-- Add headshots and explicit weak points to enemies that visually communicate them.
-- Give Scatter Cannon pellets individual impact feedback while combining damage reporting into one readable hit event.
-- Add a brief, optional slow-motion accent for heavy kills and multi-kills.
-- Reserve strong camera shake for explosions, heavy attacks, and powerful weapons; do not shake menus or ordinary movement.
+- [x] Add enemy hit reactions, directional knockback, stagger thresholds, and short pain states.
+- [x] Distinguish flesh, armor, metal, concrete, wood, and explosive impacts with different particles, colors, and sounds.
+- [x] Improve view-weapon animation with weapon-specific recoil, recovery, reload motion, muzzle flash, and movement sway.
+- [x] Add headshots and explicit weak points for organic enemies and the drone's exposed eye.
+- [x] Give Scatter Cannon pellets individual impact feedback while combining target damage into one hit event.
+- [x] Add a brief slow-motion accent for weak-point and Heavy Mutant kills.
+- [x] Reserve camera shake for received damage and heavy events; menus and ordinary movement remain stable.
 
 #### AI perception and tactics
 
-- Replace instant awareness with sound events carrying a position, radius, intensity, and lifetime.
-- Expand the state flow to `idle → suspicious → investigate → chase/attack → search → idle`.
-- Store and share a last-known player position between nearby alerted enemies.
-- Add cover evaluation, flanking, retreat, suppression, and role-specific preferred distances.
-- Improve separation and navigation reservations so enemies do not overlap or select the same destination.
-- Make difficulty change reaction time, coordination, search persistence, accuracy, and tactical choices—not only health and damage.
+- [x] Replace instant awareness with sound events carrying a position, radius, intensity, type, and lifetime.
+- [x] Expand the state flow to `idle → suspicious → investigate → chase/attack → search → idle` with flank, retreat, suppress, hurt, and dead branches.
+- [x] Store and share a last-known player position between nearby alerted enemies.
+- [x] Add cover evaluation, flanking, retreat, suppression, and role-specific preferred distances.
+- [x] Improve separation and navigation reservations so enemies are less likely to overlap or select the same destination.
+- [x] Make difficulty change reaction time, coordination, search persistence, accuracy, and tactical choices—not only health and damage.
 
 #### Vertical-slice content
 
