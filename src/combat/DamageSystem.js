@@ -1,0 +1,51 @@
+export class DamageSystem {
+  constructor(game) {
+    this.game = game;
+    this.counter = 0;
+    this.processed = new Set();
+    this.order = [];
+  }
+
+  createId(prefix = "damage") { return `${prefix}:${++this.counter}`; }
+
+  claim(eventId) {
+    const id = eventId || this.createId();
+    if (this.processed.has(id)) return false;
+    this.processed.add(id);
+    this.order.push(id);
+    if (this.order.length > 512) this.processed.delete(this.order.shift());
+    return true;
+  }
+
+  enemy(enemy, amount, context = {}) {
+    if (!enemy?.alive || amount <= 0 || !this.claim(context.eventId)) return false;
+    const material = context.weakPoint ? "energy" : enemy.materialType;
+    this.game.impacts.emit(material, context.point || enemy.position, context.intensity || 1);
+    enemy.receiveDamage(amount, context.source, context.direction, context);
+    return true;
+  }
+
+  player(amount, context = {}) {
+    if (!this.game.player || this.game.player.dead || this.game.player.damageCooldown > 0 || amount <= 0 || !this.claim(context.eventId)) return false;
+    const material = this.game.player.armor > 0 ? "armor" : "flesh";
+    this.game.impacts.emit(material, context.point || this.game.player.position, context.intensity || 1);
+    this.game.player.receiveDamage(amount, context.source);
+    return true;
+  }
+
+  barrel(barrel, amount, context = {}) {
+    if (!barrel?.active || amount <= 0 || !this.claim(context.eventId)) return false;
+    this.game.impacts.emit("metal", context.point || barrel.mesh.position, context.intensity || 1);
+    barrel.health -= amount;
+    if (barrel.health <= 0) this.game.level.explodeBarrel(barrel);
+    return true;
+  }
+
+  serialize() { return { counter:this.counter }; }
+
+  restore(state = {}) {
+    this.counter = state.counter || 0;
+    this.processed.clear();
+    this.order.length = 0;
+  }
+}

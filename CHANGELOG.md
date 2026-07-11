@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.1 — Acceptance criteria
+
+- Centralized damaging hits through deduplicated event IDs and material-aware flesh, armor, metal, concrete, explosive, and energy feedback.
+- Added temporary sound events with position, radius, intensity, and lifetime; unseen enemies now investigate an uncertain historical sound position instead of receiving the player's live position.
+- Added sentry-led squad coordination, lateral flanker assignment, and per-cell navigation reservations.
+- Added gameplay-time scheduling and pause-aware ambience so combat updates, projectiles, particles, slow motion, reloads, hit flashes, barrel chains, and looping gameplay audio stop while paused.
+- Added deterministic gameplay RNG with checkpoint serialization and restoration.
+- Extended checkpoint state coverage and automated tests for RNG continuity, time freezing, damage deduplication, material routing, and checkpoint cloning.
+
 ## 0.11.0 — Vertical-slice content
 
 - Added the experimental Energy Rifle with hold-to-charge damage, variable capacitor use, heat accumulation, overheat lockout, cooling, dedicated HUD meter, audio, and procedural weapon rendering.

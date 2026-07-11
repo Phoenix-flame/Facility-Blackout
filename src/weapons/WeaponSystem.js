@@ -21,12 +21,17 @@ export class WeaponSystem {
     this.heat = 0;
     this.overheated = false;
     this.wasTriggerDown = false;
+    this.autoReloadDelay = 0;
   }
 
   update(dt, input, time) {
     this.cooldown = Math.max(0, this.cooldown - dt);
     this.anim += dt;
     this.fireKick = Math.max(0, this.fireKick - dt * 6);
+    if (this.autoReloadDelay > 0) {
+      this.autoReloadDelay = Math.max(0, this.autoReloadDelay - dt);
+      if (this.autoReloadDelay === 0) this.reload();
+    }
     if (this.reloadTimer > 0) {
       this.reloadTimer -= dt;
       if (this.reloadTimer <= 0) this.finishReload();
@@ -86,20 +91,20 @@ export class WeaponSystem {
     this.fireKick = 1;
     this.game.player.addRecoil(weapon.recoil);
     this.game.audio.tone(weapon.id === "arc" ? "pistol" : weapon.id === "scatter" ? "scatter" : "pulse");
-    this.game.alertEnemies(this.game.player.position, 18);
+    this.game.emitSound(this.game.player.position, { radius:18, intensity:1, lifetime:.9, kind:"gunshot" });
     const origin = this.game.camera.position.clone();
     const base = new THREE.Vector3(0, 0, -1).applyQuaternion(this.game.camera.quaternion);
     const spread = weapon.spread * (focused ? .45 : 1);
     for (let i = 0; i < weapon.pellets; i++) {
       const direction = base.clone().add(new THREE.Vector3(
-        randomRange(-spread, spread),
-        randomRange(-spread, spread),
-        randomRange(-spread, spread)
+        this.game.random.range(-spread, spread),
+        this.game.random.range(-spread, spread),
+        this.game.random.range(-spread, spread)
       )).normalize();
       this.traceShot(origin, direction, weapon.damage);
     }
     this.game.stats.shotsFired += weapon.pellets;
-    if (this.magazines[this.index] === 0 && this.reserve[weapon.ammo] > 0) setTimeout(() => this.reload(), 180);
+    if (this.magazines[this.index] === 0 && this.reserve[weapon.ammo] > 0) this.autoReloadDelay = .18;
   }
 
   fireEnergy(charge) {
@@ -116,7 +121,7 @@ export class WeaponSystem {
     this.overheated = this.heat >= 100;
     this.game.player.addRecoil(weapon.recoil * (.65 + ratio * .75));
     this.game.audio.tone("energy");
-    this.game.alertEnemies(this.game.player.position, 24);
+    this.game.emitSound(this.game.player.position, { radius:24, intensity:1.4, lifetime:1.1, kind:"energy-discharge" });
     const origin = this.game.camera.position.clone();
     const direction = new THREE.Vector3(0, 0, -1).applyQuaternion(this.game.camera.quaternion).normalize();
     this.traceShot(origin, direction, weapon.damage + ratio * 72, 7 + ratio * 10);
@@ -130,16 +135,19 @@ export class WeaponSystem {
     const enemyHit = this.game.enemies.raycast(origin, direction, wallDistance);
     if (enemyHit) {
       const appliedDamage = damage * (enemyHit.weakPoint ? enemyHit.enemy.config.weakPointMultiplier || 2 : 1);
-      enemyHit.enemy.takeDamage(appliedDamage, origin, direction, { weakPoint: enemyHit.weakPoint });
-      this.game.stats.shotsHit++;
-      this.game.stats.damageDealt += appliedDamage;
-      const color = enemyHit.weakPoint ? 0xfff36b : ["drone", "sentry"].includes(enemyHit.enemy.type) ? 0x55dfff : 0xb92d25;
-      this.game.particles.burst(enemyHit.point, color, enemyHit.weakPoint ? 10 : 4, particlePower);
-      if (enemyHit.weakPoint) this.game.hud.notify("WEAK POINT HIT");
+      const applied = this.game.damage.enemy(enemyHit.enemy, appliedDamage, {
+        eventId:this.game.damage.createId("shot"), source:origin, direction,
+        point:enemyHit.point, weakPoint:enemyHit.weakPoint, intensity:particlePower / 3
+      });
+      if (applied) {
+        this.game.stats.shotsHit++;
+        this.game.stats.damageDealt += appliedDamage;
+        if (enemyHit.weakPoint) this.game.hud.notify("WEAK POINT HIT");
+      }
     } else if (wall) {
       const barrel = wall.object.userData.barrel;
-      if (barrel) this.game.level.damageBarrel(barrel, damage);
-      this.game.particles.burst(wall.point, 0xffc25c, 3, particlePower);
+      if (barrel) this.game.damage.barrel(barrel, damage, { eventId:this.game.damage.createId("barrel-shot"), point:wall.point, intensity:particlePower / 3 });
+      else this.game.impacts.emit(wall.object.userData.materialType || "concrete", wall.point, particlePower / 3);
     }
   }
 
@@ -261,7 +269,7 @@ export class WeaponSystem {
   serialize() {
     return {
       owned: [...this.owned], magazines: [...this.magazines], reserve: { ...this.reserve },
-      index: this.index, heat: this.heat, overheated: this.overheated
+      index: this.index, heat: this.heat, overheated: this.overheated, autoReloadDelay:this.autoReloadDelay
     };
   }
 
@@ -272,6 +280,7 @@ export class WeaponSystem {
     this.index = Number.isFinite(state.index) ? state.index : 0;
     this.heat = state.heat || 0;
     this.overheated = !!state.overheated;
+    this.autoReloadDelay = state.autoReloadDelay || 0;
     this.charge = 0;
   }
 

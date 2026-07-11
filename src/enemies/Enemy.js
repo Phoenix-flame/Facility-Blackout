@@ -7,6 +7,7 @@ export class Enemy {
   constructor(manager, spawn, type, encounterTag = null) {
     this.manager = manager;
     this.game = manager.game;
+    this.id = manager.nextEnemyId();
     this.type = type;
     this.encounterTag = encounterTag;
     this.config = { ...ENEMY_TYPES[type] };
@@ -19,7 +20,7 @@ export class Enemy {
     this.velocity = new THREE.Vector3();
     this.state = "idle";
     this.stateTime = 0;
-    this.attackCooldown = Math.random();
+    this.attackCooldown = this.game.random.next();
     this.burstShots = 0;
     this.burstTimer = 0;
     this.path = [];
@@ -27,6 +28,11 @@ export class Enemy {
     this.lastKnown = null;
     this.alive = true;
     this.alerted = false;
+    this.hitFlashTimer = 0;
+    this.role = type === "sentry" ? "suppressor" : "assault";
+    this.flankTarget = null;
+    this.reservedCell = null;
+    this.materialType = ["drone", "sentry"].includes(type) ? "armor" : "flesh";
     this.makeMesh();
     this.mesh.position.copy(this.position);
     this.game.level.group.add(this.mesh);
@@ -106,12 +112,28 @@ export class Enemy {
     if (["idle", "patrol", "search"].includes(this.state)) this.setState("alert");
   }
 
+  hearSound(event) {
+    if (!this.alive || this.game.level.hasLineOfSight(this.position, this.game.player.position)) return;
+    const distance = distance2D(this.position, event.position);
+    const uncertainty = Math.max(.7, distance / Math.max(2, event.intensity * 5));
+    const angle = this.game.random.range(0, Math.PI * 2);
+    this.lastKnown = event.position.clone().add(new THREE.Vector3(Math.cos(angle) * uncertainty, 0, Math.sin(angle) * uncertainty));
+    this.alerted = true;
+    this.setState("suspicious");
+  }
+
   update(dt, time) {
     if (!this.alive) return this.updateDeath(dt);
     this.stateTime += dt;
     this.attackCooldown -= dt;
     this.burstTimer -= dt;
     this.pathTimer -= dt;
+    if (this.hitFlashTimer > 0) {
+      this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+      if (this.hitFlashTimer === 0) this.mesh.traverse(object => {
+        if (object.material?.emissive) object.material.emissive.copy(this.baseColor).multiplyScalar(.08);
+      });
+    }
     const player = this.game.player;
     const distance = distance2D(this.position, player.position);
     const visible = distance < this.config.detect && this.game.level.hasLineOfSight(this.position, player.position);
@@ -119,13 +141,18 @@ export class Enemy {
       this.lastKnown = player.position.clone();
       this.alerted = true;
       if (!['hurt', 'attack'].includes(this.state)) this.setState(distance <= this.config.attackRange ? "attack" : "chase");
-    } else if (this.alerted && !['hurt', 'attack', 'alert'].includes(this.state)) {
+    } else if (this.alerted && this.state === "chase") {
       if (this.lastKnown && distance2D(this.position, this.lastKnown) > 1) this.setState("search");
-      else if (this.stateTime > 4) { this.alerted = false; this.setState("idle"); }
+      else this.setState("search");
     }
     switch (this.state) {
       case "idle": this.idle(dt, time); break;
       case "alert": if (this.stateTime > this.game.difficulty.reaction * .35) this.setState("chase"); break;
+      case "suspicious": if (this.stateTime > this.game.difficulty.reaction * .45) this.setState("investigate"); break;
+      case "investigate":
+        this.chase(dt, this.lastKnown, distance);
+        if (this.lastKnown && distance2D(this.position, this.lastKnown) < .8) this.setState("search");
+        break;
       case "chase": this.chase(dt, player.position, distance); break;
       case "search":
         this.chase(dt, this.lastKnown, distance);
@@ -140,24 +167,26 @@ export class Enemy {
 
   idle(dt, time) {
     this.mesh.rotation.y += Math.sin(time * .7 + this.position.x) * dt * .2;
-    if (this.stateTime > 2.5 && Math.random() < dt * .08) this.setState("patrol");
+    if (this.stateTime > 2.5 && this.game.random.next() < dt * .08) this.setState("patrol");
     if (this.state === "patrol") {
-      this.lastKnown = this.position.clone().add(new THREE.Vector3((Math.random() - .5) * 6, 0, (Math.random() - .5) * 6));
+      this.lastKnown = this.position.clone().add(new THREE.Vector3(this.game.random.range(-3, 3), 0, this.game.random.range(-3, 3)));
       this.setState("search");
     }
   }
 
   chase(dt, target, distance) {
     if (!target) return;
+    const tacticalTarget = this.manager.tacticalTarget(this, target);
     if (this.pathTimer <= 0 || !this.path.length) {
-      this.path = this.manager.findPath(this.position, target);
-      this.pathTimer = .65 + Math.random() * .35;
+      this.path = this.manager.findPath(this.position, tacticalTarget, this);
+      this.pathTimer = this.game.random.range(.65, 1);
     }
-    let waypoint = this.path[0] || target;
+    let waypoint = this.path[0] || tacticalTarget;
     if (distance2D(this.position, waypoint) < .45) {
       this.path.shift();
-      waypoint = this.path[0] || target;
+      waypoint = this.path[0] || tacticalTarget;
     }
+    this.manager.reserveWaypoint(this, waypoint);
     const direction = new THREE.Vector3(waypoint.x - this.position.x, 0, waypoint.z - this.position.z);
     if (direction.lengthSq() > .02) {
       direction.normalize();
@@ -185,7 +214,7 @@ export class Enemy {
     if (this.attackCooldown > 0) return;
     this.attackCooldown = this.config.cooldown / this.game.difficulty.rate;
     if (this.config.ranged) this.fireProjectile(player, .08, 8.5);
-    else player.takeDamage(this.config.damage * this.game.difficulty.damage, this.position);
+    else this.game.damage.player(this.config.damage * this.game.difficulty.damage,{eventId:this.game.damage.createId(`melee-${this.id}`),source:this.position,point:player.position,intensity:1.2});
     this.game.audio.tone("enemy");
   }
 
@@ -208,21 +237,23 @@ export class Enemy {
     origin.y += this.type === "sentry" ? .12 : 0;
     const target = player.position.clone().addScaledVector(player.velocity, .08 * this.game.difficulty.accuracy);
     const direction = target.sub(origin).normalize();
-    direction.x += (Math.random() - .5) * spread / this.game.difficulty.accuracy;
-    direction.z += (Math.random() - .5) * spread / this.game.difficulty.accuracy;
-    this.game.projectiles.spawn(origin, direction.normalize().multiplyScalar(speed), this.config.damage * this.game.difficulty.damage);
+    direction.x += this.game.random.range(-.5, .5) * spread / this.game.difficulty.accuracy;
+    direction.z += this.game.random.range(-.5, .5) * spread / this.game.difficulty.accuracy;
+    this.game.projectiles.spawn(origin, direction.normalize().multiplyScalar(speed), this.config.damage * this.game.difficulty.damage, "enemy", this.game.damage.createId(`projectile-${this.id}`));
   }
 
   takeDamage(amount, source, direction = null, hit = {}) {
+    return this.game.damage.enemy(this,amount,{...hit,eventId:hit.eventId||this.game.damage.createId("enemy"),source,direction,point:hit.point||this.position});
+  }
+
+  receiveDamage(amount, source, direction = null, hit = {}) {
     if (!this.alive) return;
     this.health -= amount;
     this.alert(source);
     this.setState("hurt");
     if (direction) this.position.addScaledVector(direction, .12);
     this.mesh.traverse(object => { if (object.material?.emissive) object.material.emissive.set(0xffffff); });
-    setTimeout(() => this.mesh.traverse(object => {
-      if (object.material?.emissive) object.material.emissive.copy(this.baseColor).multiplyScalar(.08);
-    }), 90);
+    this.hitFlashTimer = .09;
     if (this.health <= 0) this.die(hit);
   }
 
@@ -255,10 +286,13 @@ export class Enemy {
 
   serialize() {
     return {
-      type: this.type, encounterTag: this.encounterTag,
+      id:this.id, type: this.type, encounterTag: this.encounterTag,
       position: this.position.toArray(), health: this.health,
-      state: this.state, alerted: this.alerted,
-      lastKnown: this.lastKnown?.toArray() || null
+      state: this.state, stateTime:this.stateTime, alerted: this.alerted,
+      lastKnown: this.lastKnown?.toArray() || null,
+      attackCooldown:this.attackCooldown, burstShots:this.burstShots, burstTimer:this.burstTimer,
+      pathTimer:this.pathTimer, role:this.role,
+      flankTarget:this.flankTarget?.toArray() || null
     };
   }
 }

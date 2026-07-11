@@ -7,13 +7,65 @@ export class EnemyManager {
   constructor(game, spawns = []) {
     this.game = game;
     this.items = [];
+    this.enemyIdCounter = 0;
+    this.reservations = new Map();
+    this.coordinationTimer = 0;
     const countFactor = game.difficulty.count;
     spawns.forEach((spawn, index) => {
-      if (index < 3 || Math.random() <= countFactor) this.items.push(new Enemy(this, [spawn[0], spawn[1]], spawn[2]));
+      if (index < 3 || game.random.next() <= countFactor) this.items.push(new Enemy(this, [spawn[0], spawn[1]], spawn[2]));
     });
   }
 
-  update(dt, time) { for (const enemy of this.items) enemy.update(dt, time); }
+  nextEnemyId() { return ++this.enemyIdCounter; }
+
+  update(dt, time) {
+    this.coordinationTimer -= dt;
+    if (this.coordinationTimer <= 0) {
+      this.coordinateSquad();
+      this.coordinationTimer = .45;
+    }
+    for (const enemy of this.items) enemy.update(dt, time);
+  }
+
+  coordinateSquad() {
+    const suppressor = this.items.find(enemy => enemy.alive && enemy.type === "sentry" && ["attack", "chase"].includes(enemy.state));
+    for (const enemy of this.items) {
+      if (!enemy.alive || enemy.type === "sentry") continue;
+      enemy.role = "assault";
+      enemy.flankTarget = null;
+    }
+    if (!suppressor) return;
+    suppressor.role = "suppressor";
+    const candidates = this.items.filter(enemy => enemy.alive && enemy !== suppressor && enemy.type !== "heavy")
+      .sort((a, b) => distance2D(a.position, this.game.player.position) - distance2D(b.position, this.game.player.position));
+    const flanker = candidates[0];
+    if (!flanker) return;
+    const player = this.game.player.position;
+    const fromSuppressor = new THREE.Vector3(player.x - suppressor.position.x, 0, player.z - suppressor.position.z).normalize();
+    const side = flanker.id % 2 ? 1 : -1;
+    const flank = new THREE.Vector3(-fromSuppressor.z * side, 0, fromSuppressor.x * side).multiplyScalar(7).add(player);
+    if (!this.game.level.isSolidWorld(flank.x, flank.z, flanker.radius)) {
+      flanker.role = "flanker";
+      flanker.flankTarget = flank;
+      if (!["hurt", "attack"].includes(flanker.state)) flanker.setState("chase");
+    }
+  }
+
+  tacticalTarget(enemy, fallback) {
+    return enemy.role === "flanker" && enemy.flankTarget ? enemy.flankTarget : fallback;
+  }
+
+  reserveWaypoint(enemy, waypoint) {
+    if (!waypoint) return;
+    const key = `${worldToCell(waypoint.x)},${worldToCell(waypoint.z)}`;
+    if (enemy.reservedCell && enemy.reservedCell !== key && this.reservations.get(enemy.reservedCell) === enemy.id) {
+      this.reservations.delete(enemy.reservedCell);
+    }
+    if (!this.reservations.has(key) || this.reservations.get(key) === enemy.id) {
+      this.reservations.set(key, enemy.id);
+      enemy.reservedCell = key;
+    }
+  }
 
   raycast(origin, direction, maxDistance) {
     let best = null;
@@ -57,7 +109,7 @@ export class EnemyManager {
     return result;
   }
 
-  findPath(start, target) {
+  findPath(start, target, requester = null) {
     const sx = worldToCell(start.x), sz = worldToCell(start.z), tx = worldToCell(target.x), tz = worldToCell(target.z);
     const key = (x, z) => `${x},${z}`;
     const open = [{ x:sx, z:sz, g:0, f:0 }];
@@ -71,6 +123,8 @@ export class EnemyManager {
         const x = current.x + dx, z = current.z + dz;
         if (this.game.level.isSolidCell(x, z)) continue;
         const cellKey = key(x, z), nextCost = current.g + 1;
+        const reservedBy = this.reservations.get(cellKey);
+        if (reservedBy && reservedBy !== requester?.id && !(x === tx && z === tz)) continue;
         if (nextCost < (cost.get(cellKey) ?? Infinity)) {
           cost.set(cellKey, nextCost);
           came.set(cellKey, current);
@@ -102,15 +156,25 @@ export class EnemyManager {
 
   restore(states = []) {
     this.clear();
+    this.enemyIdCounter = 0;
     for (const state of states) {
       const [x, y, z] = state.position;
       const spawn = [(x - TILE / 2) / TILE, (z - TILE / 2) / TILE];
       const enemy = new Enemy(this, spawn, state.type, state.encounterTag || null);
+      enemy.id = state.id || enemy.id;
+      this.enemyIdCounter = Math.max(this.enemyIdCounter, enemy.id);
       enemy.position.set(x, y, z);
       enemy.health = state.health;
       enemy.state = state.state || "idle";
+      enemy.stateTime = state.stateTime || 0;
       enemy.alerted = !!state.alerted;
       enemy.lastKnown = state.lastKnown ? new THREE.Vector3().fromArray(state.lastKnown) : null;
+      enemy.attackCooldown = state.attackCooldown || 0;
+      enemy.burstShots = state.burstShots || 0;
+      enemy.burstTimer = state.burstTimer || 0;
+      enemy.pathTimer = state.pathTimer || 0;
+      enemy.role = state.role || (enemy.type === "sentry" ? "suppressor" : "assault");
+      enemy.flankTarget = state.flankTarget ? new THREE.Vector3().fromArray(state.flankTarget) : null;
       enemy.mesh.position.copy(enemy.position);
       this.items.push(enemy);
     }
@@ -119,5 +183,6 @@ export class EnemyManager {
   clear() {
     for (const enemy of this.items) this.game.level.group.remove(enemy.mesh);
     this.items.length = 0;
+    this.reservations.clear();
   }
 }

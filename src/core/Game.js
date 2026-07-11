@@ -6,12 +6,17 @@ import { LEVEL_DEFINITION } from "../data/levelDefinition.js";
 import { AudioManager } from "../audio/AudioManager.js";
 import { InputManager } from "./InputManager.js";
 import { CheckpointManager } from "./CheckpointManager.js";
+import { DeterministicRandom } from "./DeterministicRandom.js";
+import { GameTime } from "./GameTime.js";
+import { DamageSystem } from "../combat/DamageSystem.js";
 import { Level } from "../level/Level.js";
 import { Player } from "../player/Player.js";
 import { WeaponSystem } from "../weapons/WeaponSystem.js";
 import { EnemyManager } from "../enemies/EnemyManager.js";
 import { ProjectileManager } from "../weapons/ProjectileManager.js";
 import { ParticleSystem } from "../effects/ParticleSystem.js";
+import { ImpactSystem } from "../effects/ImpactSystem.js";
+import { SoundEventSystem } from "../perception/SoundEventSystem.js";
 import { TerminalDefense } from "../objectives/TerminalDefense.js";
 import { calculateMissionRank, isBetterRank } from "../progression/MissionRank.js";
 import { HUD } from "../ui/HUD.js";
@@ -27,6 +32,9 @@ export class Game {
     this.debugMode = new URLSearchParams(location.search).get("debug") === "true";
     this.state = "menu";
     this.clock = new THREE.Clock();
+    this.random = new DeterministicRandom();
+    this.time = new GameTime();
+    this.scheduledGameplay = [];
     this.lowCostLights = [];
     this.formatTime = formatTime;
     this.initRenderer();
@@ -76,7 +84,11 @@ export class Game {
 
   async start(options = {}) {
     const checkpoint = options.checkpoint || null;
-    if (!checkpoint) this.checkpoints.reset();
+    if (!checkpoint) {
+      this.checkpoints.reset();
+      this.random = new DeterministicRandom(Date.now());
+      this.time = new GameTime();
+    }
     this.state = "loading";
     this.menu.show("loading-screen");
     await this.audio.init();
@@ -92,9 +104,13 @@ export class Game {
     this.player = new Player(this, LEVEL_DEFINITION.player);
     this.weapons = new WeaponSystem(this, this.canvas);
     this.particles = new ParticleSystem(this.scene);
+    this.impacts = new ImpactSystem(this);
+    this.damage = new DamageSystem(this);
     this.projectiles = new ProjectileManager(this.scene, this);
     this.enemies = new EnemyManager(this, checkpoint ? [] : LEVEL_DEFINITION.enemies);
+    this.perception = new SoundEventSystem(this);
     this.terminal = new TerminalDefense(this);
+    this.scheduledGameplay = [];
     this.stats = this.createInitialStats();
     this.flashlight = new THREE.SpotLight(0xddeed9, 2.1, 18, Math.PI / 6, .35, 1.4);
     this.flashlight.target.position.set(0, 0, -1);
@@ -105,6 +121,7 @@ export class Game {
     this.hud.setObjectiveProgress(null);
     if (checkpoint) this.restoreSnapshot(checkpoint.snapshot);
     this.state = "playing";
+    this.audio.resumeGameplay();
     this.menu.hideAll();
     this.hud.show(true);
     if (checkpoint) this.hud.notify(`CHECKPOINT RESTORED — ${checkpoint.label}`);
@@ -122,6 +139,8 @@ export class Game {
   update(dt, time) {
     if (this.state !== "playing") return;
     this.stats.time += dt;
+    this.updateScheduledGameplay(dt);
+    this.perception.update(dt);
     this.player.update(dt, this.input);
     this.weapons.update(dt, this.input, time);
     this.enemies.update(dt, time);
@@ -138,10 +157,11 @@ export class Game {
   }
 
   loop() {
-    const dt = Math.min(.05, this.clock.getDelta() || .016);
+    const realDt = Math.min(.05, this.clock.getDelta() || .016);
+    const dt = this.time.step(realDt, this.state === "playing");
     const time = performance.now() / 1000;
     try {
-      this.update(dt, time);
+      if (dt > 0) this.update(dt, time);
       if (this.scene && this.camera) this.renderer.render(this.scene, this.camera);
     } catch (error) { this.showError(error); }
     this.input.endFrame();
@@ -156,6 +176,7 @@ export class Game {
   pause() {
     if (this.state !== "playing") return;
     this.state = "paused";
+    this.audio.pauseGameplay();
     document.exitPointerLock?.();
     this.menu.show("pause-menu");
     document.querySelector("#pointer-prompt").classList.remove("active");
@@ -164,6 +185,7 @@ export class Game {
   resume() {
     if (this.state !== "paused") return;
     this.state = "playing";
+    this.audio.resumeGameplay();
     this.menu.hideAll();
     this.input.requestLock();
   }
@@ -216,6 +238,21 @@ export class Game {
 
   alertEnemies(position, radius) { this.enemies.alertNearby(position, radius); }
 
+  emitSound(position, options) { return this.perception.emit(position, options); }
+
+  scheduleGameplay(delay, callback) { this.scheduledGameplay.push({ remaining:delay, callback }); }
+
+  updateScheduledGameplay(dt) {
+    for (let index = this.scheduledGameplay.length - 1; index >= 0; index--) {
+      const event = this.scheduledGameplay[index];
+      event.remaining -= dt;
+      if (event.remaining <= 0) {
+        this.scheduledGameplay.splice(index, 1);
+        event.callback();
+      }
+    }
+  }
+
   toggleFlashlight() {
     this.flashlightOn = !this.flashlightOn;
     if (this.flashlight) this.flashlight.visible = this.flashlightOn;
@@ -226,7 +263,9 @@ export class Game {
     return {
       player:this.player.serialize(), weapons:this.weapons.serialize(), level:this.level.serialize(),
       enemies:this.enemies.serialize(), terminal:this.terminal.serialize(), stats:this.stats,
-      objective:this.currentObjective, flashlightOn:this.flashlightOn
+      objective:this.currentObjective, flashlightOn:this.flashlightOn,
+      randomState:this.random.serialize(), time:this.time.serialize(),
+      perception:this.perception.serialize(), damage:this.damage.serialize()
     };
   }
 
@@ -237,6 +276,10 @@ export class Game {
     this.player.restore(snapshot.player);
     this.weapons.restore(snapshot.weapons);
     this.terminal.restore(snapshot.terminal);
+    this.perception.restore(snapshot.perception);
+    this.damage.restore(snapshot.damage);
+    this.time.restore(snapshot.time);
+    this.random.restore(snapshot.randomState);
     this.flashlightOn = snapshot.flashlightOn !== false;
     this.flashlight.visible = this.flashlightOn;
     this.setObjective(snapshot.objective || "Continue the mission");
@@ -249,6 +292,7 @@ export class Game {
   victory() {
     if (this.state !== "playing") return;
     this.state = "victory";
+    this.audio.pauseGameplay();
     document.exitPointerLock?.();
     const accuracy = this.stats.shotsFired ? this.stats.shotsHit / this.stats.shotsFired : 0;
     this.stats.score += 2500 + Math.max(0, 2000 - Math.floor(this.stats.time * 5)) + Math.floor(this.player.health * 10) + Math.floor(accuracy * 1000);
@@ -266,6 +310,7 @@ export class Game {
   gameOver() {
     if (this.state !== "playing") return;
     this.state = "gameover";
+    this.audio.pauseGameplay();
     document.exitPointerLock?.();
     this.hud.show(false);
     setTimeout(() => this.menu.showResult(false, this.stats), 450);
@@ -275,7 +320,8 @@ export class Game {
     if (this.projectiles) this.projectiles.clear();
     if (this.enemies) this.enemies.clear();
     if (this.level) this.level.dispose();
-    this.level = this.player = this.weapons = this.enemies = this.projectiles = this.particles = this.terminal = null;
+    this.level = this.player = this.weapons = this.enemies = this.projectiles = this.particles = this.terminal = this.perception = this.damage = this.impacts = null;
+    this.scheduledGameplay = [];
     this.lowCostLights = [];
   }
 

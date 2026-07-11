@@ -140,11 +140,11 @@ Milestones are ordered by dependency: combat feedback comes before larger encoun
 
 #### Acceptance criteria
 
-- Every damaging hit produces correct material feedback and only one registered damage event.
-- Enemies can investigate a missed gunshot without knowing the player's exact current position.
-- At least one enemy can flank while another suppresses without blocking navigation.
-- Pausing freezes combat, projectiles, particles, slow motion, and looping combat audio.
-- Restarting a checkpoint restores objectives, enemies, pickups, doors, player inventory, and random state consistently.
+- [x] ~~Every damaging hit produces correct material feedback and only one registered damage event.~~
+- [x] ~~Enemies can investigate a missed gunshot without knowing the player's exact current position.~~
+- [x] ~~At least one enemy can flank while another suppresses without blocking navigation.~~
+- [x] ~~Pausing freezes combat, projectiles, particles, slow motion, and looping combat audio.~~
+- [x] ~~Restarting a checkpoint restores objectives, enemies, pickups, doors, player inventory, and random state consistently.~~
 
 ### 0.12 — Facility campaign and objectives
 
@@ -255,8 +255,12 @@ facility-blackout/
     ├── main.js
     ├── core/
     │   ├── CheckpointManager.js
+    │   ├── DeterministicRandom.js
     │   ├── Game.js
+    │   ├── GameTime.js
     │   └── InputManager.js
+    ├── combat/
+    │   └── DamageSystem.js
     ├── data/
     │   ├── enemyConfig.js
     │   ├── gameConfig.js
@@ -283,11 +287,14 @@ facility-blackout/
     ├── audio/
     │   └── AudioManager.js
     ├── effects/
+    │   ├── ImpactSystem.js
     │   └── ParticleSystem.js
     ├── objectives/
     │   └── TerminalDefense.js
     ├── progression/
     │   └── MissionRank.js
+    ├── perception/
+    │   └── SoundEventSystem.js
     ├── ui/
     │   ├── HUD.js
     │   └── Menu.js
