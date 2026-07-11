@@ -42,7 +42,17 @@ Open `http://localhost:8080`. An internet connection is needed for the Three.js 
 
 ## Architecture
 
-`Game.js` owns the state machine and frame loop. `LevelData.js` contains the map and all placements. `Level.js` turns that data into rendering and collision geometry. Player, weapon, enemy, projectile, pickup, door, audio, particle, HUD, menu, and collision behavior are separate modules.
+The source is organized by game system rather than kept in one flat module directory:
+
+- `core/` owns application startup, the game state machine, the frame loop, and input.
+- `data/` contains balancing values, settings, world constants, and level definitions. It has no runtime behavior.
+- `player/`, `weapons/`, and `enemies/` own actor-specific gameplay.
+- `level/` builds and updates the world, doors, pickups, and procedural materials.
+- `physics/` owns collision queries and resolution.
+- `audio/`, `effects/`, and `ui/` own presentation systems.
+- `shared/` contains small dependency-free helpers used by multiple systems.
+
+`core/Game.js` is the composition root: it creates systems and coordinates their update order, but system implementation stays in the relevant folder. `data/levelDefinition.js` contains the map and placements, while `level/Level.js` turns them into rendering and collision geometry.
 
 The game loop clamps delta time, then updates input/player movement, weapons, enemy AI, swept projectiles, pooled particles, animated level objects, HUD, and rendering. Collision uses circle-versus-AABB resolution for mobile actors and grid occupancy for navigation and line-of-sight.
 
@@ -54,15 +64,15 @@ Enemies use explicit `idle`, `patrol/search`, `alert`, `chase`, `attack`, `hurt`
 
 ### Add an enemy
 
-Add or tune an archetype in `src/config.js` under `ENEMY_TYPES`, create its procedural geometry branch in `Enemy.makeMesh()`, then add `[x, z, "type"]` entries to `LevelData.js`.
+Add or tune an archetype in `src/data/enemyConfig.js`, create its procedural geometry branch in `src/enemies/Enemy.js`, then add `[x, z, "type"]` entries to `src/data/levelDefinition.js`.
 
 ### Add a weapon
 
-Add a definition to `WEAPONS` in `src/config.js`, extend the first-person Canvas drawing branch in `WeaponSystem.draw()`, and add a matching pickup type in `Pickup.js` if it should be found in the level.
+Add a definition to `src/data/weaponConfig.js`, extend the first-person Canvas drawing branch in `src/weapons/WeaponSystem.js`, and add a matching pickup type in `src/level/Pickup.js` if it should be found in the level.
 
 ### Create another level
 
-Copy the shape of `LEVEL_DEFINITION` in `LevelData.js`. Define the grid size, solid wall cells, door metadata, player/enemy/item placements, props, switch, secret, exit, lighting, and raised floor regions. The level validator requires `size` and `walls`. Keep doors out of the wall-cell list because doors provide their own dynamic collision.
+Copy the shape of `LEVEL_DEFINITION` in `src/data/levelDefinition.js`. Define the grid size, solid wall cells, door metadata, player/enemy/item placements, props, switch, secret, exit, lighting, and raised floor regions. The level validator requires `size` and `walls`. Keep doors out of the wall-cell list because doors provide their own dynamic collision.
 
 ## Settings and debug mode
 
@@ -77,25 +87,40 @@ facility-blackout/
 ├── README.md
 └── src/
     ├── main.js
-    ├── Game.js
-    ├── LevelData.js
-    ├── Level.js
-    ├── Player.js
-    ├── WeaponSystem.js
-    ├── Enemy.js
-    ├── EnemyManager.js
-    ├── Projectile.js
-    ├── Pickup.js
-    ├── Door.js
-    ├── CollisionSystem.js
-    ├── ParticleSystem.js
-    ├── TextureFactory.js
-    ├── AudioManager.js
-    ├── InputManager.js
-    ├── HUD.js
-    ├── Menu.js
-    ├── config.js
-    └── utils.js
+    ├── core/
+    │   ├── Game.js
+    │   └── InputManager.js
+    ├── data/
+    │   ├── enemyConfig.js
+    │   ├── gameConfig.js
+    │   ├── levelDefinition.js
+    │   ├── playerConfig.js
+    │   ├── weaponConfig.js
+    │   └── worldConfig.js
+    ├── player/
+    │   └── Player.js
+    ├── weapons/
+    │   ├── ProjectileManager.js
+    │   └── WeaponSystem.js
+    ├── enemies/
+    │   ├── Enemy.js
+    │   └── EnemyManager.js
+    ├── level/
+    │   ├── Door.js
+    │   ├── Level.js
+    │   ├── Pickup.js
+    │   └── TextureFactory.js
+    ├── physics/
+    │   └── CollisionSystem.js
+    ├── audio/
+    │   └── AudioManager.js
+    ├── effects/
+    │   └── ParticleSystem.js
+    ├── ui/
+    │   ├── HUD.js
+    │   └── Menu.js
+    └── shared/
+        └── math.js
 ```
 
 ## Known limitations

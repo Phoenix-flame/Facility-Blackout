@@ -1,17 +1,17 @@
 import * as THREE from "three";
-import { DEFAULT_SETTINGS,DIFFICULTIES } from "./config.js";
-import { formatTime } from "./utils.js";
-import { LEVEL_DEFINITION } from "./LevelData.js";
-import { AudioManager } from "./AudioManager.js";
+import { DEFAULT_SETTINGS,DIFFICULTIES } from "../data/gameConfig.js";
+import { formatTime } from "../shared/math.js";
+import { LEVEL_DEFINITION } from "../data/levelDefinition.js";
+import { AudioManager } from "../audio/AudioManager.js";
 import { InputManager } from "./InputManager.js";
-import { Level } from "./Level.js";
-import { Player } from "./Player.js";
-import { WeaponSystem } from "./WeaponSystem.js";
-import { EnemyManager } from "./EnemyManager.js";
-import { ProjectileManager } from "./Projectile.js";
-import { ParticleSystem } from "./ParticleSystem.js";
-import { HUD } from "./HUD.js";
-import { Menu } from "./Menu.js";
+import { Level } from "../level/Level.js";
+import { Player } from "../player/Player.js";
+import { WeaponSystem } from "../weapons/WeaponSystem.js";
+import { EnemyManager } from "../enemies/EnemyManager.js";
+import { ProjectileManager } from "../weapons/ProjectileManager.js";
+import { ParticleSystem } from "../effects/ParticleSystem.js";
+import { HUD } from "../ui/HUD.js";
+import { Menu } from "../ui/Menu.js";
 export class Game{
   constructor(){this.container=document.querySelector("#render-target");this.canvas=document.querySelector("#weapon-canvas");this.settings={...DEFAULT_SETTINGS,...this.loadJson("facility-blackout-settings")};this.difficultyName=localStorage.getItem("facility-blackout-difficulty")||"Operative";this.difficulty=DIFFICULTIES[this.difficultyName];this.debugMode=new URLSearchParams(location.search).get("debug")==="true";this.state="menu";this.clock=new THREE.Clock();this.lowCostLights=[];this.formatTime=formatTime;this.initRenderer();this.audio=new AudioManager(this.settings);this.input=new InputManager(this.renderer.domElement);this.input.onLockChange=locked=>this.onPointerLock(locked);this.hud=new HUD(this);this.menu=new Menu(this);this.applySettings();document.querySelector("#difficulty-label").textContent=this.difficultyName.toUpperCase();this.loop=this.loop.bind(this);requestAnimationFrame(this.loop)}
   loadJson(key){try{return JSON.parse(localStorage.getItem(key)||"{}")||{}}catch{return{}}}

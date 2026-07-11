@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { TILE } from "./config.js";
+import { TILE } from "../data/worldConfig.js";
 const COLORS={"health-small":0x62e36b,"health-large":0x37ff59,"armor-shard":0x55dbe5,"armor-full":0x2ba8ff,cells:0xa7f5ce,shells:0xffbd55,pulse:0x829cff,"weapon-scatter":0xff9e3d,"weapon-pulse":0x7b8dff,"red-key":0xff3027};
 export class Pickup{
   constructor(cell,type,level){this.type=type;this.level=level;this.active=true;const color=COLORS[type]||0xffffff,geo=type==="red-key"?new THREE.OctahedronGeometry(.38):type.startsWith("weapon")?new THREE.BoxGeometry(.85,.25,.38):new THREE.CylinderGeometry(.28,.28,.5,6),mat=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45,roughness:.5});this.mesh=new THREE.Mesh(geo,mat);this.mesh.position.set(cell[0]*TILE+TILE/2,.58,cell[1]*TILE+TILE/2);this.baseY=this.mesh.position.y;level.group.add(this.mesh)}

@@ -1,4 +1,4 @@
-import { clamp, randomRange } from "./utils.js";
+import { clamp, randomRange } from "../shared/math.js";
 export class AudioManager{
   constructor(settings){this.settings=settings;this.context=null;this.master=null;this.ambience=null;this.enabled=true}
   async init(){if(this.context)return;try{this.context=new (window.AudioContext||window.webkitAudioContext)();this.master=this.context.createGain();this.master.gain.value=this.settings.volume;this.master.connect(this.context.destination);this.startAmbience()}catch(error){console.warn("Audio unavailable",error);this.enabled=false}}

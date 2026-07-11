@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { WEAPONS } from "./config.js";
-import { randomRange } from "./utils.js";
+import { WEAPONS } from "../data/weaponConfig.js";
+import { randomRange } from "../shared/math.js";
 export class WeaponSystem{
   constructor(game,canvas){this.game=game;this.canvas=canvas;this.ctx=canvas.getContext("2d");this.owned=[true,false,false];this.magazines=WEAPONS.map(w=>w.magazine);this.reserve={cells:72,shells:0,pulse:0};this.index=0;this.cooldown=0;this.reloadTimer=0;this.switchTimer=0;this.anim=0;this.fireKick=0;this.emptyLatch=false}
   update(dt,input,time){this.cooldown=Math.max(0,this.cooldown-dt);this.anim+=dt;this.fireKick=Math.max(0,this.fireKick-dt*6);if(this.reloadTimer>0){this.reloadTimer-=dt;if(this.reloadTimer<=0)this.finishReload()}if(this.switchTimer>0)this.switchTimer-=dt;for(let i=0;i<3;i++)if(input.consume(`Digit${i+1}`))this.switchTo(i);if(input.mouse.wheel){const dir=input.mouse.wheel>0?1:-1;this.cycle(dir)}if(input.consume("KeyR"))this.reload();const w=WEAPONS[this.index],wantsFire=w.automatic?input.mouse.left:input.mouse.leftPressed;if(wantsFire)this.fire(input.mouse.right);this.draw(time,this.game.player.velocity.length())}

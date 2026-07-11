@@ -1,4 +1,4 @@
-import { circleAabbResolve } from "./utils.js";
+import { circleAabbResolve } from "../shared/math.js";
 export class CollisionSystem{
   constructor(level){this.level=level}
   moveCircle(position,delta,radius){const result=position.clone();result.x+=delta.x;this.resolve(result,radius);result.z+=delta.z;this.resolve(result,radius);return result}

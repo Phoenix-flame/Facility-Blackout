@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from "./config.js";
+import { DEFAULT_SETTINGS } from "../data/gameConfig.js";
 export class Menu{
   constructor(game){this.game=game;this.screens=[...document.querySelectorAll(".screen")];this.lastScreen="main-menu";this.bind();this.syncSettings()}
   bind(){document.addEventListener("click",async e=>{const button=e.target.closest("button");if(!button)return;await this.game.audio.init();this.game.audio.tone("ui");const action=button.dataset.action,panel=button.dataset.panel;if(panel){this.lastScreen=this.activeId();this.show(`${panel}-panel`);return}if(action==="start")this.game.start();if(action==="resume")this.game.resume();if(action==="restart")this.game.start();if(action==="main-menu")this.game.returnToMenu();if(action==="difficulty")this.game.cycleDifficulty();if(action==="back"){this.applySettings();this.show(this.lastScreen||"main-menu")}});for(const id of["sensitivity","volume","resolution","fov","bob","shake","crosshair-setting","fps-setting"]){document.querySelector(`#${id}`)?.addEventListener("change",()=>this.applySettings())}}

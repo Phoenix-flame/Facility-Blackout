@@ -1,5 +1,6 @@
-import { TILE,WEAPONS } from "./config.js";
-import { clamp } from "./utils.js";
+import { TILE } from "../data/worldConfig.js";
+import { WEAPONS } from "../data/weaponConfig.js";
+import { clamp } from "../shared/math.js";
 export class HUD{
   constructor(game){this.game=game;this.root=document.querySelector("#hud");this.health=document.querySelector("#health");this.armor=document.querySelector("#armor");this.mag=document.querySelector("#magazine");this.reserve=document.querySelector("#reserve");this.weapon=document.querySelector("#weapon-name");this.objective=document.querySelector("#objective-text");this.interaction=document.querySelector("#interaction");this.notices=document.querySelector("#notification-stack");this.flash=document.querySelector("#damage-flash");this.direction=document.querySelector("#damage-direction");this.key=document.querySelector("#key-slot");this.debug=document.querySelector("#debug-panel");this.minimapWrap=document.querySelector("#minimap-wrap");this.minimap=document.querySelector("#minimap");this.mapCtx=this.minimap.getContext("2d");this.fps=60;this.flashAmount=0;this.directionAmount=0;this.minimapVisible=false}
   show(value){this.root.classList.toggle("hidden",!value)}

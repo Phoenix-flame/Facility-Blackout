@@ -1,3 +1,3 @@
-import { Game } from "./Game.js";
+import { Game } from "./core/Game.js";
 window.addEventListener("unhandledrejection",event=>{console.error(event.reason);const screen=document.querySelector("#error-screen"),message=document.querySelector("#error-message");if(screen&&message){message.textContent=`Failed to initialize a required module: ${event.reason?.message||event.reason}`;document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));screen.classList.add("active")}});
 try{new Game()}catch(error){console.error(error);document.querySelector("#error-message").textContent=error.message;document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));document.querySelector("#error-screen").classList.add("active")}

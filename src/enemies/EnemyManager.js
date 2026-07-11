@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { TILE } from "./config.js";
-import { distance2D,segmentSphere,cellCenter,worldToCell } from "./utils.js";
+import { TILE } from "../data/worldConfig.js";
+import { distance2D,segmentSphere,cellCenter,worldToCell } from "../shared/math.js";
 import { Enemy } from "./Enemy.js";
 export class EnemyManager{
   constructor(game,spawns){this.game=game;this.items=[];const countFactor=game.difficulty.count;spawns.forEach((s,i)=>{if(i<3||Math.random()<=countFactor)this.items.push(new Enemy(this,[s[0],s[1]],s[2]))})}

@@ -1,10 +1,10 @@
 import * as THREE from "three";
-import { TILE,WALL_HEIGHT } from "./config.js";
-import { cellCenter,distance2D,worldToCell } from "./utils.js";
+import { TILE,WALL_HEIGHT } from "../data/worldConfig.js";
+import { cellCenter,distance2D,worldToCell } from "../shared/math.js";
 import { createMaterials } from "./TextureFactory.js";
 import { Door } from "./Door.js";
 import { Pickup } from "./Pickup.js";
-import { CollisionSystem } from "./CollisionSystem.js";
+import { CollisionSystem } from "../physics/CollisionSystem.js";
 export class Level{
   constructor(scene,data,game){if(!data?.walls||!data?.size)throw new Error("Invalid level data: walls and size are required.");this.scene=scene;this.data=data;this.game=game;this.group=new THREE.Group();scene.add(this.group);this.materials=createMaterials();this.wallSet=new Set(data.walls.map(([x,z])=>`${x},${z}`));this.wallMeshes=[];this.doors=[];this.pickups=[];this.barrels=[];this.props=[];this.powerOn=false;this.finalWaveSpawned=false;this.secretFound=false;this.build();this.collision=new CollisionSystem(this)}
   build(){const {width,height}=this.data.size;const floor=new THREE.Mesh(new THREE.PlaneGeometry(width*TILE,height*TILE),this.materials.floor);floor.rotation.x=-Math.PI/2;floor.position.set(width*TILE/2,0,height*TILE/2);floor.material.map.repeat.set(width,height);this.group.add(floor);const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(width*TILE,height*TILE),this.materials.concrete);ceiling.rotation.x=Math.PI/2;ceiling.position.set(width*TILE/2,WALL_HEIGHT,height*TILE/2);this.group.add(ceiling);const geo=new THREE.BoxGeometry(TILE,WALL_HEIGHT,TILE);for(const [x,z] of this.data.walls){const mesh=new THREE.Mesh(geo,(x+z)%7===0?this.materials.concrete:this.materials.wall);mesh.position.set(cellCenter(x),WALL_HEIGHT/2,cellCenter(z));mesh.userData.wall=true;this.group.add(mesh);this.wallMeshes.push(mesh)}for(const d of this.data.doors)this.doors.push(new Door(d,this,this.materials.door));for(const p of this.data.pickups)this.pickups.push(new Pickup([p[0],p[1]],p[2],this));for(const c of this.data.crates)this.makeCrate(c);for(const c of this.data.barrels)this.makeBarrel(c);this.makeSwitch();this.makeExit();this.makeLights();this.makeRamps();this.rayTargets=[...this.wallMeshes,...this.doors.map(d=>d.mesh),...this.props.map(p=>p.mesh)]}
