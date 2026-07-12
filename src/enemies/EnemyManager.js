@@ -143,12 +143,63 @@ export class EnemyManager {
   }
 
   spawnGroup(spawns, encounterTag = null) {
-    for (const spawn of spawns) this.items.push(new Enemy(this, [spawn[0], spawn[1]], spawn[2], encounterTag));
+    for (const spawn of spawns) {
+      const [x, z] = this.resolveReachableSpawn(spawn[0], spawn[1]);
+      this.items.push(new Enemy(this, [x, z], spawn[2], encounterTag));
+    }
     this.game.stats.totalEnemies += spawns.length;
     this.alertNearby(this.game.player.position, 100);
   }
 
+  resolveReachableSpawn(requestedX, requestedZ) {
+    const level = this.game.level;
+    const player = this.game.player.position;
+    const available = (x, z, minimumDistance) => {
+      if (level.isSolidCell(x, z) || !level.isCellReachable(player, [x, z])) return false;
+      const position = new THREE.Vector3(cellCenter(x), 0, cellCenter(z));
+      if (distance2D(position, player) < minimumDistance) return false;
+      return !this.items.some(enemy => enemy.alive && distance2D(enemy.position, position) < TILE * .7);
+    };
+    if (available(requestedX, requestedZ, 5)) return [requestedX, requestedZ];
+    for (const minimumDistance of [7, 0]) {
+      for (let radius = 1; radius <= 10; radius++) {
+        for (let dz = -radius; dz <= radius; dz++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            if (Math.max(Math.abs(dx), Math.abs(dz)) !== radius) continue;
+            const x = requestedX + dx, z = requestedZ + dz;
+            if (available(x, z, minimumDistance)) return [x, z];
+          }
+        }
+      }
+    }
+    return [worldToCell(player.x), worldToCell(player.z)];
+  }
+
   countAliveByTag(tag) { return this.items.filter(enemy => enemy.alive && enemy.encounterTag === tag).length; }
+
+  relocateTaggedToReachableArea(tag, fallbackCells = []) {
+    const survivors = this.items.filter(enemy => enemy.alive && enemy.encounterTag === tag);
+    const player = this.game.player.position;
+    const orderedCells = [...fallbackCells].sort((a, b) => {
+      const distanceA = distance2D(new THREE.Vector3(cellCenter(a[0]), 0, cellCenter(a[1])), player);
+      const distanceB = distance2D(new THREE.Vector3(cellCenter(b[0]), 0, cellCenter(b[1])), player);
+      return distanceB - distanceA;
+    });
+    survivors.forEach((enemy, index) => {
+      const requested = orderedCells[index % Math.max(1, orderedCells.length)] || [worldToCell(player.x) + 2, worldToCell(player.z)];
+      const [x, z] = this.resolveReachableSpawn(requested[0], requested[1]);
+      enemy.position.x = cellCenter(x);
+      enemy.position.z = cellCenter(z);
+      enemy.mesh.position.copy(enemy.position);
+      enemy.path.length = 0;
+      enemy.pathTimer = 0;
+      enemy.lastKnown = player.clone();
+      enemy.alerted = true;
+      enemy.setState("chase");
+      if (enemy.reservedCell && this.reservations.get(enemy.reservedCell) === enemy.id) this.reservations.delete(enemy.reservedCell);
+      enemy.reservedCell = null;
+    });
+  }
 
   onEnemyKilled() { /* Objective systems query tagged survivors during their update. */ }
 

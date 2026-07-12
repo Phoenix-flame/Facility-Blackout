@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.4 — Reliable item collection
+
+- Replaced full 3D pickup distance with horizontal distance, eliminating the player-height penalty that made direct collection unreliable.
+- Increased the automatic collection radius from an effectively unreachable 1 meter to 1.8 meters horizontally.
+- Added proximity animation so nearby collectible items rotate faster and become slightly larger.
+- Added a regression test proving vertical separation does not affect pickup collection.
+- Added the `0.11.4 EASY-PICKUPS` build marker and version-specific no-cache port `8114`.
+
+## 0.11.3 — Forced arena relocation and cache-proof package
+
+- Moved the final defense wave farther inside the control-room region.
+- When the override timer ends, every surviving tagged hostile is relocated once into reachable, unoccupied control-room cells before the clearance phase.
+- Added an explicit `0.11.3 RELOCATE-LOCKED-WAVE` build marker to the debug panel, startup notification, and main menu.
+- Added a no-cache Python server and versioned root-module URL to prevent stale browser modules.
+- Packaged the game under a new versioned root directory so it cannot be confused with an older extracted `game` folder.
+
+## 0.11.2 — Reachable defense encounters
+
+- Moved the final terminal-defense wave out of the locked extraction area and into the active control-room region.
+- Added runtime reachability validation for encounter spawns, including locked-door topology and occupied-cell avoidance.
+- Added a regression test requiring every configured defense enemy to be reachable from the control terminal even when all doors are treated as blocked.
+
 ## 0.11.1 — Acceptance criteria
 
 - Centralized damaging hits through deduplicated event IDs and material-aware flesh, armor, metal, concrete, explosive, and energy feedback.

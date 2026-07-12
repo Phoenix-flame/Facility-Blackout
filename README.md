@@ -6,13 +6,19 @@ Everything visual and audible is generated with JavaScript, Canvas, CSS, Three.j
 
 ## Run locally
 
-The game has no build step. From this directory run:
+The game has no build step. From this directory, use the included no-cache server:
+
+```bash
+python server.py
+```
+
+You can also use the standard server, but clear the browser cache after updating builds:
 
 ```bash
 python -m http.server 8080
 ```
 
-Open `http://localhost:8080`. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
+Open `http://127.0.0.1:8114`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
 
 ## Controls
 
@@ -35,6 +41,7 @@ Open `http://localhost:8080`. An internet connection is needed for the Three.js 
 - Crawling Specimens, Facility Guard Drones, Heavy Mutants, and suppressive Security Sentries with exposed weak points
 - Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
 - Health, armor absorption, red access key, ammunition, weapons, and medical pickups
+- Reliable automatic pickup collection using a 1.8-meter horizontal radius, independent of player/item height
 - Sliding normal, locked, and power-dependent doors
 - Explosive barrels with splash damage and chain reactions
 - Procedural retro textures, generated sound, fog, emergency lights, flashlight, particles, HUD, minimap, objectives, settings, score, game-over, and victory screens
@@ -247,6 +254,7 @@ The `1.0` plan remains a focused single-player desktop FPS. Multiplayer, a gener
 ```text
 facility-blackout/
 ├── index.html
+├── server.py
 ├── styles.css
 ├── README.md
 ├── tests/
@@ -262,6 +270,7 @@ facility-blackout/
     ├── combat/
     │   └── DamageSystem.js
     ├── data/
+    │   ├── buildInfo.js
     │   ├── enemyConfig.js
     │   ├── gameConfig.js
     │   ├── levelDefinition.js
@@ -299,7 +308,8 @@ facility-blackout/
     │   ├── HUD.js
     │   └── Menu.js
     └── shared/
-        └── math.js
+        ├── math.js
+        └── spatial.js
 ```
 
 Run the dependency-free vertical-slice logic tests with:

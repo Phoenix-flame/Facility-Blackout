@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { DEFAULT_SETTINGS, DIFFICULTIES } from "../data/gameConfig.js";
 import { OPTIONAL_OBJECTIVES } from "../data/missionConfig.js";
+import { BUILD_VERSION, BUILD_ID } from "../data/buildInfo.js";
 import { formatTime } from "../shared/math.js";
 import { LEVEL_DEFINITION } from "../data/levelDefinition.js";
 import { AudioManager } from "../audio/AudioManager.js";
@@ -124,6 +125,7 @@ export class Game {
     this.audio.resumeGameplay();
     this.menu.hideAll();
     this.hud.show(true);
+    this.hud.notify(`BUILD ${BUILD_VERSION} ACTIVE // ${BUILD_ID}`);
     if (checkpoint) this.hud.notify(`CHECKPOINT RESTORED — ${checkpoint.label}`);
   }
 

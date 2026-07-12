@@ -11,6 +11,7 @@ export class TerminalDefense {
     this.remaining = TERMINAL_DEFENSE.duration;
     this.nextWave = 0;
     this.encounterTag = "terminal-defense";
+    this.finalRelocationDone = false;
   }
 
   prepare() {
@@ -37,11 +38,17 @@ export class TerminalDefense {
     this.spawnReadyWaves();
     const elapsed = TERMINAL_DEFENSE.duration - this.remaining;
     const progress = Math.min(1, elapsed / TERMINAL_DEFENSE.duration);
-    const hostiles = this.game.enemies.countAliveByTag(this.encounterTag);
+    let hostiles = this.game.enemies.countAliveByTag(this.encounterTag);
     if (this.remaining > 0) {
       this.game.setObjective(`DEFENSE — Security override ${Math.ceil(this.remaining)}s`);
       this.game.hud.setObjectiveProgress(progress, `${Math.ceil(this.remaining)}s // ${hostiles} HOSTILES`);
     } else if (hostiles > 0) {
+      if (!this.finalRelocationDone) {
+        this.game.enemies.relocateTaggedToReachableArea(this.encounterTag, TERMINAL_DEFENSE.fallbackCells);
+        this.finalRelocationDone = true;
+        hostiles = this.game.enemies.countAliveByTag(this.encounterTag);
+        this.game.hud.notify("REMAINING HOSTILES FORCED INTO CONTROL-ROOM SECTOR");
+      }
       this.game.setObjective(`DEFENSE — Clear remaining hostiles (${hostiles})`);
       this.game.hud.setObjectiveProgress(1, "OVERRIDE COMPLETE // AREA NOT SECURE");
     } else {
@@ -70,12 +77,13 @@ export class TerminalDefense {
   }
 
   serialize() {
-    return { stage: this.stage, remaining: this.remaining, nextWave: this.nextWave };
+    return { stage: this.stage, remaining: this.remaining, nextWave: this.nextWave, finalRelocationDone:this.finalRelocationDone };
   }
 
   restore(state = {}) {
     this.stage = state.stage || "idle";
     this.remaining = Number.isFinite(state.remaining) ? state.remaining : TERMINAL_DEFENSE.duration;
     this.nextWave = Number.isFinite(state.nextWave) ? state.nextWave : 0;
+    this.finalRelocationDone = !!state.finalRelocationDone;
   }
 }

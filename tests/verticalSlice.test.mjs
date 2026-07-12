@@ -5,6 +5,9 @@ import { DeterministicRandom } from "../src/core/DeterministicRandom.js";
 import { GameTime } from "../src/core/GameTime.js";
 import { DamageSystem } from "../src/combat/DamageSystem.js";
 import { CheckpointManager } from "../src/core/CheckpointManager.js";
+import { TERMINAL_DEFENSE } from "../src/data/missionConfig.js";
+import { LEVEL_DEFINITION } from "../src/data/levelDefinition.js";
+import { horizontalDistance, isWithinPickupRange, PICKUP_COLLECTION_RADIUS } from "../src/shared/spatial.js";
 
 const perfect = calculateMissionRank({
   shotsFired:100, shotsHit:100, time:120, secretsFound:1,
@@ -89,5 +92,59 @@ liveSnapshot.randomState = 999;
 await checkpoints.restart();
 assert.equal(capturedState, 123);
 assert.equal(restartedWith.checkpoint.snapshot.objective, "defend");
+
+const blocked = new Set([
+  ...LEVEL_DEFINITION.walls.map(([x, z]) => `${x},${z}`),
+  ...LEVEL_DEFINITION.doors.map(door => `${door.cell[0]},${door.cell[1]}`)
+]);
+const reachable = new Set();
+const queue = [[...LEVEL_DEFINITION.switch.cell]];
+const cellKey = (x, z) => `${x},${z}`;
+reachable.add(cellKey(...queue[0]));
+while (queue.length) {
+  const [x, z] = queue.shift();
+  for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    const nextX = x + dx, nextZ = z + dz, key = cellKey(nextX, nextZ);
+    if (nextX < 0 || nextZ < 0 || nextX >= LEVEL_DEFINITION.size.width || nextZ >= LEVEL_DEFINITION.size.height) continue;
+    if (blocked.has(key) || reachable.has(key)) continue;
+    reachable.add(key);
+    queue.push([nextX, nextZ]);
+  }
+}
+for (const [waveIndex, wave] of TERMINAL_DEFENSE.waves.entries()) {
+  for (const [x, z, type] of wave.enemies) {
+    assert.ok(reachable.has(cellKey(x, z)), `Wave ${waveIndex + 1} ${type} at [${x},${z}] must be reachable from the control room`);
+  }
+}
+for (const [x, z] of TERMINAL_DEFENSE.fallbackCells) {
+  assert.ok(reachable.has(cellKey(x, z)), `Fallback cell [${x},${z}] must be reachable from the control room`);
+}
+
+let relocationCount = 0;
+const relocationGame = {
+  setObjective:() => {},
+  hud:{ setObjectiveProgress:() => {}, notify:() => {} },
+  checkpoints:{ capture:() => {} },
+  enemies:{
+    spawnGroup:() => {},
+    countAliveByTag:() => 2,
+    relocateTaggedToReachableArea:() => relocationCount++
+  },
+  level:{ unlockExtraction:() => {} },
+  stats:{ score:0 }
+};
+const relocationDefense = new TerminalDefense(relocationGame);
+relocationDefense.prepare();
+relocationDefense.start();
+relocationDefense.update(40);
+relocationDefense.update(1);
+assert.equal(relocationCount, 1, "Surviving defense enemies must be relocated exactly once");
+assert.equal(relocationDefense.serialize().finalRelocationDone, true);
+
+const floorItem = { x:10, y:.58, z:10 };
+const standingPlayer = { x:10, y:1.68, z:10 };
+assert.equal(horizontalDistance(floorItem, standingPlayer), 0);
+assert.equal(isWithinPickupRange(floorItem, standingPlayer), true, "Vertical height must not prevent collection");
+assert.equal(isWithinPickupRange(floorItem, { x:10+PICKUP_COLLECTION_RADIUS+.01, y:1.68, z:10 }), false);
 
 console.log("Vertical-slice tests passed.");
