@@ -24,11 +24,15 @@ export class EnemyManager {
       this.coordinateSquad();
       this.coordinationTimer = .45;
     }
-    for (const enemy of this.items) enemy.update(dt, time);
+    for (const enemy of this.items) {
+      this.game.level.zoneManager.updateActor(enemy);
+      if (this.game.level.zoneManager.isPositionActive(enemy.position)) enemy.update(dt, time);
+    }
   }
 
   coordinateSquad() {
-    const suppressor = this.items.find(enemy => enemy.alive && enemy.type === "sentry" && ["attack", "chase"].includes(enemy.state));
+    const active = enemy => this.game.level.zoneManager.isPositionActive(enemy.position);
+    const suppressor = this.items.find(enemy => enemy.alive && active(enemy) && enemy.type === "sentry" && ["attack", "chase"].includes(enemy.state));
     for (const enemy of this.items) {
       if (!enemy.alive || enemy.type === "sentry") continue;
       enemy.role = "assault";
@@ -36,7 +40,7 @@ export class EnemyManager {
     }
     if (!suppressor) return;
     suppressor.role = "suppressor";
-    const candidates = this.items.filter(enemy => enemy.alive && enemy !== suppressor && enemy.type !== "heavy")
+    const candidates = this.items.filter(enemy => enemy.alive && active(enemy) && enemy !== suppressor && enemy.type !== "heavy")
       .sort((a, b) => distance2D(a.position, this.game.player.position) - distance2D(b.position, this.game.player.position));
     const flanker = candidates[0];
     if (!flanker) return;
@@ -70,7 +74,7 @@ export class EnemyManager {
   raycast(origin, direction, maxDistance) {
     let best = null;
     for (const enemy of this.items) {
-      if (!enemy.alive) continue;
+      if (!enemy.alive || !this.game.level.zoneManager.isPositionVisible(enemy.position)) continue;
       if (enemy.weakPoint) {
         enemy.mesh.updateMatrixWorld(true);
         const weakCenter = enemy.weakPoint.getWorldPosition(new THREE.Vector3());
@@ -92,7 +96,7 @@ export class EnemyManager {
   }
 
   alertNearby(position, radius) {
-    for (const enemy of this.items) if (enemy.alive && distance2D(enemy.position, position) < radius) enemy.alert(position);
+    for (const enemy of this.items) if (enemy.alive && this.game.level.zoneManager.isPositionActive(enemy.position) && distance2D(enemy.position, position) < radius) enemy.alert(position);
   }
 
   separation(enemy) {
@@ -232,7 +236,7 @@ export class EnemyManager {
   }
 
   clear() {
-    for (const enemy of this.items) this.game.level.group.remove(enemy.mesh);
+    for (const enemy of this.items) enemy.mesh.parent?.remove(enemy.mesh);
     this.items.length = 0;
     this.reservations.clear();
   }

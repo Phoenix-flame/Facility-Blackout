@@ -104,7 +104,7 @@ export class Game {
     this.level = new Level(this.scene, LEVEL_DEFINITION, this);
     this.player = new Player(this, LEVEL_DEFINITION.player);
     this.weapons = new WeaponSystem(this, this.canvas);
-    this.particles = new ParticleSystem(this.scene);
+    this.particles = new ParticleSystem(this.scene, this);
     this.impacts = new ImpactSystem(this);
     this.damage = new DamageSystem(this);
     this.projectiles = new ProjectileManager(this.scene, this);

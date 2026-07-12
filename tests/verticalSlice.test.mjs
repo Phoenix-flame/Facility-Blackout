@@ -8,6 +8,7 @@ import { CheckpointManager } from "../src/core/CheckpointManager.js";
 import { TERMINAL_DEFENSE } from "../src/data/missionConfig.js";
 import { LEVEL_DEFINITION } from "../src/data/levelDefinition.js";
 import { horizontalDistance, isWithinPickupRange, PICKUP_COLLECTION_RADIUS } from "../src/shared/spatial.js";
+import { FACILITY_ZONES, zoneAtCell } from "../src/data/zoneConfig.js";
 
 const perfect = calculateMissionRank({
   shotsFired:100, shotsHit:100, time:120, secretsFound:1,
@@ -146,5 +147,26 @@ const standingPlayer = { x:10, y:1.68, z:10 };
 assert.equal(horizontalDistance(floorItem, standingPlayer), 0);
 assert.equal(isWithinPickupRange(floorItem, standingPlayer), true, "Vertical height must not prevent collection");
 assert.equal(isWithinPickupRange(floorItem, { x:10+PICKUP_COLLECTION_RADIUS+.01, y:1.68, z:10 }), false);
+
+assert.deepEqual(FACILITY_ZONES.map(zone => zone.id), ["generator", "labs", "security", "extraction"]);
+for (const zone of FACILITY_ZONES) {
+  for (const field of ["palette", "textureStyle", "lighting", "ambience", "landmark", "enemyMix", "rhythm"]) assert.ok(zone[field], `${zone.id} requires ${field}`);
+  for (const connection of zone.connections) {
+    const neighbor = FACILITY_ZONES.find(candidate => candidate.id === connection);
+    assert.ok(neighbor?.connections.includes(zone.id), `${zone.id} connection to ${connection} must be bidirectional`);
+  }
+}
+assert.equal(zoneAtCell(2, 2).id, "generator");
+assert.equal(zoneAtCell(10, 10).id, "labs");
+assert.equal(zoneAtCell(22, 16).id, "security");
+assert.equal(zoneAtCell(27, 3).id, "extraction");
+for (let x = 0; x < LEVEL_DEFINITION.size.width; x++) for (let z = 0; z < LEVEL_DEFINITION.size.height; z++) {
+  const owners = FACILITY_ZONES.filter(zone => x >= zone.bounds.min[0] && x <= zone.bounds.max[0] && z >= zone.bounds.min[1] && z <= zone.bounds.max[1]);
+  assert.equal(owners.length, 1, `Cell [${x},${z}] must belong to exactly one zone`);
+}
+assert.ok(LEVEL_DEFINITION.doors.some(door => door.vent && door.oneWay), "A one-way maintenance vent is required");
+assert.ok(LEVEL_DEFINITION.doors.some(door => door.oneWay && !door.vent), "A one-way return shortcut is required");
+assert.ok(LEVEL_DEFINITION.doors.some(door => door.requiresPower), "A powered extraction elevator is required");
+assert.ok(LEVEL_DEFINITION.ramps.length > 0, "Extraction ramps are required");
 
 console.log("Vertical-slice tests passed.");

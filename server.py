@@ -14,6 +14,6 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
 
 if __name__ == "__main__":
     os.chdir(Path(__file__).resolve().parent)
-    address = ("127.0.0.1", 8114)
-    print("Facility Blackout 0.11.4: http://127.0.0.1:8114")
+    address = ("127.0.0.1", 8121)
+    print("Facility Blackout 0.12.1: http://127.0.0.1:8121")
     ThreadingHTTPServer(address, NoCacheHandler).serve_forever()

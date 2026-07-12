@@ -18,7 +18,7 @@ You can also use the standard server, but clear the browser cache after updating
 python -m http.server 8080
 ```
 
-Open `http://127.0.0.1:8114`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
+Open `http://127.0.0.1:8121`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
 
 ## Controls
 
@@ -42,6 +42,7 @@ Open `http://127.0.0.1:8114`. The included server deliberately uses a version-sp
 - Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
 - Health, armor absorption, red access key, ammunition, weapons, and medical pickups
 - Reliable automatic pickup collection using a 1.8-meter horizontal radius, independent of player/item height
+- Procedural wall, floor, ceiling, and door textures with industrial, clinical, armored, and extraction-specific patterns
 - Sliding normal, locked, and power-dependent doors
 - Explosive barrels with splash damage and chain reactions
 - Procedural retro textures, generated sound, fog, emergency lights, flashlight, particles, HUD, minimap, objectives, settings, score, game-over, and victory screens
@@ -157,10 +158,10 @@ Milestones are ordered by dependency: combat feedback comes before larger encoun
 
 #### Connected zones
 
-- Expand the facility into Generator and Maintenance, Research Laboratories, Security and Control, and Underground Extraction zones.
-- Give each zone a unique material palette, lighting behavior, ambient sound, landmark, enemy mix, and combat rhythm.
-- Add doors, elevators, vents, ramps, and one-way unlocks that form shortcuts back through previously visited areas.
-- Stream or activate zones in groups so inactive areas do not update enemies, effects, or expensive lights.
+- [x] ~~Expand the facility into Generator and Maintenance, Research Laboratories, Security and Control, and Underground Extraction zones.~~
+- [x] ~~Give each zone a unique material palette, lighting behavior, ambient sound, landmark, enemy mix, and combat rhythm.~~
+- [x] ~~Add doors, elevators, vents, ramps, and one-way unlocks that form shortcuts back through previously visited areas.~~
+- [x] ~~Stream or activate zones in groups so inactive areas do not update enemies, effects, or expensive lights.~~
 
 #### Objective framework
 
@@ -277,7 +278,8 @@ facility-blackout/
     │   ├── missionConfig.js
     │   ├── playerConfig.js
     │   ├── weaponConfig.js
-    │   └── worldConfig.js
+    │   ├── worldConfig.js
+    │   └── zoneConfig.js
     ├── player/
     │   └── Player.js
     ├── weapons/
@@ -290,7 +292,8 @@ facility-blackout/
     │   ├── Door.js
     │   ├── Level.js
     │   ├── Pickup.js
-    │   └── TextureFactory.js
+    │   ├── TextureFactory.js
+    │   └── ZoneManager.js
     ├── physics/
     │   └── CollisionSystem.js
     ├── audio/

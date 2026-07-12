@@ -1,36 +1,431 @@
 import * as THREE from "three";
-import { TILE,WALL_HEIGHT } from "../data/worldConfig.js";
-import { cellCenter,distance2D,worldToCell } from "../shared/math.js";
-import { createMaterials } from "./TextureFactory.js";
+import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
+import { cellCenter, distance2D, worldToCell } from "../shared/math.js";
+import { createMaterials, createZoneMaterials } from "./TextureFactory.js";
 import { Door } from "./Door.js";
 import { Pickup } from "./Pickup.js";
 import { CollisionSystem } from "../physics/CollisionSystem.js";
-export class Level{
-  constructor(scene,data,game){if(!data?.walls||!data?.size)throw new Error("Invalid level data: walls and size are required.");this.scene=scene;this.data=data;this.game=game;this.group=new THREE.Group();scene.add(this.group);this.materials=createMaterials();this.wallSet=new Set(data.walls.map(([x,z])=>`${x},${z}`));this.wallMeshes=[];this.doors=[];this.pickups=[];this.barrels=[];this.props=[];this.powerOn=false;this.extractionUnlocked=false;this.secretFound=false;this.build();this.collision=new CollisionSystem(this)}
-  build(){const {width,height}=this.data.size;const floor=new THREE.Mesh(new THREE.PlaneGeometry(width*TILE,height*TILE),this.materials.floor);floor.rotation.x=-Math.PI/2;floor.position.set(width*TILE/2,0,height*TILE/2);floor.material.map.repeat.set(width,height);floor.userData.materialType="metal";this.group.add(floor);const ceiling=new THREE.Mesh(new THREE.PlaneGeometry(width*TILE,height*TILE),this.materials.concrete);ceiling.rotation.x=Math.PI/2;ceiling.position.set(width*TILE/2,WALL_HEIGHT,height*TILE/2);ceiling.userData.materialType="concrete";this.group.add(ceiling);const geo=new THREE.BoxGeometry(TILE,WALL_HEIGHT,TILE);for(const [x,z] of this.data.walls){const concrete=(x+z)%7===0,mesh=new THREE.Mesh(geo,concrete?this.materials.concrete:this.materials.wall);mesh.position.set(cellCenter(x),WALL_HEIGHT/2,cellCenter(z));mesh.userData.wall=true;mesh.userData.materialType=concrete?"concrete":"metal";this.group.add(mesh);this.wallMeshes.push(mesh)}for(const d of this.data.doors){const door=new Door(d,this,this.materials.door);door.mesh.userData.materialType="metal";this.doors.push(door)}for(const p of this.data.pickups)this.pickups.push(new Pickup([p[0],p[1]],p[2],this));for(const c of this.data.crates)this.makeCrate(c);for(const c of this.data.barrels)this.makeBarrel(c);this.makeSwitch();this.makeExit();this.makeLights();this.makeRamps();this.rayTargets=[...this.wallMeshes,...this.doors.map(d=>d.mesh),...this.props.map(p=>p.mesh)]}
-  makeCrate(cell){const mesh=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.7,1.7),this.materials.crate);mesh.position.set(cellCenter(cell[0]),.85,cellCenter(cell[1]));mesh.userData.materialType="concrete";this.group.add(mesh);this.props.push({mesh,radius:1.05,solid:true,type:"crate"})}
-  makeBarrel(cell){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(.48,.52,1.35,8),this.materials.barrel.clone());mesh.position.set(cellCenter(cell[0]),.68,cellCenter(cell[1]));mesh.userData.materialType="metal";this.group.add(mesh);const barrel={mesh,health:42,active:true,radius:.58,type:"barrel",solid:true};mesh.userData.barrel=barrel;this.barrels.push(barrel);this.props.push(barrel)}
-  makeSwitch(){const [x,z]=this.data.switch.cell,mat=new THREE.MeshStandardMaterial({color:0x264739,emissive:0x4a140c,emissiveIntensity:1});this.switchMesh=new THREE.Mesh(new THREE.BoxGeometry(.55,1.1,.18),mat);this.switchMesh.position.set(cellCenter(x),1.25,cellCenter(z)-TILE*.38);this.group.add(this.switchMesh)}
-  makeExit(){const [x,z]=this.data.exit.cell,mat=new THREE.MeshStandardMaterial({color:0x17372a,emissive:0x146440,emissiveIntensity:1.4});this.exitMesh=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,.12,16),mat);this.exitMesh.position.set(cellCenter(x),.78,cellCenter(z));this.group.add(this.exitMesh);this.exitActive=false}
-  makeLights(){this.scene.add(new THREE.HemisphereLight(0x33534b,0x09100d,.55));for(const [x,z,type] of this.data.lights){const color=type==="red"?0xff3026:type==="green"?0x55ff96:0xb8e0cf,bulb=new THREE.Mesh(new THREE.BoxGeometry(.55,.12,.22),new THREE.MeshBasicMaterial({color}));bulb.position.set(cellCenter(x),WALL_HEIGHT-.18,cellCenter(z));bulb.userData.baseColor=color;this.group.add(bulb);if(this.game.lowCostLights.length<5){const light=new THREE.PointLight(color,type==="red"?2.3:1.4,9,2);light.position.copy(bulb.position);light.position.y-=.3;light.userData.flicker=type==="red";this.group.add(light);this.game.lowCostLights.push(light)}}}
-  makeRamps(){for(const r of this.data.ramps){const w=(r.max[0]-r.min[0])*TILE,d=(r.max[1]-r.min[1])*TILE,mesh=new THREE.Mesh(new THREE.BoxGeometry(w,.18,d),this.materials.floor);mesh.position.set((r.min[0]+r.max[0])*TILE/2,r.height-.09,(r.min[1]+r.max[1])*TILE/2);this.group.add(mesh);for(let i=0;i<3;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(TILE,.24+i*.24,TILE*.55),this.materials.floor);step.position.set(r.min[0]*TILE-.3,.12+i*.12,(r.min[1]+3)*TILE+i*.75);this.group.add(step)}}}
-  update(dt,time,player){for(const d of this.doors)d.update(dt);for(const p of this.pickups)p.update(dt,time,player);for(const l of this.game.lowCostLights)if(l.userData.flicker)l.intensity=1.8+Math.sin(time*19+l.position.x)*.55+(Math.random()>.97?.8:0);if(this.exitActive){this.exitMesh.rotation.y+=dt;this.exitMesh.material.emissiveIntensity=1.2+Math.sin(time*5)*.6;if(distance2D(player.position,this.exitMesh.position)<1.5)this.game.victory()}}
-  getCollisionBoxes(){const boxes=[];for(const m of this.wallMeshes)boxes.push(new THREE.Box3().setFromObject(m));for(const d of this.doors)if(!d.passable)boxes.push(d.box);for(const p of this.props)if(p.active!==false&&p.solid)boxes.push(new THREE.Box3().setFromObject(p.mesh));return boxes}
-  isDoorObstructed(door){if(distance2D(this.game.player.position,door.mesh.position)<1.2)return true;return this.game.enemies.items.some(e=>e.alive&&distance2D(e.position,door.mesh.position)<1.1)}
-  isSolidCell(x,z){if(x<0||z<0||x>=this.data.size.width||z>=this.data.size.height)return true;if(this.wallSet.has(`${x},${z}`))return true;const d=this.doors.find(v=>v.cell[0]===x&&v.cell[1]===z);return !!d&&!d.passable}
-  isCellReachable(start,targetCell){const startX=worldToCell(start.x),startZ=worldToCell(start.z),targetX=targetCell[0],targetZ=targetCell[1];if(this.isSolidCell(targetX,targetZ))return false;const key=(x,z)=>`${x},${z}`,queue=[[startX,startZ]],visited=new Set([key(startX,startZ)]),directions=[[1,0],[-1,0],[0,1],[0,-1]],limit=this.data.size.width*this.data.size.height;let iterations=0;while(queue.length&&iterations++<limit){const [x,z]=queue.shift();if(x===targetX&&z===targetZ)return true;for(const [dx,dz] of directions){const nextX=x+dx,nextZ=z+dz,nextKey=key(nextX,nextZ);if(visited.has(nextKey)||this.isSolidCell(nextX,nextZ))continue;visited.add(nextKey);queue.push([nextX,nextZ])}}return false}
-  isSolidWorld(x,z,radius=0){const cx=worldToCell(x),cz=worldToCell(z);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const xx=cx+dx,zz=cz+dz;if(!this.isSolidCell(xx,zz))continue;const minX=xx*TILE,minZ=zz*TILE,maxX=minX+TILE,maxZ=minZ+TILE;if(x+radius>minX&&x-radius<maxX&&z+radius>minZ&&z-radius<maxZ)return true}return false}
-  hasLineOfSight(a,b){const dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz),steps=Math.ceil(len/.55);for(let i=1;i<steps;i++){const t=i/steps;if(this.isSolidWorld(a.x+dx*t,a.z+dz*t,.05))return false}return true}
-  raycast(origin,direction,max=80){const ray=new THREE.Raycaster(origin,direction,0,max),targets=[...this.wallMeshes,...this.doors.filter(d=>!d.passable).map(d=>d.mesh),...this.props.filter(p=>p.active!==false&&p.solid).map(p=>p.mesh)],hits=ray.intersectObjects(targets,false);return hits[0]||null}
-  interact(player){const candidates=[];for(const d of this.doors)candidates.push({distance:distance2D(player.position,d.mesh.position),action:()=>d.interact(player),label:d.state==="locked"?(d.key?"RED KEY REQUIRED":"POWER REQUIRED"):"OPEN DOOR"});const terminalAction=this.powerOn?()=>this.game.startTerminalDefense():()=>this.activatePower();candidates.push({distance:distance2D(player.position,this.switchMesh.position),action:terminalAction,label:this.powerOn?"START SECURITY OVERRIDE":"RESTORE ELEVATOR POWER"});if(!this.secretFound)candidates.push({distance:distance2D(player.position,{x:cellCenter(this.data.secret.cell[0]),z:cellCenter(this.data.secret.cell[1])}),action:()=>this.revealSecret(),label:"SUSPICIOUS WALL PANEL"});const c=candidates.filter(v=>v.distance<2.2).sort((a,b)=>a.distance-b.distance)[0];if(c)c.action()}
-  interactionLabel(player){const options=[];for(const d of this.doors){const dist=distance2D(player.position,d.mesh.position);if(dist<2.2)options.push([dist,d.state==="locked"?(d.key?"[SPACE] RED KEY REQUIRED":this.extractionUnlocked?"[SPACE] OPERATE ELEVATOR":"[SPACE] SECURITY OVERRIDE REQUIRED"):"[SPACE] OPERATE DOOR"])}const sw=distance2D(player.position,this.switchMesh.position);if(sw<2.2){const label=!this.powerOn?"[SPACE] RESTORE ELEVATOR POWER":this.game.terminal?.stage==="preparation"?"[SPACE] START SECURITY OVERRIDE":this.game.terminal?.stage==="defense"?"SECURITY OVERRIDE IN PROGRESS":"SECURITY OVERRIDE COMPLETE";options.push([sw,label])}if(!this.secretFound){const s=distance2D(player.position,{x:cellCenter(this.data.secret.cell[0]),z:cellCenter(this.data.secret.cell[1])});if(s<2.1)options.push([s,"[SPACE] INSPECT PANEL"])}return options.sort((a,b)=>a[0]-b[0])[0]?.[1]||""}
-  activatePower(){if(this.powerOn)return;this.powerOn=true;this.switchMesh.material.emissive.set(0x2eff85);this.switchMesh.material.color.set(0x327250);this.game.audio.tone("switch");this.game.hud.notify("TERMINAL POWER RESTORED");this.game.onPowerActivated()}
-  unlockExtraction(){this.extractionUnlocked=true;this.exitActive=true;const elevator=this.doors.find(d=>d.requiresPower);if(elevator){elevator.state="closed";elevator.openAmount=0}this.exitMesh.material.emissive.set(0x34ff91)}
-  revealSecret(){this.secretFound=true;this.game.stats.secretsFound++;this.game.stats.score+=1000;this.game.hud.notify("SECRET FOUND +1000");const [x,z]=this.data.secret.rewardCell;for(const [i,type] of ["health-large","armor-full","pulse"].entries())this.pickups.push(new (Pickup)([x+i,z],type,this));this.game.audio.tone("win")}
-  damageBarrel(barrel,damage,eventId=null){return this.game.damage.barrel(barrel,damage,{eventId:eventId||this.game.damage.createId("barrel"),point:barrel.mesh.position})}
-  explodeBarrel(barrel){if(!barrel.active)return;barrel.active=false;barrel.solid=false;barrel.mesh.visible=false;this.game.audio.tone("explosion");this.game.impacts.emit("explosive",barrel.mesh.position,1.8);const explosionId=this.game.damage.createId("explosion");for(const enemy of this.game.enemies.items){const distance=distance2D(enemy.position,barrel.mesh.position);if(enemy.alive&&distance<6)this.game.damage.enemy(enemy,80*(1-distance/6),{eventId:`${explosionId}:enemy:${enemy.id}`,source:barrel.mesh.position,point:enemy.position,intensity:1.5})}const playerDistance=distance2D(this.game.player.position,barrel.mesh.position);if(playerDistance<6)this.game.damage.player(60*(1-playerDistance/6),{eventId:`${explosionId}:player`,source:barrel.mesh.position,point:this.game.player.position,intensity:1.5});for(const other of this.barrels)if(other.active&&distance2D(other.mesh.position,barrel.mesh.position)<4.5)this.game.scheduleGameplay(.12,()=>this.explodeBarrel(other))}
-  floorHeight(x,z){return x>=23*TILE&&z<7*TILE?.72:0}
-  serialize(){return{powerOn:this.powerOn,extractionUnlocked:this.extractionUnlocked,exitActive:this.exitActive,secretFound:this.secretFound,doors:this.doors.map(d=>({id:d.id,state:d.state,openAmount:d.openAmount,timer:d.timer})),pickups:this.pickups.map(p=>p.serialize()),barrels:this.barrels.map(b=>({health:b.health,active:b.active}))}}
-  restore(state={}){this.powerOn=!!state.powerOn;this.extractionUnlocked=!!state.extractionUnlocked;this.exitActive=!!state.exitActive;this.secretFound=!!state.secretFound;this.switchMesh.material.emissive.set(this.powerOn?0x2eff85:0x4a140c);this.switchMesh.material.color.set(this.powerOn?0x327250:0x264739);for(const saved of state.doors||[]){const door=this.doors.find(d=>d.id===saved.id);if(!door)continue;door.state=saved.state;door.openAmount=saved.openAmount||0;door.timer=saved.timer||0;door.mesh.position.y=door.closedY+door.openAmount*(WALL_HEIGHT+.15)}for(const pickup of this.pickups)this.group.remove(pickup.mesh);this.pickups=[];for(const saved of state.pickups||[]){const pickup=new Pickup(saved.cell,saved.type,this);pickup.active=!!saved.active;pickup.mesh.visible=pickup.active;this.pickups.push(pickup)}for(let i=0;i<this.barrels.length;i++){const saved=state.barrels?.[i];if(!saved)continue;const barrel=this.barrels[i];barrel.health=saved.health;barrel.active=!!saved.active;barrel.solid=barrel.active;barrel.mesh.visible=barrel.active}}
-  dispose(){this.scene.remove(this.group)}
+import { ZoneManager } from "./ZoneManager.js";
+
+export class Level {
+  constructor(scene, data, game) {
+    if (!data?.walls || !data?.size || !data?.zones) throw new Error("Invalid level data: walls, size, and zones are required.");
+    this.scene = scene;
+    this.data = data;
+    this.game = game;
+    this.group = new THREE.Group();
+    scene.add(this.group);
+    this.materials = createMaterials();
+    this.zoneMaterials = createZoneMaterials(data.zones);
+    this.zoneManager = new ZoneManager(this, data.zones);
+    for (const zone of data.zones) {
+      const group = new THREE.Group();
+      group.name = `zone:${zone.id}`;
+      this.group.add(group);
+      this.zoneManager.registerGroup(zone.id, group);
+    }
+    this.wallSet = new Set(data.walls.map(([x, z]) => `${x},${z}`));
+    this.wallMeshes = [];
+    this.doors = [];
+    this.pickups = [];
+    this.barrels = [];
+    this.props = [];
+    this.landmarks = [];
+    this.powerOn = false;
+    this.extractionUnlocked = false;
+    this.secretFound = false;
+    this.build();
+    this.collision = new CollisionSystem(this);
+    this.zoneManager.activateByCell(data.player[0], data.player[1], false);
+  }
+
+  addToZone(object, cell) { return this.zoneManager.addObject(object, cell); }
+
+  materialsAt(cell) {
+    const zone = this.zoneManager.zoneAtCell(cell[0], cell[1]);
+    return this.zoneMaterials[zone.id];
+  }
+
+  build() {
+    this.makeZoneSurfaces();
+    const geometry = new THREE.BoxGeometry(TILE, WALL_HEIGHT, TILE);
+    for (const [x, z] of this.data.walls) {
+      const materials = this.materialsAt([x, z]);
+      const concrete = (x + z) % 7 === 0;
+      const mesh = new THREE.Mesh(geometry, concrete ? materials.ceiling : materials.wall);
+      mesh.position.set(cellCenter(x), WALL_HEIGHT / 2, cellCenter(z));
+      mesh.userData.wall = true;
+      mesh.userData.materialType = concrete ? "concrete" : "metal";
+      this.addToZone(mesh, [x, z]);
+      this.wallMeshes.push(mesh);
+    }
+    for (const data of this.data.doors) {
+      const door = new Door(data, this, this.materialsAt(data.cell).door);
+      door.mesh.userData.materialType = "metal";
+      this.doors.push(door);
+    }
+    for (const pickup of this.data.pickups) this.pickups.push(new Pickup([pickup[0], pickup[1]], pickup[2], this));
+    for (const cell of this.data.crates) this.makeCrate(cell);
+    for (const cell of this.data.barrels) this.makeBarrel(cell);
+    this.makeSwitch();
+    this.makeExit();
+    this.makeLights();
+    this.makeRamps();
+    this.makeLandmarks();
+  }
+
+  makeZoneSurfaces() {
+    for (const zone of this.data.zones) {
+      const widthCells = zone.bounds.max[0] - zone.bounds.min[0] + 1;
+      const depthCells = zone.bounds.max[1] - zone.bounds.min[1] + 1;
+      const width = widthCells * TILE, depth = depthCells * TILE;
+      const centerX = (zone.bounds.min[0] + widthCells / 2) * TILE;
+      const centerZ = (zone.bounds.min[1] + depthCells / 2) * TILE;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), this.zoneMaterials[zone.id].floor);
+      floor.material.map.repeat.set(widthCells, depthCells);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(centerX, 0, centerZ);
+      floor.userData.materialType = "metal";
+      this.addToZone(floor, zone.bounds.min);
+      const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), this.zoneMaterials[zone.id].ceiling);
+      ceiling.material.map.repeat.set(widthCells, depthCells);
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.set(centerX, WALL_HEIGHT, centerZ);
+      ceiling.userData.materialType = "concrete";
+      this.addToZone(ceiling, zone.bounds.min);
+    }
+  }
+
+  makeCrate(cell) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 1.7), this.materials.crate);
+    mesh.position.set(cellCenter(cell[0]), .85, cellCenter(cell[1]));
+    mesh.userData.materialType = "concrete";
+    this.addToZone(mesh, cell);
+    this.props.push({ mesh, radius:1.05, solid:true, type:"crate" });
+  }
+
+  makeBarrel(cell) {
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(.48, .52, 1.35, 8), this.materials.barrel.clone());
+    mesh.position.set(cellCenter(cell[0]), .68, cellCenter(cell[1]));
+    mesh.userData.materialType = "metal";
+    this.addToZone(mesh, cell);
+    const barrel = { mesh, health:42, active:true, radius:.58, type:"barrel", solid:true };
+    mesh.userData.barrel = barrel;
+    this.barrels.push(barrel);
+    this.props.push(barrel);
+  }
+
+  makeSwitch() {
+    const [x, z] = this.data.switch.cell;
+    const material = new THREE.MeshStandardMaterial({ color:0x264739, emissive:0x4a140c, emissiveIntensity:1 });
+    this.switchMesh = new THREE.Mesh(new THREE.BoxGeometry(.55, 1.1, .18), material);
+    this.switchMesh.position.set(cellCenter(x), 1.25, cellCenter(z) - TILE * .38);
+    this.addToZone(this.switchMesh, [x, z]);
+  }
+
+  makeExit() {
+    const [x, z] = this.data.exit.cell;
+    const material = new THREE.MeshStandardMaterial({ color:0x17372a, emissive:0x146440, emissiveIntensity:1.4 });
+    this.exitMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, .12, 16), material);
+    this.exitMesh.position.set(cellCenter(x), .78, cellCenter(z));
+    this.addToZone(this.exitMesh, [x, z]);
+    this.exitActive = false;
+  }
+
+  makeLights() {
+    this.scene.add(new THREE.HemisphereLight(0x33534b, 0x09100d, .42));
+    for (const [x, z, type] of this.data.lights) {
+      const zone = this.zoneManager.zoneAtCell(x, z);
+      const color = type === "red" ? 0xff3026 : type === "green" ? 0x55ff96 : zone.palette.accent;
+      const bulb = new THREE.Mesh(new THREE.BoxGeometry(.55, .12, .22), new THREE.MeshBasicMaterial({ color }));
+      bulb.position.set(cellCenter(x), WALL_HEIGHT - .18, cellCenter(z));
+      bulb.userData.baseColor = color;
+      this.addToZone(bulb, [x, z]);
+      const light = new THREE.PointLight(color, type === "red" ? 2.3 : 1.65, 10, 2);
+      light.position.copy(bulb.position);
+      light.position.y -= .3;
+      light.userData.zoneId = zone.id;
+      light.userData.behavior = zone.lighting;
+      this.zoneManager.groups.get(zone.id).add(light);
+      this.game.lowCostLights.push(light);
+    }
+  }
+
+  makeRamps() {
+    for (const ramp of this.data.ramps) {
+      const width = (ramp.max[0] - ramp.min[0]) * TILE;
+      const depth = (ramp.max[1] - ramp.min[1]) * TILE;
+      const material = this.materialsAt(ramp.min).floor;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, .18, depth), material);
+      mesh.position.set((ramp.min[0] + ramp.max[0]) * TILE / 2, ramp.height - .09, (ramp.min[1] + ramp.max[1]) * TILE / 2);
+      this.addToZone(mesh, ramp.min);
+      for (let index = 0; index < 3; index++) {
+        const step = new THREE.Mesh(new THREE.BoxGeometry(TILE, .24 + index * .24, TILE * .55), material);
+        step.position.set(ramp.min[0] * TILE - .3, .12 + index * .12, (ramp.min[1] + 3) * TILE + index * .75);
+        this.addToZone(step, ramp.min);
+      }
+    }
+  }
+
+  makeLandmarks() {
+    for (const zone of this.data.zones) {
+      const [x, z] = zone.landmark.cell;
+      const group = new THREE.Group();
+      const accent = new THREE.MeshStandardMaterial({ color:zone.palette.accent, emissive:zone.palette.accent, emissiveIntensity:.45, roughness:.4 });
+      const dark = new THREE.MeshStandardMaterial({ color:zone.palette.wall, metalness:.65, roughness:.4 });
+      if (zone.landmark.type === "turbine") {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.15, .18, 8, 16), dark);
+        ring.rotation.y = Math.PI / 2;
+        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 2.1, 8), accent);
+        rotor.rotation.z = Math.PI / 2;
+        group.add(ring, rotor);
+      } else if (zone.landmark.type === "containment") {
+        for (const offset of [-.75, .75]) {
+          const tank = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 2.35, 10), accent.clone());
+          tank.material.transparent = true;
+          tank.material.opacity = .42;
+          tank.position.x = offset;
+          group.add(tank);
+        }
+      } else if (zone.landmark.type === "command") {
+        for (const offset of [-.65, 0, .65]) {
+          const screen = new THREE.Mesh(new THREE.BoxGeometry(.52, .38, .08), accent);
+          screen.position.set(offset, .85, 0);
+          group.add(screen);
+        }
+      } else {
+        const beacon = new THREE.Mesh(new THREE.CylinderGeometry(.18, .55, 2.6, 8), accent);
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(.8, .08, 6, 16), accent);
+        halo.position.y = 1.1;
+        halo.rotation.x = Math.PI / 2;
+        group.add(beacon, halo);
+      }
+      group.position.set(cellCenter(x), zone.landmark.type === "command" ? 1.25 : 1.35, cellCenter(z));
+      this.addToZone(group, [x, z]);
+      this.landmarks.push({ group, zoneId:zone.id, type:zone.landmark.type });
+    }
+  }
+
+  update(dt, time, player) {
+    this.zoneManager.update(player);
+    for (const door of this.doors) if (this.zoneManager.isZoneVisible(door.mesh.userData.zoneId)) door.update(dt);
+    for (const pickup of this.pickups) if (this.zoneManager.isZoneActive(pickup.mesh.userData.zoneId)) pickup.update(dt, time, player);
+    for (const light of this.game.lowCostLights) {
+      if (!this.zoneManager.isZoneActive(light.userData.zoneId)) continue;
+      const phase = time * 4 + light.position.x;
+      if (light.userData.behavior === "flicker") light.intensity = 1.2 + Math.sin(time * 19 + light.position.x) * .55 + (Math.random() > .96 ? 1 : 0);
+      else if (light.userData.behavior === "pulse") light.intensity = 1.3 + Math.sin(phase) * .35;
+      else if (light.userData.behavior === "alert") light.intensity = Math.sin(time * 7) > 0 ? 2.4 : .45;
+      else light.intensity = 1.15 + Math.sin(time * 1.4 + light.position.z * .1) * .3;
+    }
+    for (const landmark of this.landmarks) {
+      if (!this.zoneManager.isZoneActive(landmark.zoneId)) continue;
+      if (landmark.type === "turbine") landmark.group.rotation.x += dt * 1.1;
+      else if (landmark.type === "containment") landmark.group.position.y = 1.35 + Math.sin(time * 1.8) * .08;
+      else if (landmark.type === "command") landmark.group.rotation.y = Math.sin(time * .8) * .08;
+      else landmark.group.rotation.y += dt * .45;
+    }
+    if (this.exitActive && this.zoneManager.isZoneActive("extraction")) {
+      this.exitMesh.rotation.y += dt;
+      this.exitMesh.material.emissiveIntensity = 1.2 + Math.sin(time * 5) * .6;
+      if (distance2D(player.position, this.exitMesh.position) < 1.5) this.game.victory();
+    }
+  }
+
+  getCollisionBoxes() {
+    const boxes = [];
+    for (const mesh of this.wallMeshes) boxes.push(new THREE.Box3().setFromObject(mesh));
+    for (const door of this.doors) if (!door.passable) boxes.push(door.box);
+    for (const prop of this.props) if (prop.active !== false && prop.solid) boxes.push(new THREE.Box3().setFromObject(prop.mesh));
+    return boxes;
+  }
+
+  isDoorObstructed(door) {
+    if (distance2D(this.game.player.position, door.mesh.position) < 1.2) return true;
+    return this.game.enemies.items.some(enemy => enemy.alive && distance2D(enemy.position, door.mesh.position) < 1.1);
+  }
+
+  isSolidCell(x, z) {
+    if (x < 0 || z < 0 || x >= this.data.size.width || z >= this.data.size.height) return true;
+    if (this.wallSet.has(`${x},${z}`)) return true;
+    const door = this.doors.find(value => value.cell[0] === x && value.cell[1] === z);
+    return !!door && !door.passable;
+  }
+
+  isCellReachable(start, targetCell) {
+    const startX = worldToCell(start.x), startZ = worldToCell(start.z), targetX = targetCell[0], targetZ = targetCell[1];
+    if (this.isSolidCell(targetX, targetZ)) return false;
+    const key = (x, z) => `${x},${z}`;
+    const queue = [[startX, startZ]], visited = new Set([key(startX, startZ)]), directions = [[1,0],[-1,0],[0,1],[0,-1]];
+    let iterations = 0;
+    while (queue.length && iterations++ < this.data.size.width * this.data.size.height) {
+      const [x, z] = queue.shift();
+      if (x === targetX && z === targetZ) return true;
+      for (const [dx, dz] of directions) {
+        const nextX = x + dx, nextZ = z + dz, nextKey = key(nextX, nextZ);
+        if (visited.has(nextKey) || this.isSolidCell(nextX, nextZ)) continue;
+        visited.add(nextKey);
+        queue.push([nextX, nextZ]);
+      }
+    }
+    return false;
+  }
+
+  isSolidWorld(x, z, radius = 0) {
+    const cellX = worldToCell(x), cellZ = worldToCell(z);
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      const targetX = cellX + dx, targetZ = cellZ + dz;
+      if (!this.isSolidCell(targetX, targetZ)) continue;
+      const minX = targetX * TILE, minZ = targetZ * TILE, maxX = minX + TILE, maxZ = minZ + TILE;
+      if (x + radius > minX && x - radius < maxX && z + radius > minZ && z - radius < maxZ) return true;
+    }
+    return false;
+  }
+
+  hasLineOfSight(a, b) {
+    const dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz), steps = Math.ceil(length / .55);
+    for (let index = 1; index < steps; index++) {
+      const amount = index / steps;
+      if (this.isSolidWorld(a.x + dx * amount, a.z + dz * amount, .05)) return false;
+    }
+    return true;
+  }
+
+  raycast(origin, direction, max = 80) {
+    const ray = new THREE.Raycaster(origin, direction, 0, max);
+    const visible = object => this.zoneManager.isZoneVisible(object.userData.zoneId);
+    const targets = [
+      ...this.wallMeshes.filter(visible),
+      ...this.doors.filter(door => !door.passable && visible(door.mesh)).map(door => door.mesh),
+      ...this.props.filter(prop => prop.active !== false && prop.solid && visible(prop.mesh)).map(prop => prop.mesh)
+    ];
+    return ray.intersectObjects(targets, false)[0] || null;
+  }
+
+  interact(player) {
+    const candidates = [];
+    for (const door of this.doors) candidates.push({ distance:distance2D(player.position, door.mesh.position), action:() => door.interact(player) });
+    const terminalAction = this.powerOn ? () => this.game.startTerminalDefense() : () => this.activatePower();
+    candidates.push({ distance:distance2D(player.position, this.switchMesh.position), action:terminalAction });
+    if (!this.secretFound) candidates.push({ distance:distance2D(player.position, { x:cellCenter(this.data.secret.cell[0]), z:cellCenter(this.data.secret.cell[1]) }), action:() => this.revealSecret() });
+    const candidate = candidates.filter(value => value.distance < 2.2).sort((a, b) => a.distance - b.distance)[0];
+    candidate?.action();
+  }
+
+  interactionLabel(player) {
+    const options = [];
+    for (const door of this.doors) {
+      const distance = distance2D(player.position, door.mesh.position);
+      if (distance < 2.2) options.push([distance, door.interactionLabel(player)]);
+    }
+    const switchDistance = distance2D(player.position, this.switchMesh.position);
+    if (switchDistance < 2.2) {
+      const label = !this.powerOn ? "[SPACE] RESTORE ELEVATOR POWER" : this.game.terminal?.stage === "preparation" ? "[SPACE] START SECURITY OVERRIDE" : this.game.terminal?.stage === "defense" ? "SECURITY OVERRIDE IN PROGRESS" : "SECURITY OVERRIDE COMPLETE";
+      options.push([switchDistance, label]);
+    }
+    if (!this.secretFound) {
+      const distance = distance2D(player.position, { x:cellCenter(this.data.secret.cell[0]), z:cellCenter(this.data.secret.cell[1]) });
+      if (distance < 2.1) options.push([distance, "[SPACE] INSPECT PANEL"]);
+    }
+    return options.sort((a, b) => a[0] - b[0])[0]?.[1] || "";
+  }
+
+  activatePower() {
+    if (this.powerOn) return;
+    this.powerOn = true;
+    this.switchMesh.material.emissive.set(0x2eff85);
+    this.switchMesh.material.color.set(0x327250);
+    this.game.audio.tone("switch");
+    this.game.hud.notify("TERMINAL POWER RESTORED");
+    this.game.onPowerActivated();
+  }
+
+  unlockExtraction() {
+    this.extractionUnlocked = true;
+    this.exitActive = true;
+    const elevator = this.doors.find(door => door.requiresPower);
+    if (elevator) { elevator.state = "closed"; elevator.openAmount = 0; }
+    this.exitMesh.material.emissive.set(0x34ff91);
+  }
+
+  revealSecret() {
+    this.secretFound = true;
+    this.game.stats.secretsFound++;
+    this.game.stats.score += 1000;
+    this.game.hud.notify("SECRET FOUND +1000");
+    const [x, z] = this.data.secret.rewardCell;
+    for (const [index, type] of ["health-large", "armor-full", "pulse"].entries()) this.pickups.push(new Pickup([x + index, z], type, this));
+    this.game.audio.tone("win");
+  }
+
+  damageBarrel(barrel, damage, eventId = null) {
+    return this.game.damage.barrel(barrel, damage, { eventId:eventId || this.game.damage.createId("barrel"), point:barrel.mesh.position });
+  }
+
+  explodeBarrel(barrel) {
+    if (!barrel.active) return;
+    barrel.active = false;
+    barrel.solid = false;
+    barrel.mesh.visible = false;
+    this.game.audio.tone("explosion");
+    this.game.impacts.emit("explosive", barrel.mesh.position, 1.8);
+    const explosionId = this.game.damage.createId("explosion");
+    for (const enemy of this.game.enemies.items) {
+      const distance = distance2D(enemy.position, barrel.mesh.position);
+      if (enemy.alive && distance < 6) this.game.damage.enemy(enemy, 80 * (1 - distance / 6), { eventId:`${explosionId}:enemy:${enemy.id}`, source:barrel.mesh.position, point:enemy.position, intensity:1.5 });
+    }
+    const playerDistance = distance2D(this.game.player.position, barrel.mesh.position);
+    if (playerDistance < 6) this.game.damage.player(60 * (1 - playerDistance / 6), { eventId:`${explosionId}:player`, source:barrel.mesh.position, point:this.game.player.position, intensity:1.5 });
+    for (const other of this.barrels) if (other.active && distance2D(other.mesh.position, barrel.mesh.position) < 4.5) this.game.scheduleGameplay(.12, () => this.explodeBarrel(other));
+  }
+
+  floorHeight(x, z) { return x >= 23 * TILE && z < 7 * TILE ? .72 : 0; }
+
+  serialize() {
+    return {
+      powerOn:this.powerOn, extractionUnlocked:this.extractionUnlocked, exitActive:this.exitActive, secretFound:this.secretFound,
+      currentZone:this.zoneManager.currentId,
+      doors:this.doors.map(door => ({ id:door.id, state:door.state, openAmount:door.openAmount, timer:door.timer, unlocked:door.unlocked })),
+      pickups:this.pickups.map(pickup => pickup.serialize()),
+      barrels:this.barrels.map(barrel => ({ health:barrel.health, active:barrel.active }))
+    };
+  }
+
+  restore(state = {}) {
+    this.powerOn = !!state.powerOn;
+    this.extractionUnlocked = !!state.extractionUnlocked;
+    this.exitActive = !!state.exitActive;
+    this.secretFound = !!state.secretFound;
+    this.switchMesh.material.emissive.set(this.powerOn ? 0x2eff85 : 0x4a140c);
+    this.switchMesh.material.color.set(this.powerOn ? 0x327250 : 0x264739);
+    for (const saved of state.doors || []) {
+      const door = this.doors.find(value => value.id === saved.id);
+      if (!door) continue;
+      door.state = saved.state;
+      door.openAmount = saved.openAmount || 0;
+      door.timer = saved.timer || 0;
+      door.unlocked = saved.unlocked ?? door.unlocked;
+      door.syncPosition();
+    }
+    for (const pickup of this.pickups) pickup.mesh.parent?.remove(pickup.mesh);
+    this.pickups = [];
+    for (const saved of state.pickups || []) {
+      const pickup = new Pickup(saved.cell, saved.type, this);
+      pickup.active = !!saved.active;
+      pickup.mesh.visible = pickup.active;
+      this.pickups.push(pickup);
+    }
+    for (let index = 0; index < this.barrels.length; index++) {
+      const saved = state.barrels?.[index];
+      if (!saved) continue;
+      const barrel = this.barrels[index];
+      barrel.health = saved.health;
+      barrel.active = !!saved.active;
+      barrel.solid = barrel.active;
+      barrel.mesh.visible = barrel.active;
+    }
+    if (state.currentZone) this.zoneManager.activate(state.currentZone, false);
+  }
+
+  dispose() { this.scene.remove(this.group); }
 }

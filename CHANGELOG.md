@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.12.1 — Restored procedural wall textures
+
+- Restored generated texture maps that were accidentally replaced by flat materials during the connected-zone refactor.
+- Added industrial hazard-panel textures to Generator and Maintenance.
+- Added clean clinical panel textures to Research Laboratories.
+- Added horizontal armored plating and warning indicators to Security and Control.
+- Added guide-line and runway panel textures to Underground Extraction.
+- Restored repeated floor, ceiling, and door detail while preserving each zone's palette, lighting, landmarks, and streaming behavior.
+- Added the `0.12.1 WALL-TEXTURES` build marker and no-cache port `8121`.
+
+## 0.12.0 — Connected facility zones
+
+- Formalized Generator and Maintenance, Research Laboratories, Security and Control, and Underground Extraction as four connected runtime zones.
+- Added a unique palette, fog color, light behavior, synthesized ambience, landmark, enemy mix, and encounter rhythm for every zone.
+- Added a low maintenance vent from the laboratories back to the generator sector and a one-way security return hatch to the laboratories.
+- Preserved the powered extraction elevator and raised extraction ramps as the final traversal sequence.
+- Added zone-colored minimap regions, an active-zone HUD label, and transition notifications.
+- Added grouped static geometry: the current and adjacent zones remain visible, while distant zones are hidden.
+- Limited enemy AI, pickups, particles, projectiles, point lights, landmark animation, and sound perception to the active zone.
+- Added topology tests for complete non-overlapping zone coverage, bidirectional connections, zone metadata, shortcuts, elevator, and ramps.
+
 ## 0.11.4 — Reliable item collection
 
 - Replaced full 3D pickup distance with horizontal distance, eliminating the player-height penalty that made direct collection unreliable.

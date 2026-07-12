@@ -19,7 +19,7 @@ export class SoundEventSystem {
     };
     this.events.push(event);
     for (const enemy of this.game.enemies?.items || []) {
-      if (enemy.alive && distance2D(enemy.position, event.position) <= event.radius) enemy.hearSound(event);
+      if (enemy.alive && this.game.level.zoneManager.isPositionActive(enemy.position) && distance2D(enemy.position, event.position) <= event.radius) enemy.hearSound(event);
     }
     return event;
   }

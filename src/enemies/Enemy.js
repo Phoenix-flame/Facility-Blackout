@@ -35,7 +35,7 @@ export class Enemy {
     this.materialType = ["drone", "sentry"].includes(type) ? "armor" : "flesh";
     this.makeMesh();
     this.mesh.position.copy(this.position);
-    this.game.level.group.add(this.mesh);
+    this.game.level.addToZone(this.mesh, [Math.floor(spawn[0]), Math.floor(spawn[1])]);
   }
 
   makeMesh() {
