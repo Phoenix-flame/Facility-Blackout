@@ -61,7 +61,7 @@ export class Menu{
         this.show(this.lastScreen || "main-menu");
       }
     });
-    for (const id of ["sensitivity","volume","resolution","fov","bob","shake","crosshair-setting","fps-setting"]) {
+    for (const id of ["sensitivity","volume","resolution","fov","bob","shake","shadows","crosshair-setting","fps-setting"]) {
       document.querySelector("#" + id)?.addEventListener("change", () => this.applySettings());
     }
   }
@@ -69,8 +69,8 @@ export class Menu{
   activeId(){return this.screens.find(s=>s.classList.contains("active"))?.id||""}
   show(id){for(const s of this.screens)s.classList.toggle("active",s.id===id)}
   hideAll(){for(const s of this.screens)s.classList.remove("active")}
-  syncSettings(){const s=this.game.settings;document.querySelector("#sensitivity").value=s.sensitivity;document.querySelector("#volume").value=s.volume;document.querySelector("#resolution").value=s.resolution;document.querySelector("#fov").value=s.fov;document.querySelector("#bob").checked=s.bob;document.querySelector("#shake").checked=s.shake;document.querySelector("#crosshair-setting").checked=s.crosshair;document.querySelector("#fps-setting").checked=s.showFps}
-  applySettings(){const s=this.game.settings;s.sensitivity=Number(document.querySelector("#sensitivity").value);s.volume=Number(document.querySelector("#volume").value);s.resolution=document.querySelector("#resolution").value;s.fov=Number(document.querySelector("#fov").value);s.bob=document.querySelector("#bob").checked;s.shake=document.querySelector("#shake").checked;s.crosshair=document.querySelector("#crosshair-setting").checked;s.showFps=document.querySelector("#fps-setting").checked;localStorage.setItem("facility-blackout-settings",JSON.stringify(s));this.game.applySettings();this.game.audio.setVolume(s.volume)}
+  syncSettings(){const s=this.game.settings;document.querySelector("#sensitivity").value=s.sensitivity;document.querySelector("#volume").value=s.volume;document.querySelector("#resolution").value=s.resolution;document.querySelector("#fov").value=s.fov;document.querySelector("#bob").checked=s.bob;document.querySelector("#shake").checked=s.shake;document.querySelector("#shadows").checked=s.shadows;document.querySelector("#crosshair-setting").checked=s.crosshair;document.querySelector("#fps-setting").checked=s.showFps}
+  applySettings(){const s=this.game.settings;s.sensitivity=Number(document.querySelector("#sensitivity").value);s.volume=Number(document.querySelector("#volume").value);s.resolution=document.querySelector("#resolution").value;s.fov=Number(document.querySelector("#fov").value);s.bob=document.querySelector("#bob").checked;s.shake=document.querySelector("#shake").checked;s.shadows=document.querySelector("#shadows").checked;s.crosshair=document.querySelector("#crosshair-setting").checked;s.showFps=document.querySelector("#fps-setting").checked;localStorage.setItem("facility-blackout-settings",JSON.stringify(s));this.game.applySettings();this.game.audio.setVolume(s.volume)}
   showResult(victory, stats, rankReport = null) {
     const game = this.game;
     document.querySelector("#result-kicker").textContent = game.level.data.name.toUpperCase();

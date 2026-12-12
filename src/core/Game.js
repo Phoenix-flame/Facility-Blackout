@@ -62,7 +62,7 @@ export class Game {
     this.scene.fog = new THREE.FogExp2(0x07100d, .022);
     this.camera = new THREE.PerspectiveCamera(this.settings.fov, 16 / 9, .05, 130);
     this.renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
-    this.renderer.shadowMap.enabled = false;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.domElement.style.imageRendering = "pixelated";
     this.container.appendChild(this.renderer.domElement);
@@ -73,6 +73,10 @@ export class Game {
       ? [Math.max(640, innerWidth), Math.max(360, innerHeight)]
       : this.settings.resolution.split("x").map(Number);
     const [width, height] = dimensions;
+    this.renderer.shadowMap.enabled = this.settings.shadows;
+    if (this.flashlight) this.flashlight.castShadow = this.settings.shadows;
+    const sun = this.level?.scenery?.sun;
+    if (sun) sun.castShadow = this.settings.shadows;
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
     this.camera.fov = this.settings.fov;
@@ -121,8 +125,14 @@ export class Game {
     this.terminal = new TerminalDefense(this);
     this.scheduledGameplay = [];
     this.stats = this.createInitialStats();
-    this.flashlight = new THREE.SpotLight(0xddeed9, 2.1, 18, Math.PI / 6, .35, 1.4);
-    this.flashlight.target.position.set(0, 0, -1);
+    this.flashlight = new THREE.SpotLight(0xfff4da, 15, 23, Math.PI / 6, .64, 1.45);
+    this.flashlight.castShadow = this.settings.shadows;
+    this.flashlight.position.set(.22, -.16, 0);
+    this.flashlight.shadow.mapSize.set(512, 512);
+    this.flashlight.shadow.camera.near = .18;
+    this.flashlight.shadow.normalBias = .025;
+    this.flashlight.shadow.bias = -.00035;
+    this.flashlight.target.position.set(0, 0, -4);
     this.camera.add(this.flashlight, this.flashlight.target);
     this.scene.add(this.camera);
     this.flashlightOn = true;
@@ -135,6 +145,8 @@ export class Game {
       this.entry = this.checkpoints.clone({ id:"entry", label:data.name, snapshot:this.createSnapshot() });
       this.checkpoints.latest = this.entry;
     }
+    // Discard pointer-lock motion and menu clicks accumulated while loading.
+    this.input.endFrame();
     this.state = "playing";
     this.audio.resumeGameplay();
     this.menu.hideAll();
@@ -220,16 +232,12 @@ export class Game {
     this.terminal.update(dt);
     this.hud.update(dt);
     if (this.input.consume("KeyP") || this.input.consume("Escape")) this.pause();
-    if (this.flashlight) {
-      this.flashlight.position.set(0, 0, 0);
-      this.flashlight.target.position.set(0, 0, -4);
-    }
   }
 
   loop() {
     const realDt = Math.min(.05, this.clock.getDelta() || .016);
     const dt = this.time.step(realDt, this.state === "playing");
-    const time = performance.now() / 1000;
+    const time = (this.stats?.time || 0) + dt;
     try {
       if (dt > 0) this.update(dt, time);
       if (this.scene && this.camera) this.renderer.render(this.scene, this.camera);
@@ -254,6 +262,7 @@ export class Game {
 
   resume() {
     if (this.state !== "paused") return;
+    this.input.endFrame();
     this.state = "playing";
     this.audio.resumeGameplay();
     this.menu.hideAll();
@@ -401,11 +410,12 @@ export class Game {
     // before removing actors from the scene graph.
     const resources = new Set();
     this.scene.traverse(object => {
-      if (object.isInstancedMesh) resources.add(object);
+      if (object.isInstancedMesh || object.isLight && object.shadow) resources.add(object);
       if (!object.isSprite && object.geometry) resources.add(object.geometry);
       if (object.material) {
         resources.add(object.material);
         if (object.material.map) resources.add(object.material.map);
+        if (object.material.aoMap) resources.add(object.material.aoMap);
       }
     });
     if (this.projectiles) {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.1 — Light and motion
+
+- Redrew the industrial panels, vents, crates and pickups. Added floor shading, lamp beams, airborne dust and soft shadows beneath moving objects.
+- Added an optional shadow pass for the flashlight and rooftop sun. Fresh settings default to 640×360. The preview server now uses port 8131.
+- Animated the generator blades and breaker levers, rippling pump water, note-responsive chimes and rain splashes. Fixed gaps in the rooftop skyline.
+- Gave crawlers alternating leg movement, drones spinning rotors and heavy enemies a walking cycle. Visual motion follows game time.
+
 ## 0.13.0 — After the Blackout
 
 - Connected R-07 to three new chapters and added standalone Chapter Select with map previews.

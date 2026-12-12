@@ -7,6 +7,7 @@ import { Door } from "./Door.js";
 import { Pickup } from "./Pickup.js";
 import { CollisionSystem } from "../physics/CollisionSystem.js";
 import { ChapterMission } from "../objectives/ChapterMission.js";
+import { Lighting, floorOcclusion } from "../effects/Lighting.js";
 import { ChapterScenery } from "./ChapterScenery.js";
 import { ZoneManager } from "./ZoneManager.js";
 
@@ -41,6 +42,12 @@ export class Level {
     this.mission = data.mission ? new ChapterMission(data.mission, game.random) : null;
     this.build();
     if (this.mission) this.scenery = new ChapterScenery(this);
+    this.group.traverse(object => {
+      if (!object.isMesh || !object.material.isMeshStandardMaterial) return;
+      object.receiveShadow = true;
+      object.castShadow = object.geometry.type !== "PlaneGeometry";
+    });
+    this.lighting = new Lighting(this);
     this.wallBoxes = this.wallMeshes.map(mesh => new THREE.Box3().setFromObject(mesh));
     this.collision = new CollisionSystem(this);
     this.zoneManager.activateByCell(data.player[0], data.player[1], false);
@@ -59,7 +66,7 @@ export class Level {
     for (const [x, z] of this.data.walls) {
       const materials = this.materialsAt([x, z]);
       const concrete = (x + z) % 7 === 0;
-      const mesh = new THREE.Mesh(geometry, concrete ? materials.ceiling : materials.wall);
+      const mesh = new THREE.Mesh(geometry, concrete ? this.materials.concrete : materials.wall);
       mesh.position.set(cellCenter(x), WALL_HEIGHT / 2, cellCenter(z));
       if (this.data.id === "storm" && (x === 0 || z === 0 || x === this.data.size.width - 1 || z === this.data.size.height - 1)) {
         mesh.scale.y = .28;
@@ -95,6 +102,7 @@ export class Level {
       const centerZ = (zone.bounds.min[1] + depthCells / 2) * TILE;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), this.zoneMaterials[zone.id].floor);
       floor.material.map.repeat.set(widthCells, depthCells);
+      floor.material.aoMap = floorOcclusion(this, zone.bounds);
       floor.rotation.x = -Math.PI / 2;
       floor.position.set(centerX, 0, centerZ);
       floor.userData.materialType = "metal";
@@ -200,7 +208,8 @@ export class Level {
     for (const ramp of this.data.ramps) {
       const width = (ramp.max[0] - ramp.min[0]) * TILE;
       const depth = (ramp.max[1] - ramp.min[1]) * TILE;
-      const material = this.materialsAt(ramp.min).floor;
+      const material = this.materialsAt(ramp.min).floor.clone();
+      material.aoMap = null;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, .18, depth), material);
       mesh.position.set((ramp.min[0] + ramp.max[0]) * TILE / 2, ramp.height - .09, (ramp.min[1] + ramp.max[1]) * TILE / 2);
       this.addToZone(mesh, ramp.min);
@@ -225,6 +234,14 @@ export class Level {
         const rotor = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, 2.1, 8), accent);
         rotor.rotation.z = Math.PI / 2;
         group.add(ring, rotor);
+        const blade = new THREE.BoxGeometry(.13, .76, .23);
+        for (let i = 0; i < 6; i++) {
+          const fin = new THREE.Mesh(blade, i === 0 ? accent : dark);
+          const angle = Math.PI * i / 3;
+          fin.position.set(0, .56 * Math.cos(angle), .56 * Math.sin(angle));
+          fin.rotation.set(angle, .53, 0);
+          group.add(fin);
+        }
       } else if (zone.landmark.type === "containment") {
         for (const offset of [-.75, .75]) {
           const tank = new THREE.Mesh(new THREE.CylinderGeometry(.42, .42, 2.35, 10), accent.clone());
@@ -254,6 +271,7 @@ export class Level {
 
   update(dt, time, player) {
     this.zoneManager.update(player);
+    for (const station of this.breakers) if (station.travel < 1) station.update(dt);
     for (const door of this.doors) if (this.zoneManager.isZoneVisible(door.mesh.userData.zoneId)) door.update(dt);
     for (const pickup of this.pickups) if (this.zoneManager.isZoneActive(pickup.mesh.userData.zoneId)) pickup.update(dt, time, player);
     for (const light of this.game.lowCostLights) {
@@ -269,7 +287,11 @@ export class Level {
     }
     for (const landmark of this.landmarks) {
       if (!this.zoneManager.isZoneActive(landmark.zoneId)) continue;
-      if (landmark.type === "turbine") landmark.group.rotation.x += dt * 1.1;
+      if (landmark.type === "turbine") {
+        const target = this.isSectorPowered(landmark.zoneId) ? 4.5 : .55;
+        landmark.speed = THREE.MathUtils.damp(landmark.speed ?? .55, target, 1.4, dt);
+        landmark.group.rotation.x += dt * landmark.speed;
+      }
       else if (landmark.type === "containment") landmark.group.position.y = 1.35 + Math.sin(time * 1.8) * .08;
       else if (landmark.type === "command") landmark.group.rotation.y = Math.sin(time * .8) * .08;
       else landmark.group.rotation.y += dt * .45;
@@ -288,6 +310,7 @@ export class Level {
       }
       if (this.mission.phrase && this.game.input.consume("KeyT")) this.playPhrase();
     }
+    this.lighting.update(dt, player);
     if (this.exitActive) {
       this.exitMesh.rotation.y += dt;
       this.exitMesh.material.emissiveIntensity = 1.2 + Math.sin(time * 5) * .6;
@@ -389,7 +412,7 @@ export class Level {
 
   restoreCircuit(station, player) {
     if (station.online) return;
-    station.setOnline(true);
+    station.setOnline(true, true);
     player.shield.charges++;
     this.syncCircuitLights();
     this.zoneManager.syncAmbience();

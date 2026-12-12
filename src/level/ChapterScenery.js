@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { makeWater } from "../effects/Water.js";
 import { cellCenter } from "../shared/math.js";
 import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
 
@@ -90,20 +91,9 @@ export class ChapterScenery {
   }
 
   pumpHall() {
-    const { width, height } = this.level.data.size;
-    const ripples = surface(128, 128, c => {
-      c.fillStyle = "#165782";
-      c.fillRect(0, 0, 128, 128);
-      for (let i = 0; i < 75; i++) {
-        c.fillStyle = i % 4 ? "#307294" : "#71cbd9";
-        c.fillRect(i * 83 % 128, (i * 43 + i * i) % 128, 3 + i % 16, 1);
-      }
-    });
-    ripples.repeat.set(width, height);
-    this.water = place(this.root, new THREE.PlaneGeometry(width * TILE, height * TILE),
-      new THREE.MeshBasicMaterial({ map:ripples, transparent:true, opacity:.56, depthWrite:false }),
-      width * TILE / 2, .38, height * TILE / 2);
-    this.water.rotation.x = -Math.PI / 2;
+    const { height } = this.level.data.size;
+    this.water = makeWater(this.level);
+    this.root.add(this.water);
     const pipe = new THREE.CylinderGeometry(.22, .22, (height - 2) * TILE, 10);
     const band = new THREE.CylinderGeometry(.29, .29, .2, 10);
     const trim = new THREE.MeshBasicMaterial({ color:0x4995a1 });
@@ -118,12 +108,14 @@ export class ChapterScenery {
   vault() {
     // Suspended glass chimes flank the atrium and repeat the three resonator colours.
     const prism = new THREE.CylinderGeometry(.09, .09, 1, 6);
+    this.chimes = [];
     const chimes = this.stations.map(station => new THREE.MeshBasicMaterial({ color:station.color }));
     for (const x of [5, 8, 12, 15]) {
       for (let i = 0; i < 15; i++) {
         const length = .28 + .66 * Math.abs(Math.sin(i * .49));
         const chime = place(this.root, prism, chimes[i % 3], cellCenter(x), WALL_HEIGHT - length / 2, 23 + i * 2);
         chime.scale.y = length;
+        this.chimes.push({ chime, mount:chime.position.x, length, offset:i * .56 + x, station:this.stations[i % 3] });
       }
     }
   }
@@ -132,18 +124,37 @@ export class ChapterScenery {
     const scene = this.level.scene;
     const size = this.level.data.size;
     const cx = size.width * TILE / 2, cz = size.height * TILE / 2;
-    const sky = surface(16, 256, c => {
+    const sky = surface(1024, 256, c => {
       const gradient = c.createLinearGradient(0, 0, 0, 256);
       gradient.addColorStop(0, "#09132b");
       gradient.addColorStop(.38, "#655483");
       gradient.addColorStop(.49, "#ff9363");
       gradient.addColorStop(1, "#372e55");
       c.fillStyle = gradient;
-      c.fillRect(0, 0, 16, 256);
+      c.fillRect(0, 0, 1024, 256);
+      // A low sun and long banks of cloud above the northern skyline.
+      const sun = c.createRadialGradient(803, 107, 0, 803, 107, 58);
+      sun.addColorStop(0, "#ffe8b7");
+      sun.addColorStop(.14, "#ffda8f");
+      sun.addColorStop(.15, "#ff965e9c");
+      sun.addColorStop(1, "#fa5e5000");
+      c.fillStyle = sun;
+      c.fillRect(742, 46, 122, 122);
+      for (let i = 0; i < 80; i++) {
+        const x = i * 139 % 1024, y = 55 + (i*37) % 66;
+        c.fillStyle = y < 91 ? "#322f538a" : "#6c536f60";
+        for (let j = 0; j < 5; j++) {
+          const width = 8 + (i * 13 + j * 7) % 44;
+          c.fillRect(x - width, y + j, width * 2, 1);
+          if (x < width) c.fillRect(1024 + x - width, y + j, width, 1);
+          if (x + width > 1024) c.fillRect(x - 1024, y + j, width, 1);
+        }
+      }
     });
     const dome = place(this.root, new THREE.SphereGeometry(110, 32, 24),
       new THREE.MeshBasicMaterial({ map:sky, side:THREE.BackSide, fog:false }), cx, 0, cz);
     dome.renderOrder = -1;
+    this.sky = dome;
     scene.fog.density = .012;
     const windows = surface(64, 128, c => {
       c.fillStyle = "#101934";
@@ -161,22 +172,42 @@ export class ChapterScenery {
       const height = 10 + i * 23 % 29;
       tower.position.set(cx + Math.sin(angle) * distance, height / 2 - 7, cz + Math.cos(angle) * distance);
       tower.scale.set(3 + i % 5, height, 5);
+      buildings.setColorAt(i, new THREE.Color().setScalar(.46 + (i * 17 % 13) / 18));
       tower.updateMatrix();
       buildings.setMatrixAt(i, tower.matrix);
     }
     this.root.add(buildings);
-    const light = new THREE.DirectionalLight(0xffbea4, 1.45);
-    light.position.set(-5, 4, -2);
-    this.root.add(light);
+    const light = new THREE.DirectionalLight(0xffba8b, 1.65);
+    light.position.set(cx - 12, 16, cz - 54);
+    light.target.position.set(cx, 0, cz);
+    light.castShadow = this.level.game.settings.shadows;
+    this.sun = light;
+    light.shadow.mapSize.set(1024, 1024);
+    Object.assign(light.shadow.camera, { left:-54, right:54, bottom:-44, top:44, near:.5, far:110 });
+    light.shadow.camera.updateProjectionMatrix();
+    light.shadow.normalBias = .06;
+    light.shadow.bias = -.0005;
+    this.root.add(light, light.target);
     const rain = new THREE.BufferGeometry();
     const drops = new Float32Array(1000 * 6);
     for (let i = 0; i < drops.length; i += 6) {
       const x = Math.random() * 36 - 18, y = Math.random() * 10, z = Math.random() * 36 - 18;
       drops.set([x,y,z, x - .13,y + .48,z], i);
     }
-    rain.setAttribute("position", new THREE.BufferAttribute(drops, 3));
+    rain.setAttribute("position", new THREE.BufferAttribute(drops, 3).setUsage(THREE.DynamicDrawUsage));
     this.rain = new THREE.LineSegments(rain, new THREE.LineBasicMaterial({ color:0xb4e9ff, opacity:.35, transparent:true, depthWrite:false }));
+    this.rain.frustumCulled = false;
     this.root.add(this.rain);
+    const splashes = new THREE.InstancedMesh(new THREE.RingGeometry(.8, 1, 10),
+      new THREE.MeshBasicMaterial({ color:0x9fcdec, transparent:true, opacity:.28, depthWrite:false }), 60);
+    splashes.geometry.rotateX(-Math.PI / 2);
+    splashes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    splashes.frustumCulled = false;
+    this.splashes = splashes;
+    this.ripples = Array.from({ length:splashes.count }, () => ({ age:1, x:0, z:0 }));
+    this.nextRipple = 0;
+    this.rippleMatrix = new THREE.Matrix4();
+    this.root.add(splashes);
     const white = new THREE.MeshBasicMaterial({ color:0xfff1bb });
     const pad = this.level.exitMesh.position;
     for (const x of [-.6,.6]) place(this.root, new THREE.BoxGeometry(.24,.02,1.8), white, pad.x + x,.14,pad.z);
@@ -215,17 +246,57 @@ export class ChapterScenery {
     }
     if (this.water) {
       this.water.position.y += (this.level.mission.water * .38 - .04 - this.water.position.y) * Math.min(1, dt * 2);
-      this.water.material.map.offset.set(this.time * .08, Math.sin(this.time * .65) * .11);
+      this.water.material.uniforms.elapsed.value = this.time;
+      this.water.visible = this.water.position.y > 0;
+    }
+    if (this.chimes) {
+      for (const { chime, mount, length, offset, station } of this.chimes) {
+        const pulse = station.pulse || 0;
+        const swing = Math.sin(offset + this.time * 2) * (.08 + pulse * .85);
+        chime.rotation.z = swing;
+        chime.scale.y = length + pulse;
+        chime.position.x = mount + (length + pulse) * .5 * Math.sin(swing);
+        chime.position.y = WALL_HEIGHT - (length + pulse) * .5 * Math.cos(swing);
+      }
     }
     if (this.rain) {
-      this.rain.position.set(player.position.x, 0, player.position.z);
-      const points = this.rain.geometry.attributes.position;
-      for (let i = 0; i < points.count; i += 2) {
-        const y = (points.getY(i) + 10 - dt * 14) % 10;
-        points.setY(i, y);
-        points.setY(i + 1, y + .48);
-      }
-      points.needsUpdate = true;
+      this.sky.position.copy(player.position);
+      this.updateRain(dt, player.position);
     }
+  }
+
+  updateRain(dt, point) {
+    // Wrap at the outer edge so nearby rain stays in world space when strafing.
+    const points = this.rain.geometry.attributes.position;
+    for (let i = 0; i < points.count; i += 2) {
+      let x = points.getX(i) + dt * 3.8;
+      let y = points.getY(i) - dt * 14;
+      let z = points.getZ(i);
+      x += 36 * Math.round((point.x - x) / 36);
+      z += 36 * Math.round((point.z - z) / 36);
+      if (y < 0) {
+        if (Math.abs(x - point.x) < 7 && Math.abs(z - point.z) < 7) {
+          const ripple = this.ripples[this.nextRipple];
+          this.nextRipple = (this.nextRipple + 1) % this.ripples.length;
+          ripple.x = x + y * 3.8 / 14;
+          ripple.z = z;
+          ripple.age = 0;
+        }
+        y += 10;
+      }
+      points.setXYZ(i, x, y, z);
+      points.setXYZ(i + 1, x - .13, y + .48, z);
+    }
+    points.needsUpdate = true;
+    this.splashes.count = 0;
+    for (const ripple of this.ripples) {
+      if (ripple.age >= 1) continue;
+      const scale = .035 + .16 * ripple.age;
+      this.rippleMatrix.makeScale(scale, 1, scale);
+      this.rippleMatrix.setPosition(ripple.x, .024, ripple.z);
+      this.splashes.setMatrixAt(this.splashes.count++, this.rippleMatrix);
+      ripple.age += dt / .26;
+    }
+    this.splashes.instanceMatrix.needsUpdate = true;
   }
 }

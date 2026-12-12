@@ -18,7 +18,7 @@ You can also use the standard server, but clear the browser cache after updating
 python -m http.server 8080
 ```
 
-Open `http://127.0.0.1:8130`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
+Open `http://127.0.0.1:8131`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
 
 ## After the Blackout • Four chapters
 
@@ -53,7 +53,8 @@ Campaign equipment, armour, unused shield charges, score and time carry forward.
 
 ## Included systems
 
-- Low-resolution rendering at 320×180, 426×240, 640×360, or native resolution
+- Rendering at 320×180, 426×240, 640×360 (default), or native resolution
+- Dynamic flashlight and rooftop shadows. For slower GPUs, turn off **Dynamic Shadows** in Settings. Floor shading, soft contact shadows and lamp beams remain visible.
 - Arc Pistol, Scatter Cannon, automatic Pulse Carbine, and charge/heat-driven Energy Rifle
 - Crawling Specimens, Facility Guard Drones, Heavy Mutants, and suppressive Security Sentries with exposed weak points
 - Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
@@ -329,7 +330,9 @@ facility-blackout/
     │   └── AudioManager.js
     ├── effects/
     │   ├── ImpactSystem.js
-    │   └── ParticleSystem.js
+    │   ├── Lighting.js
+    │   ├── ParticleSystem.js
+    │   └── Water.js
     ├── objectives/
     │   ├── ChapterMission.js
     │   └── TerminalDefense.js

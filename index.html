@@ -44,7 +44,7 @@
         <button data-panel="controls">CONTROLS</button>
         <button data-panel="about">MISSION FILE</button>
       </nav>
-      <footer><span>BUILD 0.13.0 // AFTER THE BLACKOUT</span><span>ORIGINAL WEBGL PROTOTYPE</span></footer>
+      <footer><span>BUILD 0.13.1 // AFTER THE BLACKOUT</span><span>ORIGINAL WEBGL PROTOTYPE</span></footer>
     </section>
 
     <section id="chapters-panel" class="screen compact panel">
@@ -78,7 +78,7 @@
       <div class="setting"><label for="volume">MASTER VOLUME</label><input id="volume" type="range" min="0" max="1" step="0.05" /></div>
       <div class="setting"><label for="resolution">RENDER RESOLUTION</label><select id="resolution"><option value="320x180">320 × 180</option><option value="426x240">426 × 240</option><option value="640x360">640 × 360</option><option value="native">NATIVE</option></select></div>
       <div class="setting"><label for="fov">FIELD OF VIEW</label><input id="fov" type="range" min="60" max="100" step="1" /></div>
-      <div class="setting toggles"><label><input id="bob" type="checkbox" /> CAMERA BOB</label><label><input id="shake" type="checkbox" /> SCREEN SHAKE</label><label><input id="crosshair-setting" type="checkbox" /> CROSSHAIR</label><label><input id="fps-setting" type="checkbox" /> SHOW FPS</label></div>
+      <div class="setting toggles"><label><input id="bob" type="checkbox" /> CAMERA BOB</label><label><input id="shake" type="checkbox" /> SCREEN SHAKE</label><label><input id="crosshair-setting" type="checkbox" /> CROSSHAIR</label><label><input id="fps-setting" type="checkbox" /> SHOW FPS</label><label><input id="shadows" type="checkbox" /> DYNAMIC SHADOWS</label></div>
       <button data-action="back" class="primary">APPLY & RETURN</button>
     </section>
 
@@ -101,6 +101,6 @@
     <section id="error-screen" class="screen compact"><header><small>SYSTEM FAILURE</small><h2>UNABLE TO START</h2></header><p id="error-message"></p></section>
     <div id="pointer-prompt">CLICK TO RE-ENGAGE MOUSE CONTROL</div>
   </main>
-  <script type="module" src="./src/main.js?v=0.13.0"></script>
+  <script type="module" src="./src/main.js?v=0.13.1"></script>
 </body>
 </html>

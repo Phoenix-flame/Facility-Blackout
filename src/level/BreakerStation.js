@@ -113,11 +113,19 @@ export class BreakerStation {
     this.group.add(sign);
   }
 
-  setOnline(online) {
+  setOnline(online, animate = false) {
     this.online = online;
-    this.lever.rotation.x = online ? -.85 : .85;
+    this.travel = animate ? 0 : 1;
+    this.update(0);
     this.lamp.color.setHex(online ? CYAN : AMBER);
     drawFace(this.canvas, this.label, online);
     this.face.needsUpdate = true;
+  }
+
+  update(dt) {
+    this.travel = Math.min(1, this.travel + dt / .3);
+    const t = this.travel;
+    const eased = t * t * (3 - 2 * t);
+    this.lever.rotation.x = (this.online ? 1 : -1) * (.85 - 1.7 * eased);
   }
 }
