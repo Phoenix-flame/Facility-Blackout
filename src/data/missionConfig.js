@@ -9,6 +9,7 @@ export const TERMINAL_DEFENSE = {
 };
 
 export const OPTIONAL_OBJECTIVES = {
+  auxiliaryGrid: "Restore all auxiliary circuits",
   energyRifle: "Recover the experimental Energy Rifle",
   sentryWeakPoint: "Destroy a Security Sentry through its exposed core"
 };

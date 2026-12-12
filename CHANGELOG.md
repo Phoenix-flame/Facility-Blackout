@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.2 — Auxiliary grid
+
+- Added three optional breaker cabinets, sector lighting restoration, and bankable five-second suit shields. Circuit and suit state travel with checkpoints.
+- Redrew all four first-person weapons with faceted housings, sights, grips, and individual recoil.
+- Added illuminated cabinet status displays, light pools, a shield visor effect, and breaker markers on the minimap.
+- Added stereo positioning and distance falloff for nearby world sounds, layered switching and shield cues, and powered-sector harmonics.
+
 ## 0.12.1 — Restored procedural wall textures
 
 - Restored generated texture maps that were accidentally replaced by flat materials during the connected-zone refactor.

@@ -27,6 +27,11 @@ export class DamageSystem {
 
   player(amount, context = {}) {
     if (!this.game.player || this.game.player.dead || this.game.player.damageCooldown > 0 || amount <= 0 || !this.claim(context.eventId)) return false;
+    if (this.game.player.shield.remaining > 0) {
+      this.game.audio.tone("deflect");
+      this.game.player.damageCooldown = .12;
+      return true;
+    }
     const material = this.game.player.armor > 0 ? "armor" : "flesh";
     this.game.impacts.emit(material, context.point || this.game.player.position, context.intensity || 1);
     this.game.player.receiveDamage(amount, context.source);

@@ -215,7 +215,7 @@ export class Enemy {
     this.attackCooldown = this.config.cooldown / this.game.difficulty.rate;
     if (this.config.ranged) this.fireProjectile(player, .08, 8.5);
     else this.game.damage.player(this.config.damage * this.game.difficulty.damage,{eventId:this.game.damage.createId(`melee-${this.id}`),source:this.position,point:player.position,intensity:1.2});
-    this.game.audio.tone("enemy");
+    this.game.audio.tone("enemy", this.position);
   }
 
   suppress(player) {
@@ -228,7 +228,7 @@ export class Enemy {
       this.fireProjectile(player, .13, 10.5);
       this.burstShots--;
       this.burstTimer = .13;
-      this.game.audio.tone("sentry");
+      this.game.audio.tone("sentry", this.position);
     }
   }
 
@@ -264,7 +264,7 @@ export class Enemy {
     this.game.stats.enemiesDefeated++;
     this.game.stats.score += this.config.score;
     if (this.type === "sentry" && hit.weakPoint) this.game.completeOptionalObjective("sentryWeakPoint");
-    this.game.audio.tone("enemy");
+    this.game.audio.tone("enemy", this.position);
     this.game.particles.burst(this.position, ["drone", "sentry"].includes(this.type) ? 0x66eaff : 0xb83228, 14, 4);
     this.manager.onEnemyKilled(this);
   }

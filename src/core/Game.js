@@ -103,6 +103,7 @@ export class Game {
     this.scene.fog = new THREE.FogExp2(0x07100d, .022);
     this.level = new Level(this.scene, LEVEL_DEFINITION, this);
     this.player = new Player(this, LEVEL_DEFINITION.player);
+    this.audio.listener = this.player;
     this.weapons = new WeaponSystem(this, this.canvas);
     this.particles = new ParticleSystem(this.scene, this);
     this.impacts = new ImpactSystem(this);
@@ -319,6 +320,13 @@ export class Game {
   }
 
   disposeWorld() {
+    this.audio.pauseGameplay();
+    this.audio.listener = null;
+    if (this.flashlight) {
+      this.camera.remove(this.flashlight, this.flashlight.target);
+      this.flashlight.dispose();
+      this.flashlight = null;
+    }
     if (this.projectiles) this.projectiles.clear();
     if (this.enemies) this.enemies.clear();
     if (this.level) this.level.dispose();

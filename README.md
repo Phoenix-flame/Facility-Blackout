@@ -18,7 +18,7 @@ You can also use the standard server, but clear the browser cache after updating
 python -m http.server 8080
 ```
 
-Open `http://127.0.0.1:8121`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
+Open `http://127.0.0.1:8122`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
 
 ## Controls
 
@@ -30,6 +30,7 @@ Open `http://127.0.0.1:8121`. The included server deliberately uses a version-sp
 - `Space` or `E`: interact with doors, switches, and secret panels
 - `R`: reload
 - `1`, `2`, `3`, `4` or mouse wheel: switch weapons
+- `Q`: spend one stored shield charge for five seconds of protection
 - `F`: flashlight
 - `M`: minimap
 - `P` or `Esc`: pause
@@ -50,6 +51,12 @@ Open `http://127.0.0.1:8121`. The included server deliberately uses a version-sp
 - A staged control-room terminal defense with preparation, timed waves, completion, and readable HUD progress
 - Restartable checkpoints before terminal defense and extraction
 - S–D mission ranking based on time, accuracy, secrets, damage taken, and optional objectives
+
+### Auxiliary grid
+
+Press `M` to locate the three breaker cabinets. An open amber diamond marks a standby circuit. Approach it and press `E` or `Space` to throw the lever. The lamps in that sector settle into a steady mint light, the machinery picks up a harmonic, and the suit stores one shield charge. A filled diamond marks a restored circuit. The first cabinet is on the wall ahead of the starting position, on the generator hall wall.
+
+Use `Q` to block incoming damage for five seconds of gameplay time. Charges stack, so you can spend one crossing a dangerous room or keep several for the control-room defense. Restoring all three circuits counts toward the optional mission rank. Checkpoints retain breaker states, banked charges, and any remaining shield time.
 
 ## Architecture
 

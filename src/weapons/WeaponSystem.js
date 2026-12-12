@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { WEAPONS } from "../data/weaponConfig.js";
-import { clamp, randomRange } from "../shared/math.js";
+import { drawViewWeapon } from "./drawViewWeapon.js";
+import { clamp } from "../shared/math.js";
 
 export class WeaponSystem {
   constructor(game, canvas) {
@@ -222,47 +223,14 @@ export class WeaponSystem {
     const weapon = this.current;
     const bobX = Math.sin(time * 7) * Math.min(5, speed);
     const bobY = Math.abs(Math.cos(time * 7)) * Math.min(4, speed);
-    const switchDrop = Math.sin(Math.min(1, this.switchTimer / .48) * Math.PI) * 70;
+    const switchDrop = Math.sin(clamp(this.switchTimer / .48, 0, 1) * Math.PI) * 70;
     const reloadDrop = this.reloadTimer > 0 ? Math.sin((1 - this.reloadTimer / weapon.reload) * Math.PI) * 55 : 0;
-    const kick = this.fireKick * 18;
+    const kick = this.fireKick * weapon.recoil * 18;
     context.save();
     context.translate(160 + bobX, 176 + bobY + switchDrop + reloadDrop + kick);
-    context.fillStyle = "#020403";
-    context.fillRect(-45, -5, 90, 40);
-    if (weapon.id === "arc") {
-      context.fillStyle = "#213b35"; context.fillRect(-24, -72, 48, 70);
-      context.fillStyle = "#86c9aa"; context.fillRect(-18, -65, 36, 9);
-      context.fillStyle = "#101a17"; context.fillRect(-15, -31, 30, 52);
-      context.fillStyle = weapon.color; context.fillRect(-8, -71, 16, 3);
-    } else if (weapon.id === "scatter") {
-      context.fillStyle = "#4a3823"; context.fillRect(-46, -55, 92, 54);
-      context.fillStyle = "#242a27"; context.fillRect(-34, -84, 68, 36);
-      context.fillStyle = "#84653c"; context.fillRect(-44, -45, 88, 9);
-      context.fillStyle = weapon.color; context.fillRect(-22, -80, 44, 4);
-    } else if (weapon.id === "energy") {
-      context.fillStyle = "#163e43"; context.fillRect(-58, -50, 116, 50);
-      context.fillStyle = "#2b6870"; context.fillRect(-42, -82, 84, 38);
-      context.fillStyle = "#07191c"; context.fillRect(-31, -37, 62, 39);
-      context.fillStyle = this.overheated ? "#ff493d" : weapon.color;
-      context.fillRect(-35, -75, 70 * Math.max(.08, this.charge), 7);
-      context.globalAlpha = .35 + this.charge * .65;
-      context.beginPath(); context.arc(0, -63, 8 + this.charge * 5, 0, Math.PI * 2); context.fill();
-      context.globalAlpha = 1;
-    } else {
-      context.fillStyle = "#20283e"; context.fillRect(-54, -48, 108, 48);
-      context.fillStyle = "#35446b"; context.fillRect(-38, -78, 76, 35);
-      context.fillStyle = "#0c1220"; context.fillRect(-27, -29, 54, 44);
-      context.fillStyle = weapon.color; context.fillRect(-25, -73, 50, 5);
-    }
-    context.fillStyle = "#b1a28a";
-    context.fillRect(-56, -4, 31, 42); context.fillRect(25, -4, 31, 42);
-    if (this.fireKick > .45) {
-      context.globalAlpha = this.fireKick;
-      context.fillStyle = weapon.color;
-      context.beginPath();
-      context.moveTo(-22, -83); context.lineTo(0, -120 - randomRange(0, 10));
-      context.lineTo(22, -83); context.lineTo(0, -94); context.fill();
-    }
+    const reloadArc = reloadDrop / 55;
+    context.rotate(-reloadArc * .29);
+    drawViewWeapon(context, weapon, this.fireKick, this.charge, this.overheated && weapon.id === "energy");
     context.restore();
   }
 
