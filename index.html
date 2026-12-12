@@ -37,21 +37,36 @@
       <div class="scanline-logo"><span>FACILITY</span><h1>BLACKOUT</h1><p>EMERGENCY PROTOCOL // 07</p></div>
       <p class="tagline">The power is failing. The specimens are not.</p>
       <nav class="menu-actions">
-        <button data-action="start" class="primary">ENTER FACILITY <kbd>↵</kbd></button>
+        <button data-action="start" class="primary">START CAMPAIGN <kbd>↵</kbd></button>
+        <button data-panel="chapters">CHAPTER SELECT</button>
         <button data-action="difficulty">DIFFICULTY <span id="difficulty-label">OPERATIVE</span></button>
         <button data-panel="settings">SETTINGS</button>
         <button data-panel="controls">CONTROLS</button>
         <button data-panel="about">MISSION FILE</button>
       </nav>
-      <footer><span>BUILD 0.12.2 // AUXILIARY-GRID</span><span>ORIGINAL WEBGL PROTOTYPE</span></footer>
+      <footer><span>BUILD 0.13.0 // AFTER THE BLACKOUT</span><span>ORIGINAL WEBGL PROTOTYPE</span></footer>
     </section>
 
+    <section id="chapters-panel" class="screen compact panel">
+      <header><small>STANDALONE MISSIONS</small><h2>CHAPTERS</h2></header>
+      <nav id="chapters" aria-label="Choose a chapter"></nav>
+      <button data-action="back">RETURN</button>
+    </section>
+    <section id="transition" class="screen compact panel info-panel">
+      <header><small id="cleared"></small><h2 id="next-name"></h2></header>
+      <p id="briefing"></p>
+      <p id="bonus"></p>
+      <nav class="menu-actions">
+        <button data-action="continue" class="primary">CONTINUE</button>
+        <button data-action="main-menu">END RUN</button>
+      </nav>
+    </section>
     <section id="pause-menu" class="screen compact">
       <header><small>SYSTEM INTERRUPT</small><h2>PAUSED</h2></header>
       <nav class="menu-actions">
         <button data-action="resume" class="primary">RESUME</button>
         <button data-action="restart-checkpoint">RESTART CHECKPOINT</button>
-        <button data-action="restart">RESTART LEVEL</button>
+        <button data-action="restart-level">RESTART LEVEL</button>
         <button data-panel="settings">SETTINGS</button>
         <button data-action="main-menu">ABORT MISSION</button>
       </nav>
@@ -69,23 +84,23 @@
 
     <section id="controls-panel" class="screen compact panel info-panel">
       <header><small>OPERATIVE HANDBOOK</small><h2>CONTROLS</h2></header>
-      <div class="control-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Fire / Charge</span><span><kbd>RMB</kbd> Focus</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE / E</kbd> Interact</span><span><kbd>R</kbd> Reload</span><span><kbd>1 2 3 4</kbd> Weapons</span><span><kbd>Q</kbd> Use shield charge</span><span><kbd>F</kbd> Flashlight</span><span><kbd>M</kbd> Minimap</span><span><kbd>P / ESC</kbd> Pause</span></div>
+      <div class="control-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Fire / Charge</span><span><kbd>RMB</kbd> Focus</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE / E</kbd> Interact</span><span><kbd>R</kbd> Reload</span><span><kbd>1 2 3 4</kbd> Weapons</span><span><kbd>Q</kbd> Use shield charge</span><span><kbd>F</kbd> Flashlight</span><span><kbd>M</kbd> Minimap</span><span><kbd>T</kbd> Replay vault tones</span><span><kbd>P / ESC</kbd> Pause</span></div>
       <button data-action="back" class="primary">RETURN</button>
     </section>
 
     <section id="about-panel" class="screen compact panel info-panel">
       <header><small>CLASSIFIED // EYES ONLY</small><h2>MISSION FILE</h2></header>
       <p>You wake inside an abandoned underground research facility. Security has failed, experimental creatures are loose, and emergency power is collapsing.</p>
-      <p>Recover the <b>red access key</b>, reach the control room, restore the main elevator, survive containment response, and extract.</p>
+      <p>Recover the <b>red access key</b>, reach the control room, restore the main elevator, survive containment response, then ride the lift through flooded tunnels and the Echo Vault to signal rescue from the roof.</p>
       <p>Optional: reset the three auxiliary breakers marked on your minimap. Each lights its sector and stores one five-second shield charge. Press <kbd>Q</kbd> to deploy it.</p>
       <button data-action="back" class="primary">RETURN</button>
     </section>
 
     <section id="loading-screen" class="screen compact"><header><small>INITIALIZING CONTAINMENT MAP</small><h2>LOADING</h2></header><div class="load-track"><i></i></div></section>
-    <section id="result-screen" class="screen compact"><header><small id="result-kicker">MISSION STATUS</small><h2 id="result-title">EXTRACTED</h2></header><div id="mission-rank" class="hidden"><small>MISSION RANK</small><strong>D</strong><span>0 / 100</span></div><div id="result-stats"></div><nav class="menu-actions"><button data-action="restart-checkpoint" id="checkpoint-result-button">RESTART CHECKPOINT</button><button data-action="restart" class="primary">PLAY AGAIN</button><button data-action="main-menu">MAIN MENU</button></nav></section>
+    <section id="result-screen" class="screen compact"><header><small id="result-kicker">MISSION STATUS</small><h2 id="result-title">EXTRACTED</h2></header><div id="mission-rank" class="hidden"><small>CHAPTER RANK</small><strong>D</strong><span>0 / 100</span></div><p id="campaign-total"></p><div id="result-stats"></div><nav class="menu-actions"><button data-action="restart-checkpoint" id="checkpoint-result-button">RESTART CHECKPOINT</button><button data-action="restart" class="primary">PLAY AGAIN</button><button data-action="main-menu">MAIN MENU</button></nav></section>
     <section id="error-screen" class="screen compact"><header><small>SYSTEM FAILURE</small><h2>UNABLE TO START</h2></header><p id="error-message"></p></section>
     <div id="pointer-prompt">CLICK TO RE-ENGAGE MOUSE CONTROL</div>
   </main>
-  <script type="module" src="./src/main.js?v=0.12.2"></script>
+  <script type="module" src="./src/main.js?v=0.13.0"></script>
 </body>
 </html>

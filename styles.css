@@ -6,3 +6,19 @@
 #shield-status.ready{color:#70ffe0}
 #shield-field{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 46%,#51d4dd16 70%,#45c6df7a 100%);box-shadow:inset 0 0 0 2px #7ce9e482}
 #minimap-wrap small{display:block;color:#a6c4b8;font-size:8px;letter-spacing:.1em;margin-top:4px;text-align:center}
+#chapters-panel,#result-screen,#transition,#main-menu { align-content:safe center }
+#chapters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; max-width:860px; margin:18px 0; z-index:1 }
+#chapters button { cursor:pointer; padding:16px; display:grid; grid-template-columns:94px 1fr; gap:9px 16px; background:#08140ff5; border:1px solid #26483a; border-left:3px solid var(--sector); text-align:left }
+#chapters button:hover,#chapters button:focus-visible { background:#12241d; border-color:var(--sector) }
+#chapters canvas { align-self:center; grid-row:1/4; width:100%; image-rendering:pixelated }
+#chapters strong { color:var(--sector); letter-spacing:.05em }
+#chapters span { font-size:12px; line-height:1.55; color:#b3c9bf }
+#chapters small,#bonus,#campaign-total { color:var(--amber); font-size:11px; line-height:1.5 }
+#next-name { line-height:.97; font-size:clamp(36px,6vw,80px) }
+#transition .menu-actions { margin-top:14px }
+#minimap-wrap small { white-space:pre-line; line-height:1.5; max-width:180px }
+#objective-progress b { font-size:9px }
+#debug-panel { top:110px }
+@media(max-width:850px) { #chapters { grid-template-columns:1fr } }
+.key-slot.chapter { opacity:1 }
+.key-slot.chapter span,.key-slot.chapter small { color:var(--cyan) }

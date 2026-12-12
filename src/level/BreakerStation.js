@@ -120,16 +120,4 @@ export class BreakerStation {
     drawFace(this.canvas, this.label, online);
     this.face.needsUpdate = true;
   }
-
-  dispose() {
-    this.face.dispose();
-    this.signMap.dispose();
-    const materials = new Set(), geometries = new Set();
-    this.group.traverse(object => {
-      if (object.geometry) geometries.add(object.geometry);
-      if (object.material) materials.add(object.material);
-    });
-    for (const geometry of geometries) geometry.dispose();
-    for (const material of materials) material.dispose();
-  }
 }

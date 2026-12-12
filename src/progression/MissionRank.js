@@ -7,9 +7,9 @@ export function calculateMissionRank(stats) {
   const components = {
     time: clamp(1 - Math.max(0, stats.time - 150) / 240, 0, 1) * 25,
     accuracy: clamp(accuracy, 0, 1) * 25,
-    secrets: stats.secretsFound > 0 ? 15 : 0,
+    secrets: stats.hasSecret === false ? 0 : stats.secretsFound > 0 ? 15 : 0,
     damage: clamp(1 - stats.damageReceived / 140, 0, 1) * 20,
-    optional: optionalRatio * 15
+    optional: optionalRatio * (stats.hasSecret === false ? 30 : 15)
   };
   const score = Math.round(Object.values(components).reduce((sum, value) => sum + value, 0));
   const rank = score >= 90 ? "S" : score >= 75 ? "A" : score >= 60 ? "B" : score >= 45 ? "C" : "D";

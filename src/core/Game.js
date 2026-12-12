@@ -1,9 +1,8 @@
 import * as THREE from "three";
 import { DEFAULT_SETTINGS, DIFFICULTIES } from "../data/gameConfig.js";
 import { OPTIONAL_OBJECTIVES } from "../data/missionConfig.js";
-import { BUILD_VERSION, BUILD_ID } from "../data/buildInfo.js";
 import { formatTime } from "../shared/math.js";
-import { LEVEL_DEFINITION } from "../data/levelDefinition.js";
+import { CAMPAIGN } from "../data/campaign.js";
 import { AudioManager } from "../audio/AudioManager.js";
 import { InputManager } from "./InputManager.js";
 import { CheckpointManager } from "./CheckpointManager.js";
@@ -84,7 +83,12 @@ export class Game {
   }
 
   async start(options = {}) {
+    if (this.state === "loading") return;
     const checkpoint = options.checkpoint || null;
+    this.chapter = checkpoint?.snapshot.chapter ?? options.chapter ?? 0;
+    this.solo = checkpoint?.snapshot.solo ?? options.solo ?? false;
+    this.previous = checkpoint?.snapshot.previous ?? options.previous ?? { score:0, time:0 };
+    const data = CAMPAIGN[this.chapter];
     if (!checkpoint) {
       this.checkpoints.reset();
       this.random = new DeterministicRandom(Date.now());
@@ -92,6 +96,9 @@ export class Game {
     }
     this.state = "loading";
     this.menu.show("loading-screen");
+    this.hud.show(false);
+    this.hud.notices.replaceChildren();
+    this.hud.flashAmount = this.hud.directionAmount = 0;
     await this.audio.init();
     try { this.input.requestLock(); }
     catch (error) { this.showError(error); return; }
@@ -101,15 +108,15 @@ export class Game {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x030706);
     this.scene.fog = new THREE.FogExp2(0x07100d, .022);
-    this.level = new Level(this.scene, LEVEL_DEFINITION, this);
-    this.player = new Player(this, LEVEL_DEFINITION.player);
+    this.level = new Level(this.scene, data, this);
+    this.player = new Player(this, data.player);
     this.audio.listener = this.player;
     this.weapons = new WeaponSystem(this, this.canvas);
     this.particles = new ParticleSystem(this.scene, this);
     this.impacts = new ImpactSystem(this);
     this.damage = new DamageSystem(this);
     this.projectiles = new ProjectileManager(this.scene, this);
-    this.enemies = new EnemyManager(this, checkpoint ? [] : LEVEL_DEFINITION.enemies);
+    this.enemies = new EnemyManager(this, checkpoint ? [] : data.enemies);
     this.perception = new SoundEventSystem(this);
     this.terminal = new TerminalDefense(this);
     this.scheduledGameplay = [];
@@ -119,22 +126,80 @@ export class Game {
     this.camera.add(this.flashlight, this.flashlight.target);
     this.scene.add(this.camera);
     this.flashlightOn = true;
-    this.setObjective("Find the red access key");
+    if (!data.mission) this.setObjective("Find the red access key");
     this.hud.setObjectiveProgress(null);
     if (checkpoint) this.restoreSnapshot(checkpoint.snapshot);
+    else if (data.mission) this.equipChapter(options.inventory);
+    if (data.mission) this.level.syncMission();
+    if (!checkpoint) {
+      this.entry = this.checkpoints.clone({ id:"entry", label:data.name, snapshot:this.createSnapshot() });
+      this.checkpoints.latest = this.entry;
+    }
     this.state = "playing";
     this.audio.resumeGameplay();
     this.menu.hideAll();
     this.hud.show(true);
-    this.hud.notify(`BUILD ${BUILD_VERSION} ACTIVE // ${BUILD_ID}`);
+    this.hud.setChapter(this.chapter, data);
+    if (!checkpoint && this.level.mission?.phrase) this.level.playPhrase();
+    if (!checkpoint) this.hud.notify(`CHAPTER ${this.chapter + 1} — ${data.name.toUpperCase()}`);
     if (checkpoint) this.hud.notify(`CHECKPOINT RESTORED — ${checkpoint.label}`);
+  }
+
+  equipChapter(inventory) {
+    if (inventory) {
+      this.weapons.restore(inventory.weapons);
+      this.player.health = Math.max(60, inventory.health);
+      this.player.armor = inventory.armor;
+      this.player.shield.charges = inventory.charges;
+      this.weapons.addAmmo("cells", 36);
+      this.weapons.addAmmo("shells", 8);
+      this.weapons.addAmmo("pulse", 45);
+    } else {
+      this.weapons.unlock(1, 16);
+      this.weapons.unlock(2, 75);
+      this.player.shield.charges = 1;
+    }
+  }
+
+  finishChapter() {
+    if (this.state !== "playing" || this.player.dead) return;
+    const mission = this.level.mission;
+    if (mission?.bonusEarned) {
+      this.stats.optionalCompleted++;
+      this.stats.score += 500;
+    }
+    if (this.solo || this.chapter === CAMPAIGN.length - 1) return this.victory();
+    this.state = "intermission";
+    this.audio.pauseGameplay();
+    this.audio.tone("win");
+    document.exitPointerLock?.();
+    this.hud.show(false);
+    this.menu.showTransition(CAMPAIGN[this.chapter + 1]);
+  }
+
+  nextChapter() {
+    if (this.state !== "intermission") return;
+    return this.start({
+      chapter:this.chapter + 1,
+      previous:{ score:this.previous.score + this.stats.score, time:this.previous.time + this.stats.time },
+      inventory:{
+        health:this.player.health, armor:this.player.armor, charges:this.player.shield.charges,
+        weapons:this.weapons.serialize()
+      }
+    });
+  }
+
+  restartChapter() {
+    this.checkpoints.latest = this.entry;
+    return this.start({ checkpoint:this.entry });
   }
 
   createInitialStats() {
     return {
       shotsFired:0, shotsHit:0, enemiesDefeated:0, totalEnemies:this.enemies.items.length,
       secretsFound:0, damageDealt:0, damageReceived:0, time:0, score:0,
-      optionalCompleted:0, optionalTotal:Object.keys(OPTIONAL_OBJECTIVES).length,
+      optionalCompleted:0, optionalTotal:this.level.mission ? 1 : Object.keys(OPTIONAL_OBJECTIVES).length,
+      hasSecret:!!this.level.data.secret,
       optionalObjectives:{}
     };
   }
@@ -149,7 +214,9 @@ export class Game {
     this.enemies.update(dt, time);
     this.projectiles.update(dt);
     this.particles.update(dt);
+    if (this.state !== "playing") return;
     this.level.update(dt, time, this.player);
+    if (this.state !== "playing") return;
     this.terminal.update(dt);
     this.hud.update(dt);
     if (this.input.consume("KeyP") || this.input.consume("Escape")) this.pause();
@@ -227,7 +294,7 @@ export class Game {
   }
 
   completeOptionalObjective(id) {
-    if (!OPTIONAL_OBJECTIVES[id] || this.stats.optionalObjectives[id]) return;
+    if (this.level.mission || !OPTIONAL_OBJECTIVES[id] || this.stats.optionalObjectives[id]) return;
     this.stats.optionalObjectives[id] = true;
     this.stats.optionalCompleted++;
     this.stats.score += 500;
@@ -264,6 +331,7 @@ export class Game {
 
   createSnapshot() {
     return {
+      chapter:this.chapter, solo:this.solo, previous:this.previous,
       player:this.player.serialize(), weapons:this.weapons.serialize(), level:this.level.serialize(),
       enemies:this.enemies.serialize(), terminal:this.terminal.serialize(), stats:this.stats,
       objective:this.currentObjective, flashlightOn:this.flashlightOn,
@@ -299,10 +367,12 @@ export class Game {
     document.exitPointerLock?.();
     const accuracy = this.stats.shotsFired ? this.stats.shotsHit / this.stats.shotsFired : 0;
     this.stats.score += 2500 + Math.max(0, 2000 - Math.floor(this.stats.time * 5)) + Math.floor(this.player.health * 10) + Math.floor(accuracy * 1000);
-    const bestScore = Math.max(Number(localStorage.getItem("facility-blackout-best") || 0), this.stats.score);
-    localStorage.setItem("facility-blackout-best", bestScore);
+    const mode = this.solo ? this.level.data.id : "campaign";
+    const scoreKey = `facility-blackout-best-${mode}-${this.difficultyName}`;
+    const bestScore = Math.max(Number(localStorage.getItem(scoreKey) || 0), this.previous.score + this.stats.score);
+    localStorage.setItem(scoreKey, bestScore);
     const rankReport = calculateMissionRank(this.stats);
-    const rankKey = `facility-blackout-rank-${this.difficultyName}`;
+    const rankKey = `facility-blackout-rank-${this.level.data.id}-${this.difficultyName}`;
     const previousRank = localStorage.getItem(rankKey);
     if (!previousRank || isBetterRank(rankReport.rank, previousRank)) localStorage.setItem(rankKey, rankReport.rank);
     this.audio.tone("win");
@@ -327,10 +397,27 @@ export class Game {
       this.flashlight.dispose();
       this.flashlight = null;
     }
-    if (this.projectiles) this.projectiles.clear();
+    // Chapter meshes share geometry and materials. Release each resource once,
+    // before removing actors from the scene graph.
+    const resources = new Set();
+    this.scene.traverse(object => {
+      if (object.isInstancedMesh) resources.add(object);
+      if (!object.isSprite && object.geometry) resources.add(object.geometry);
+      if (object.material) {
+        resources.add(object.material);
+        if (object.material.map) resources.add(object.material.map);
+      }
+    });
+    if (this.projectiles) {
+      resources.add(this.projectiles.geometry);
+      resources.add(this.projectiles.material);
+      this.projectiles.clear();
+    }
+    for (const resource of resources) resource.dispose();
     if (this.enemies) this.enemies.clear();
     if (this.level) this.level.dispose();
     this.level = this.player = this.weapons = this.enemies = this.projectiles = this.particles = this.terminal = this.perception = this.damage = this.impacts = null;
+    this.scene.clear();
     this.scheduledGameplay = [];
     this.lowCostLights = [];
   }

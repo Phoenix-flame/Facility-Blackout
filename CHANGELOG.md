@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 — After the Blackout
+
+- Connected R-07 to three new chapters and added standalone Chapter Select with map previews.
+- Added The Drowned Line, with flowing water and two valves that change traversal speed.
+- Added Echo Vault, with a variable three-note sequence, replayable tones, visible letters, and coloured resonators.
+- Added Stormbreak, with rooftop rain, a procedural skyline, and a timed core delivery with retries.
+- Added entry and lift checkpoints, equipment carryover, chapter bonuses, campaign totals, and chapter-specific maps.
+- Added campaign regression tests and updated the development server to port 8130.
+
 ## 0.12.2 — Auxiliary grid
 
 - Added three optional breaker cabinets, sector lighting restoration, and bankable five-second suit shields. Circuit and suit state travel with checkpoints.

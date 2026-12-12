@@ -104,6 +104,12 @@ export class AudioManager {
     osc.stop(now + duration);
   }
 
+  chime(frequency) {
+    if (!this.master) return;
+    this.voice(frequency, frequency, .85, "sine", .14);
+    this.voice(frequency * 2, frequency * 2, .38, "triangle", .05);
+  }
+
   startAmbience() {
     const ctx = this.context;
     const motor = ctx.createOscillator(), lfo = ctx.createOscillator(), depth = ctx.createGain();
@@ -114,7 +120,18 @@ export class AudioManager {
     motor.connect(level);
     overtone.connect(harmonic).connect(level);
     level.connect(this.worldBus);
-    this.ambience = { motor, lfo, overtone, harmonic, level };
+    // One looping noise bed for flowing water and rooftop rain.
+    const noise = ctx.createBufferSource();
+    noise.buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const samples = noise.buffer.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    noise.loop = true;
+    const filter = ctx.createBiquadFilter(), weather = ctx.createGain();
+    filter.type = "lowpass";
+    weather.gain.value = 0;
+    noise.connect(filter).connect(weather).connect(this.worldBus);
+    noise.start();
+    this.ambience = { motor, lfo, overtone, harmonic, level, filter, weather };
     this.setZoneAmbience(this.zoneAmbience, this.powered);
     motor.start();
     overtone.start();
@@ -127,6 +144,8 @@ export class AudioManager {
     if (!this.ambience) return;
     const now = this.context.currentTime;
     const { motor, lfo, overtone, harmonic, level } = this.ambience;
+    this.ambience.filter.frequency.setTargetAtTime(profile.noise || 460, now, .2);
+    this.ambience.weather.gain.setTargetAtTime(profile.noise ? .058 : 0, now, .3);
     motor.type = profile.wave;
     motor.frequency.setTargetAtTime(profile.frequency, now, .25);
     lfo.frequency.setTargetAtTime(powered ? .14 : profile.lfo, now, .25);
