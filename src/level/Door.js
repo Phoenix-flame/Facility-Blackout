@@ -34,28 +34,28 @@ export class Door {
         if (playerZone === this.unlockFrom) {
           this.unlocked = true;
           this.state = "opening";
-          this.level.game.audio.tone("door");
+          this.level.game.audio.tone("door", this.mesh.position);
           this.level.game.hud.notify(`${this.vent ? "VENT" : "SHORTCUT"} UNLOCKED — RETURN ROUTE OPEN`);
         } else {
-          this.level.game.audio.tone("locked");
+          this.level.game.audio.tone("locked", this.mesh.position);
           this.level.game.hud.notify(this.vent ? "VENT SEALED FROM OTHER SIDE" : "SHORTCUT LOCKED FROM OTHER SIDE");
         }
       } else if (this.key && player.keys.has(this.key)) {
         this.state = "opening";
-        this.level.game.audio.tone("door");
+        this.level.game.audio.tone("door", this.mesh.position);
         this.level.game.hud.notify("RED ACCESS ACCEPTED");
       } else if (this.requiresPower && this.level.extractionUnlocked) {
         this.state = "opening";
-        this.level.game.audio.tone("door");
+        this.level.game.audio.tone("door", this.mesh.position);
       } else {
-        this.level.game.audio.tone("locked");
+        this.level.game.audio.tone("locked", this.mesh.position);
         this.level.game.hud.notify(this.key ? "RED ACCESS KEY REQUIRED" : this.level.powerOn ? "SECURITY OVERRIDE INCOMPLETE" : "ELEVATOR POWER OFFLINE");
       }
       return;
     }
     if (this.state === "closed" || this.state === "closing") {
       this.state = "opening";
-      this.level.game.audio.tone("door");
+      this.level.game.audio.tone("door", this.mesh.position);
     } else if (this.state === "open") this.state = "closing";
   }
 

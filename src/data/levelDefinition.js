@@ -13,7 +13,12 @@ walls.push([11,4],[12,4],[13,4],[11,5],[13,5],[11,6],[12,6],[13,6]);
 
 export const LEVEL_DEFINITION={
   name:"Sublevel R-07",size,walls,zones:FACILITY_ZONES,
-  player:[2,2],
+  player:[2,2], playerYaw:2.55,
+  breakers:[
+    { id:"generator-aux", label:"GEN 01", sector:"GENERATOR", cell:[1,4], yaw:Math.PI / 2 },
+    { id:"labs-aux", label:"LAB 02", sector:"RESEARCH", cell:[14,6], yaw:Math.PI / 2 },
+    { id:"security-aux", label:"SEC 03", sector:"SECURITY", cell:[21,8], yaw:0 }
+  ],
   doors:[
     {id:"intake",cell:[7,11],axis:"x"},
     {id:"red-control",cell:[17,8],axis:"x",key:"red"},
@@ -22,7 +27,7 @@ export const LEVEL_DEFINITION={
     {id:"storage",cell:[12,14],axis:"z"},
     {id:"elevator",cell:[23,7],axis:"z",requiresPower:true}
   ],
-  lights:[[3,3,"zone"],[5,11,"zone"],[10,10,"zone"],[15,3,"zone"],[11,18,"zone"],[20,12,"red"],[26,11,"red"],[24,18,"zone"],[26,3,"green"],[20,3,"zone"]],
+  lights:[[2,4,"zone"],[3,8,"zone"],[5,11,"zone"],[10,10,"zone"],[15,3,"zone"],[11,18,"zone"],[21,9,"red"],[20,12,"red"],[26,11,"red"],[24,18,"zone"],[26,3,"green"],[20,3,"zone"]],
   enemies:[
     [5,8,"crawler"],[5,13,"crawler"],[3,18,"heavy"],
     [10,10,"drone"],[14,11,"crawler"],[15,3,"drone"],[9,17,"crawler"],[14,18,"heavy"],

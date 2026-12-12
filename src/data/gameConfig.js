@@ -7,7 +7,8 @@ export const DIFFICULTIES = {
 export const DEFAULT_SETTINGS = {
   sensitivity: 1.25,
   volume: .65,
-  resolution: "426x240",
+  resolution: "640x360",
+  shadows: true,
   fov: 78,
   bob: true,
   shake: true,

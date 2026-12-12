@@ -3,6 +3,7 @@ import { calculateMissionRank, isBetterRank } from "../src/progression/MissionRa
 import { TerminalDefense } from "../src/objectives/TerminalDefense.js";
 import { DeterministicRandom } from "../src/core/DeterministicRandom.js";
 import { GameTime } from "../src/core/GameTime.js";
+import { ReserveShield } from "../src/player/ReserveShield.js";
 import { DamageSystem } from "../src/combat/DamageSystem.js";
 import { CheckpointManager } from "../src/core/CheckpointManager.js";
 import { TERMINAL_DEFENSE } from "../src/data/missionConfig.js";
@@ -78,6 +79,29 @@ assert.equal(damage.enemy(target, 10, { eventId:"shot:1" }), true);
 assert.equal(damage.enemy(target, 10, { eventId:"shot:1" }), false);
 assert.equal(damageCalls, 1);
 assert.deepEqual(impactMaterials, ["flesh"]);
+
+const shield = new ReserveShield();
+assert.equal(shield.activate(), false);
+shield.charges = 2;
+assert.equal(shield.activate(), true);
+assert.equal(shield.activate(), false, "Cannot spend another charge while shielded");
+shield.update(1.25);
+const restoredShield = new ReserveShield();
+restoredShield.restore(shield.serialize());
+assert.deepEqual(restoredShield.serialize(), { charges:1, remaining:3.75 });
+damageGame.player = { shield:restoredShield, armor:0, position:{}, damageCooldown:0, receiveDamage:() => damageCalls++ };
+let deflections = 0;
+damageGame.audio.tone = type => { if (type === "deflect") deflections++; };
+assert.equal(damage.player(15, { eventId:"shielded" }), true);
+assert.equal(damageCalls, 1, "An active shield absorbs the entire hit");
+assert.equal(deflections, 1);
+restoredShield.update(10);
+damageGame.player.damageCooldown = 0;
+assert.equal(damage.player(15, { eventId:"shielded" }), false);
+assert.equal(damage.player(15, { eventId:"exposed" }), true);
+assert.equal(damageCalls, 2, "Damage resumes after shield expiry");
+restoredShield.restore();
+assert.deepEqual(restoredShield.serialize(), { charges:0, remaining:0 }, "Older player saves have an empty shield");
 
 let restartedWith = null;
 const liveSnapshot = { objective:"defend", randomState:123, inventory:["energy"] };
@@ -168,5 +192,14 @@ assert.ok(LEVEL_DEFINITION.doors.some(door => door.vent && door.oneWay), "A one-
 assert.ok(LEVEL_DEFINITION.doors.some(door => door.oneWay && !door.vent), "A one-way return shortcut is required");
 assert.ok(LEVEL_DEFINITION.doors.some(door => door.requiresPower), "A powered extraction elevator is required");
 assert.ok(LEVEL_DEFINITION.ramps.length > 0, "Extraction ramps are required");
+
+const breakers = LEVEL_DEFINITION.breakers;
+assert.equal(new Set(breakers.map(station => station.id)).size, breakers.length);
+assert.deepEqual(breakers.map(station => zoneAtCell(...station.cell).id), ["generator", "labs", "security"]);
+for (const { id, cell, yaw } of breakers) {
+  assert.ok(!blocked.has(cellKey(...cell)), `${id} must be accessible`);
+  const wall = cellKey(cell[0] - Math.round(Math.sin(yaw)), cell[1] - Math.round(Math.cos(yaw)));
+  assert.ok(LEVEL_DEFINITION.walls.some(([x,z]) => cellKey(x,z) === wall), `${id} must face away from its wall`);
+}
 
 console.log("Vertical-slice tests passed.");

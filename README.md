@@ -1,6 +1,6 @@
 # Facility Blackout
 
-Facility Blackout is an original, single-player retro browser FPS. You wake in research sublevel R-07 during a containment failure. Find the red access key, unlock the control wing, restore elevator power, survive the final response wave, and reach extraction.
+Facility Blackout is an original, single-player retro browser FPS. You wake in research sublevel R-07 during a containment failure. Restore the control wing and climb through a flooded service line, a musical archive, and a storm-battered rooftop to signal rescue.
 
 Everything visual and audible is generated with JavaScript, Canvas, CSS, Three.js primitives, and the Web Audio API. It does not contain assets or code from Doom, Wolfenstein, or another commercial game.
 
@@ -18,7 +18,22 @@ You can also use the standard server, but clear the browser cache after updating
 python -m http.server 8080
 ```
 
-Open `http://127.0.0.1:8121`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
+Open `http://127.0.0.1:8131`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
+
+## After the Blackout • Four chapters
+
+**Start Campaign** plays the chapters in order. **Chapter Select** launches any one as a standalone mission. Enter the green lift or helipad after completing each objective.
+
+| Chapter | Objective | Optional challenge |
+| --- | --- | --- |
+| Sublevel R-07 | Recover the red key, restore power, defend the control room and reach the elevator. | Restore all three auxiliary circuits. |
+| The Drowned Line | Use the west and east valves in either order. The water slows movement until you drain the halls. | Open both valves within 45 seconds. |
+| Echo Vault | Activate the coloured resonators in the displayed order. Press T to hear the phrase again. A wrong note resets the sequence. | Finish without a wrong note. |
+| Stormbreak | Carry a live core from the south mast to the north helipad in 22 seconds. A discharged core respawns at the mast. | Deliver a core within 12 seconds of pickup. |
+
+Use **M** for the chapter map. Lettered symbols mark interactable stations. The north arrow marks the exit and turns green when ready. Stand near a station and press **E** or **Space**.
+
+Campaign equipment, armour, unused shield charges, score and time carry forward. The lift supplies ammunition and restores health to at least 60. Each chapter has an entry checkpoint. Restart Level returns to that chapter's entry inventory. Restart Checkpoint uses the most recent checkpoint, including the north lift after drainage or tuning. Checkpoints last for the current session. The results screen shows the last chapter's rank and the campaign's total score and time.
 
 ## Controls
 
@@ -30,13 +45,16 @@ Open `http://127.0.0.1:8121`. The included server deliberately uses a version-sp
 - `Space` or `E`: interact with doors, switches, and secret panels
 - `R`: reload
 - `1`, `2`, `3`, `4` or mouse wheel: switch weapons
+- `Q`: spend one stored shield charge for five seconds of protection
 - `F`: flashlight
 - `M`: minimap
+- `T`: replay the Echo Vault phrase
 - `P` or `Esc`: pause
 
 ## Included systems
 
-- Low-resolution rendering at 320×180, 426×240, 640×360, or native resolution
+- Rendering at 320×180, 426×240, 640×360 (default), or native resolution
+- Dynamic flashlight and rooftop shadows. For slower GPUs, turn off **Dynamic Shadows** in Settings. Floor shading, soft contact shadows and lamp beams remain visible.
 - Arc Pistol, Scatter Cannon, automatic Pulse Carbine, and charge/heat-driven Energy Rifle
 - Crawling Specimens, Facility Guard Drones, Heavy Mutants, and suppressive Security Sentries with exposed weak points
 - Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
@@ -46,10 +64,16 @@ Open `http://127.0.0.1:8121`. The included server deliberately uses a version-sp
 - Sliding normal, locked, and power-dependent doors
 - Explosive barrels with splash damage and chain reactions
 - Procedural retro textures, generated sound, fog, emergency lights, flashlight, particles, HUD, minimap, objectives, settings, score, game-over, and victory screens
-- One complete data-defined facility level with ramps/raised extraction floor, a control room, storage, combat spaces, cover, a secret panel, and a final wave
+- Four connected levels with distinct layouts, soundscapes, objectives, and standalone play
 - A staged control-room terminal defense with preparation, timed waves, completion, and readable HUD progress
 - Restartable checkpoints before terminal defense and extraction
 - S–D mission ranking based on time, accuracy, secrets, damage taken, and optional objectives
+
+### Auxiliary grid
+
+Press `M` to locate the three breaker cabinets. An open amber diamond marks a standby circuit. Approach it and press `E` or `Space` to throw the lever. The lamps in that sector settle into a steady mint light, the machinery picks up a harmonic, and the suit stores one shield charge. A filled diamond marks a restored circuit. The first cabinet is on the wall ahead of the starting position, on the generator hall wall.
+
+Use `Q` to block incoming damage for five seconds of gameplay time. Charges stack, so you can spend one crossing a dangerous room or keep several for the control-room defense. Restoring all three circuits counts toward the optional mission rank. Checkpoints retain breaker states, banked charges, and any remaining shield time.
 
 ## Architecture
 
@@ -83,7 +107,7 @@ Add a definition to `src/data/weaponConfig.js`, extend the first-person Canvas d
 
 ### Create another level
 
-Copy the shape of `LEVEL_DEFINITION` in `src/data/levelDefinition.js`. Define the grid size, solid wall cells, door metadata, player/enemy/item placements, props, switch, secret, exit, lighting, and raised floor regions. The level validator requires `size` and `walls`. Keep doors out of the wall-cell list because doors provide their own dynamic collision.
+The first chapter uses `src/data/levelDefinition.js`. The later chapters use the deck definitions in `src/data/campaign.js`, which also defines the campaign order. The enclosed maps use inclusive wall rectangles. Add objective rules in `src/objectives/ChapterMission.js` and their visuals in `src/level/ChapterScenery.js`. The level validator requires `size` and `walls`. Keep doors out of the wall-cell list because doors provide their own dynamic collision.
 
 ## Settings and debug mode
 
@@ -259,6 +283,7 @@ facility-blackout/
 ├── styles.css
 ├── README.md
 ├── tests/
+│   ├── campaign.test.mjs
 │   └── verticalSlice.test.mjs
 └── src/
     ├── main.js
@@ -272,6 +297,7 @@ facility-blackout/
     │   └── DamageSystem.js
     ├── data/
     │   ├── buildInfo.js
+    │   ├── campaign.js
     │   ├── enemyConfig.js
     │   ├── gameConfig.js
     │   ├── levelDefinition.js
@@ -281,14 +307,18 @@ facility-blackout/
     │   ├── worldConfig.js
     │   └── zoneConfig.js
     ├── player/
+    │   ├── ReserveShield.js
     │   └── Player.js
     ├── weapons/
+    │   ├── drawViewWeapon.js
     │   ├── ProjectileManager.js
     │   └── WeaponSystem.js
     ├── enemies/
     │   ├── Enemy.js
     │   └── EnemyManager.js
     ├── level/
+    │   ├── BreakerStation.js
+    │   ├── ChapterScenery.js
     │   ├── Door.js
     │   ├── Level.js
     │   ├── Pickup.js
@@ -300,8 +330,11 @@ facility-blackout/
     │   └── AudioManager.js
     ├── effects/
     │   ├── ImpactSystem.js
-    │   └── ParticleSystem.js
+    │   ├── Lighting.js
+    │   ├── ParticleSystem.js
+    │   └── Water.js
     ├── objectives/
+    │   ├── ChapterMission.js
     │   └── TerminalDefense.js
     ├── progression/
     │   └── MissionRank.js
@@ -319,11 +352,12 @@ Run the dependency-free vertical-slice logic tests with:
 
 ```bash
 node tests/verticalSlice.test.mjs
+node tests/campaign.test.mjs
 ```
 
 ## Known limitations
 
 - Desktop mouse and keyboard are the primary input method; touch controls are not included.
 - Procedural low-poly actors use state-driven mesh animation instead of authored sprite sheets or skeletal animation.
-- Navigation is deliberately grid-based and compact for a single prototype level.
+- Navigation uses a grid for each chapter.
 - Audio is synthesized rather than sampled, keeping the project self-contained.

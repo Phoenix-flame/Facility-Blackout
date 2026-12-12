@@ -31,9 +31,14 @@ export class ZoneManager {
     this.visibleIds = new Set([zone.id, ...zone.connections]);
     for (const [id, group] of this.groups) group.visible = this.visibleIds.has(id);
     for (const light of this.game.lowCostLights) light.visible = light.userData.zoneId === zone.id;
-    this.game.audio.setZoneAmbience(zone.ambience);
+    this.syncAmbience();
     this.level.scene.fog.color.set(zone.palette.fog);
     if (announce && this.game.state === "playing") this.game.hud.notify(`ENTERING — ${zone.name}`);
+  }
+
+  syncAmbience() {
+    const zone = this.zones.find(item => item.id === this.currentId);
+    if (zone) this.game.audio.setZoneAmbience(zone.ambience, this.level.isSectorPowered(zone.id));
   }
 
   update(player) {

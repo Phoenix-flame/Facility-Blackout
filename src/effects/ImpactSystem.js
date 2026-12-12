@@ -15,6 +15,6 @@ export class ImpactSystem {
     if (point && this.game.particles) {
       this.game.particles.burst(point, impact.color, Math.ceil(impact.count * Math.min(1.6, intensity)), 2.2 + intensity * 1.4);
     }
-    this.game.audio.tone(impact.tone);
+    this.game.audio.tone(impact.tone, point);
   }
 }

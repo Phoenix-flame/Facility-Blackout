@@ -1,0 +1,74 @@
+import { LEVEL_DEFINITION } from "./levelDefinition.js";
+
+// Coordinates are grid cells, with north at the top. Rectangles include both endpoints.
+function deck({ id, name, briefing, palette, ambience, textureStyle, lighting, blocks, ...content }) {
+  const size = { width:21, height:17 };
+  const walls = [];
+  for (let z = 0; z < size.height; z++) {
+    for (let x = 0; x < size.width; x++) {
+      const border = x === 0 || z === 0 || x === size.width - 1 || z === size.height - 1;
+      if (border || blocks.some(([x1,z1,x2,z2]) => x >= x1 && x <= x2 && z >= z1 && z <= z2)) walls.push([x,z]);
+    }
+  }
+  const zone = {
+    id, name, palette, ambience, textureStyle, lighting, connections:[],
+    bounds:{ min:[0,0], max:[size.width - 1, size.height - 1] }
+  };
+  return { id, name, briefing, size, walls, zones:[zone], doors:[], ramps:[], barrels:[], ...content };
+}
+
+const flood = deck({
+  id:"flood", name:"The Drowned Line",
+  briefing:"The lift stalled below the river. Drain both pump halls to expose the north lift. Each valve lowers the water and makes travel faster.",
+  palette:{ floor:0x295664, wall:0x426882, ceiling:0x274152, accent:0x61e7ff, fog:0x082538 },
+  ambience:{ frequency:44, lfo:.42, gain:.024, wave:"triangle", noise:460 }, textureStyle:"industrial", lighting:"pulse",
+  // Two long service islands frame a central channel with crossover bridges.
+  blocks:[[5,3,7,6],[5,9,7,12],[13,3,15,6],[13,9,15,12],[9,5,11,5],[9,10,11,10],[1,8,2,8],[18,8,19,8]],
+  player:[10,14], exit:{cell:[10,1]},
+  mission:{ type:"drain", stations:[
+    { id:"W", name:"West pump", cell:[2,4] }, { id:"E", name:"East pump", cell:[18,4] }
+  ], bonus:"Fast drainage", bonusTime:45 },
+  lights:[[10,13,"zone"],[3,11,"zone"],[17,11,"zone"],[3,4,"zone"],[17,4,"zone"],[10,7,"zone"],[10,2,"green"]],
+  enemies:[[3,10,"crawler"],[17,9,"drone"],[4,5,"crawler"],[16,6,"heavy"],[10,8,"drone"],[12,2,"crawler"]],
+  crates:[[4,13],[15,14],[8,7],[12,8],[3,2],[16,2]],
+  pickups:[[9,13,"health-large"],[11,13,"shells"],[2,12,"armor-shard"],[17,12,"cells"],[4,7,"pulse"],[16,7,"health-small"],[10,4,"energy"]]
+});
+
+const echo = deck({
+  id:"echo", name:"Echo Vault",
+  briefing:"The archive answers in chords. Read the three letters in the objective or follow the tones. Tune the resonators in order. A wrong note restarts the phrase.",
+  palette:{ floor:0x41335a, wall:0x765588, ceiling:0x392c55, accent:0xde87ff, fog:0x211032 },
+  ambience:{ frequency:65.41, lfo:.1, gain:.033, wave:"sine" }, textureStyle:"clinical", lighting:"pulse",
+  // Three listening chambers and a broken octagonal arcade around the atrium.
+  blocks:[[6,1,6,5],[14,1,14,5],[1,7,4,7],[16,7,19,7],[8,6,9,6],[11,6,12,6],
+    [6,9,7,10],[13,9,14,10],[3,11,4,13],[16,11,17,13],[8,12,8,14],[12,12,12,14]],
+  player:[10,14], exit:{cell:[10,2]},
+  mission:{ type:"chord", stations:[
+    { id:"A", name:"Bass", cell:[3,3], note:220, color:0xff9f58 },
+    { id:"B", name:"Alto", cell:[10,9], note:277.18, color:0x61ffe2 },
+    { id:"C", name:"Soprano", cell:[17,3], note:329.63, color:0xff71ca }
+  ], phrases:["BAC","CAB","ACB"], bonus:"Perfect pitch" },
+  lights:[[10,12,"zone"],[3,4,"zone"],[17,4,"zone"],[10,8,"zone"],[5,9,"zone"],[15,9,"zone"],[10,3,"green"]],
+  enemies:[[5,6,"drone"],[15,6,"drone"],[2,9,"crawler"],[18,9,"crawler"],[7,4,"heavy"],[12,3,"sentry"]],
+  crates:[[4,5],[16,5],[9,4],[12,10],[7,13],[13,13]],
+  pickups:[[10,13,"health-large"],[9,11,"pulse"],[11,11,"cells"],[1,10,"armor-full"],[18,12,"shells"],[8,2,"energy"],[15,7,"health-small"]]
+});
+
+const storm = deck({
+  id:"storm", name:"Stormbreak",
+  briefing:"The city is dark. Take the live core from the south mast to the north helipad. Sprint through the centre or circle the roof. If the charge fades, return for a fresh core.",
+  palette:{ floor:0x35425e, wall:0x485671, ceiling:0x393e58, accent:0xff8155, fog:0x303451 },
+  ambience:{ frequency:34, lfo:.21, gain:.019, wave:"sawtooth", noise:2700 }, textureStyle:"armored", lighting:"sweep",
+  blocks:[[4,3,5,7],[15,3,16,7],[8,5,12,6],[6,9,10,10],[13,9,14,13],[2,11,4,12],[17,10,18,11],[7,13,7,14]],
+  player:[10,15], exit:{cell:[10,2]},
+  mission:{ type:"relay", stations:[{ id:"K", name:"Live core", cell:[10,13] }], seconds:22, bonus:"Lightning courier", bonusTime:12 },
+  lights:[[10,13,"zone"],[5,10,"zone"],[12,8,"zone"],[17,6,"zone"],[3,5,"zone"],[10,2,"green"]],
+  enemies:[[11,8,"crawler"],[5,9,"heavy"],[17,8,"drone"],[3,3,"sentry"],[14,4,"drone"],[8,3,"crawler"]],
+  crates:[[12,11],[6,12],[3,9],[9,8],[13,5],[7,3],[17,12]],
+  pickups:[[9,14,"armor-full"],[11,14,"health-large"],[12,13,"pulse"],[6,11,"energy"],[18,7,"cells"],[13,3,"health-small"]]
+});
+
+export const CAMPAIGN = [
+  { ...LEVEL_DEFINITION, id:"facility", briefing:"Find the red key, restore terminal power and hold the control room. The elevator is your way out." },
+  flood, echo, storm
+];
