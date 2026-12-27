@@ -16,6 +16,7 @@ export const DEFAULT_SETTINGS = {
   lightning: true,
   bloom: true,
   aces: true,
+  colorGrading: true,
   fov: 78,
   bob: true,
   shake: true,

@@ -3,6 +3,14 @@ import * as THREE from "three";
 import { fogShader, fogUniforms, updateFog } from "./VolumetricFog.js";
 import { EmissiveBloom, bloomShader } from "./EmissiveBloom.js";
 
+// Shadow and highlight multipliers in linear display space, then saturation.
+const grades = {
+  facility: [[.90,1.14,1.32], [1.12,1.02,.86], 1.07],
+  flood:    [[.82,1.13,1.18], [.94,1.10,1.03], .92],
+  echo:     [[1.14,.99,1.25], [1.09,.98,1.06], .93],
+  storm:    [[.85,1.01,1.24], [1.12,1.01,.92], 1.06]
+};
+
 // The main camera shares one capture for fog, bloom and tone mapping. Reflections
 // render directly into their own targets and never run the screen effects.
 export class PostProcessing {
@@ -19,7 +27,12 @@ export class PostProcessing {
       ...format,
       depthTexture:new THREE.DepthTexture(1, 1)
     });
+    const [shadows, lights, saturation] = grades[level.data.id] ?? grades.facility;
     const uniforms = {
+      grade:{ value:false },
+      shadowTint:{ value:new THREE.Vector3(...shadows) },
+      highlightTint:{ value:new THREE.Vector3(...lights) },
+      saturation:{ value:saturation },
       sceneColor:{ value:this.target.texture },
       useFog:{ value:true },
       useAO:{ value:false },
@@ -41,7 +54,9 @@ export class PostProcessing {
       fragmentShader:`
         #include <packing>
         ${bloomShader}
-        uniform bool useFog;
+        uniform bool useFog, grade;
+        uniform vec3 shadowTint, highlightTint;
+        uniform float saturation;
         varying vec2 screenUV;
         uniform sampler2D sceneColor;
         ${fogShader}
@@ -53,6 +68,14 @@ export class PostProcessing {
           if (useBloom) color += bloom(screenUV);
           gl_FragColor = vec4(color, 1.);
           #include <tonemapping_fragment>
+          if (grade) {
+            vec3 rgb = gl_FragColor.rgb;
+            float luma = dot(rgb, vec3(.2126, .7152, .0722));
+            vec3 tint = mix(shadowTint, highlightTint, smoothstep(.015, .42, luma));
+            // Roll off the tint around bright lights and lift dark midtones.
+            rgb = mix(vec3(luma), rgb, saturation) * mix(tint, vec3(1.), smoothstep(.45, .95, luma));
+            gl_FragColor.rgb = max(vec3(0.), rgb * (1. + .17 * (1. - smoothstep(.02, .25, luma))));
+          }
           #include <colorspace_fragment>
         }
       `
@@ -63,12 +86,13 @@ export class PostProcessing {
   render() {
     const { game, scene } = this.level;
     const { renderer, camera, settings } = game;
-    if (!settings.ssao && !settings.volumetricFog && !settings.bloom && !settings.aces) {
+    if (!settings.colorGrading && !settings.ssao && !settings.volumetricFog && !settings.bloom && !settings.aces) {
       renderer.render(scene, camera);
       return;
     }
     const { width, height } = renderer.domElement;
     const u = this.quad.material.uniforms;
+    u.grade.value = settings.colorGrading;
     u.useFog.value = settings.volumetricFog;
     u.useAO.value = settings.ssao;
     u.useBloom.value = settings.bloom;
