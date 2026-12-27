@@ -24,9 +24,11 @@ function reflectivePlane(level, elevation, fragmentShader) {
       `,
       fragmentShader:`
         uniform sampler2D tDiffuse;
+        uniform bool reflectScene;
         varying vec4 projected;
         varying vec3 world;
         vec3 reflection(vec2 distortion) {
+          if (!reflectScene) return vec3(.022, .115, .18);
           vec2 uv = projected.xy / projected.w;
           vec2 border = min(uv, 1. - uv);
           float fade = smoothstep(0., .04, min(border.x, border.y));
@@ -44,7 +46,10 @@ function reflectivePlane(level, elevation, fragmentShader) {
   const target = mesh.getRenderTarget();
   if (!level.game.renderer.extensions.has("EXT_color_buffer_float")) target.texture.type = THREE.UnsignedByteType;
   const capture = mesh.onBeforeRender;
+  mesh.material.uniforms.reflectScene = { value:true };
   mesh.onBeforeRender = (renderer, scene, camera) => {
+    mesh.material.uniforms.reflectScene.value = level.game.settings.reflections;
+    if (!level.game.settings.reflections) return;
     const { width, height } = renderer.domElement;
     const scale = Math.min(.5, 640 / width, 360 / height);
     target.setSize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
@@ -164,6 +169,7 @@ export function makeWetRoof(level) {
     uniform sampler2D surfaceNormal;
     uniform float tile;
     void main() {
+      if (!reflectScene) discard;
       vec2 uv = vec2(world.x, -world.z) / tile;
       float roughness = texture2D(finish, uv).g;
       vec2 slope = texture2D(surfaceNormal, uv).xy * 2. - 1.;
