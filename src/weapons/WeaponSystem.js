@@ -1,3 +1,4 @@
+import { weaponLight } from "./weaponLight.js";
 import { WEAPONS } from "../data/weaponConfig.js";
 import { PLAYER } from "../data/playerConfig.js";
 import { drawViewWeapon } from "./drawViewWeapon.js";
@@ -293,6 +294,7 @@ export class WeaponSystem {
     const movement = settings.bob ? saturate(player.velocity.length() / PLAYER.sprintSpeed) : 0;
     const shellTime = this.current.shellTime;
     drawViewWeapon(this.ctx, WEAPONS[this.displayIndex], {
+      lighting:weaponLight(this.game,this.flash,this.current.color),
       time, movement, stride:player.bobTime, focus:this.focus,
       swayX:this.swayX, swayY:this.swayY,
       switching:this.switchTimer / switchTime, reload:this.reloadProgress,

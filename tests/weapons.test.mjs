@@ -189,3 +189,15 @@ test("switching away from a charged rifle cancels discharge and eases zoom out",
   assert.equal(w.charge,0);
   assert.equal(game.stats.shotsFired,0);
 });
+
+test("weapon lighting tracks camera direction and excludes disabled lamps", async () => {
+  const {weaponLight}=await import("../src/weapons/weaponLight.js");
+  const lamp={visible:true,position:{x:1,y:0,z:0},color:{r:1,g:0,b:0},intensity:3};
+  const game={player:{position:{x:0,y:0,z:0},yaw:0},lowCostLights:[lamp],explosions:{light:{visible:false}}};
+  const right=weaponLight(game);
+  assert.ok(right.side>0 && right.strength>0);
+  game.player.yaw=Math.PI;
+  assert.ok(weaponLight(game).side<0);
+  lamp.visible=false;
+  assert.equal(weaponLight(game).strength,0);
+});

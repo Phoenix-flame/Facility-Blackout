@@ -1,3 +1,5 @@
+import { lightWeapon } from "./weaponLight.js";
+
 // Draw in the game's 320 × 180 pixel space. All parts pivot around the stock.
 function facet(ctx, color, points) {
   ctx.fillStyle = color;
@@ -237,6 +239,10 @@ export function drawViewWeapon(ctx, weapon, state) {
 
   if (weapon.shellTime) spentShell(ctx,shotAge);
   if (reload) reloadHand(ctx,weapon,state,-grip+7);
+  ctx.save();
+  ctx.resetTransform();
+  lightWeapon(ctx,state.lighting);
+  ctx.restore();
   if (state.flash) muzzle(ctx,color,state,weapon);
   ctx.restore();
 }
