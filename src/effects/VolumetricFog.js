@@ -15,6 +15,8 @@ export function fogUniforms(level) {
     beamDirection:{ value:new THREE.Vector3() },
     beamColor:{ value:new THREE.Color() },
     beamCone:{ value:new THREE.Vector2() },
+    shafts:{ value:false },
+    sunDirection:{ value:new THREE.Vector3() },
     sunColor:{ value:new THREE.Color() },
     sunMatrix:{ value:new THREE.Matrix4() },
     sunShadow:{ value:null },
@@ -36,6 +38,8 @@ export function updateFog(u, level) {
   }
   u.lampCount.value = count;
   const sun = lighting.directional;
+  u.shafts.value = game.settings.lightShafts;
+  u.sunDirection.value.subVectors(sun.position, sun.target.position).normalize();
   u.sunColor.value.copy(sun.color).multiplyScalar(sun.intensity * .035);
   u.shadows.value = sun.castShadow && !!sun.shadow.map;
   u.sunShadow.value = sun.shadow.map?.texture ?? null;
@@ -52,7 +56,8 @@ export const fogShader = `
   uniform mat4 inverseProjection, sunMatrix;
   uniform vec3 fogTint, sunColor, beamOrigin, beamDirection, beamColor;
   uniform vec2 beamCone;
-  uniform bool shadows;
+  uniform bool shadows, shafts;
+  uniform vec3 sunDirection;
   uniform float density, elapsed, waterHeight;
   uniform int lampCount;
   uniform vec3 lampPositions[MAX_LAMPS], lampColors[MAX_LAMPS];
@@ -65,13 +70,20 @@ export const fogShader = `
     return step(uvz.z - .0005, stored);
   }
 
-  vec3 lighting(vec3 p) {
-    vec3 light = fogTint + sunColor * sunlight(p);
+  vec3 lighting(vec3 p, float forwardScatter) {
+    vec3 light = fogTint + sunColor * sunlight(p) * forwardScatter;
     for (int i = 0; i < lampCount; i++) {
       vec3 delta = p - lampPositions[i];
       float d2 = dot(delta, delta);
       float falloff = max(0., 1. - .05 * d2);
-      light += lampColors[i] * falloff * falloff / (1. + d2);
+      float glow = falloff * falloff / (1. + d2);
+      // Ceiling fixtures throw a slotted, widening shaft into the dust.
+      if (shafts && lampPositions[i].y > 2. && delta.y < 0. && d2 < 20.) {
+        vec2 uv = delta.xz / (vec2(.65, .12) - delta.y * vec2(.43, .36));
+        float cone = 1. - smoothstep(.42, 1., dot(uv, uv));
+        glow += cone * falloff * (.86 + .14 * cos(uv.x * 17.));
+      }
+      light += lampColors[i] * glow;
     }
     vec3 beam = p - beamOrigin;
     float angle = dot(normalize(beam), beamDirection);
@@ -93,6 +105,7 @@ export const fogShader = `
     float stride = distanceToScene / float(steps);
     // A stable substep offset breaks up bands without temporal flicker.
     float jitter = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
+    float forwardScatter = shafts ? 1. + 9. * pow(max(dot(ray, sunDirection), 0.), 8.) : 1.;
     float transmittance = 1.;
     vec3 scatter = vec3(0.);
     for (int i = 0; i < steps; i++) {
@@ -102,7 +115,7 @@ export const fogShader = `
       float layer = 1. - smoothstep(.2, 4., p.y);
       float amount = density * (.27 + layer * (.85 + .44 * drift));
       float opacity = 1. - exp(-amount * stride);
-      scatter += lighting(p) * (transmittance * opacity);
+      scatter += lighting(p, forwardScatter) * (transmittance * opacity);
       transmittance *= 1. - opacity;
     }
     return color * transmittance + scatter;

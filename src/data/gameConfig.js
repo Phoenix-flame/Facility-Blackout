@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS = {
   resolution: "640x360",
   shadows: true,
   volumetricFog: true,
+  lightShafts: true,
   bloom: true,
   aces: true,
   fov: 78,
