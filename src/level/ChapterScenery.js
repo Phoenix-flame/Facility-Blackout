@@ -1,3 +1,4 @@
+import { makeLightning, updateStorm } from "../effects/Storm.js";
 import * as THREE from "three";
 import { makeWater, makeWetRoof } from "../effects/Water.js";
 import { cellCenter } from "../shared/math.js";
@@ -157,6 +158,10 @@ export class ChapterScenery {
       new THREE.MeshBasicMaterial({ map:sky, side:THREE.BackSide, fog:false }), cx, 0, cz);
     dome.renderOrder = -1;
     this.sky = dome;
+    this.bolt = makeLightning();
+    dome.add(this.bolt);
+    this.flash = 0;
+    this.nextStrike = 6;
     scene.fog.density = .012;
     const windows = surface(64, 128, c => {
       c.fillStyle = "#101934";
@@ -264,15 +269,19 @@ export class ChapterScenery {
     }
     if (this.rain) {
       this.sky.position.copy(player.position);
+      updateStorm(this, dt);
       this.updateRain(dt, player.position);
     }
   }
 
   updateRain(dt, point) {
     // Wrap at the outer edge so nearby rain stays in world space when strafing.
+    const gust = .5 + .5 * Math.sin(this.time * 1.35 + Math.sin(this.time * .61));
+    const wind = 2.1 + 5.2 * gust * gust;
+    this.rain.material.opacity = .27 + gust * .13;
     const points = this.rain.geometry.attributes.position;
     for (let i = 0; i < points.count; i += 2) {
-      let x = points.getX(i) + dt * 3.8;
+      let x = points.getX(i) + dt * wind;
       let y = points.getY(i) - dt * 14;
       let z = points.getZ(i);
       x += 36 * Math.round((point.x - x) / 36);
@@ -281,14 +290,14 @@ export class ChapterScenery {
         if (Math.abs(x - point.x) < 7 && Math.abs(z - point.z) < 7) {
           const ripple = this.ripples[this.nextRipple];
           this.nextRipple = (this.nextRipple + 1) % this.ripples.length;
-          ripple.x = x + y * 3.8 / 14;
+          ripple.x = x + y * wind / 14;
           ripple.z = z;
           ripple.age = 0;
         }
         y += 10;
       }
       points.setXYZ(i, x, y, z);
-      points.setXYZ(i + 1, x - .13, y + .48, z);
+      points.setXYZ(i + 1, x - wind * .48 / 14, y + .48, z);
     }
     points.needsUpdate = true;
     this.splashes.count = 0;

@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS = {
   parallax: true,
   volumetricFog: true,
   lightShafts: true,
+  lightning: true,
   bloom: true,
   aces: true,
   fov: 78,
