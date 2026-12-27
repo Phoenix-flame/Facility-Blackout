@@ -1,7 +1,14 @@
 import * as THREE from "three";
 import { ENEMY_TYPES } from "../data/enemyConfig.js";
 import { TILE } from "../data/worldConfig.js";
+import { fresnelRim } from "../effects/FresnelRim.js";
+import { subsurfaceScattering } from "../effects/SubsurfaceScattering.js";
 import { damp, distance2D } from "../shared/math.js";
+
+function shadeTissue(shader) {
+  subsurfaceScattering(shader);
+  fresnelRim(shader);
+}
 
 export class Enemy {
   constructor(manager, spawn, type, encounterTag = null) {
@@ -119,6 +126,8 @@ export class Enemy {
     }
     group.traverse(object => {
       if (!object.material?.isMeshStandardMaterial) return;
+      object.material.onBeforeCompile = object.material === material && this.materialType === "flesh"
+        ? shadeTissue : fresnelRim;
       object.castShadow = object.receiveShadow = true;
       object.material.userData.restGlow = object.material.emissive.clone();
     });

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { fresnelRim } from "../effects/FresnelRim.js";
 import { TILE } from "../data/worldConfig.js";
 import { horizontalDistance, isWithinPickupRange, PICKUP_PROXIMITY_RADIUS } from "../shared/spatial.js";
 const COLORS={"health-small":0x62e36b,"health-large":0x37ff59,"armor-shard":0x55dbe5,"armor-full":0x2ba8ff,cells:0xa7f5ce,shells:0xffbd55,pulse:0x829cff,energy:0x65fff2,"weapon-scatter":0xff9e3d,"weapon-pulse":0x7b8dff,"weapon-energy":0x65fff2,"red-key":0xff3027};
@@ -7,6 +8,7 @@ function pickupModel(type, color) {
   const panel = new THREE.MeshStandardMaterial({ color:0x344354, roughness:.5, metalness:.18 });
   const lamp = new THREE.MeshBasicMaterial({ color });
   const shell = new THREE.MeshStandardMaterial({ color, emissive:color, emissiveIntensity:.15, roughness:.5 });
+  panel.onBeforeCompile = shell.onBeforeCompile = fresnelRim;
   function add(shape, material, x, y, z) {
     const mesh = new THREE.Mesh(shape, material);
     mesh.position.set(x, y, z);

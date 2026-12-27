@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { makeWater } from "../effects/Water.js";
+import { makeWater, makeWetRoof } from "../effects/Water.js";
 import { cellCenter } from "../shared/math.js";
 import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
 
@@ -176,18 +176,7 @@ export class ChapterScenery {
       tower.updateMatrix();
       buildings.setMatrixAt(i, tower.matrix);
     }
-    this.root.add(buildings);
-    const light = new THREE.DirectionalLight(0xffba8b, 1.65);
-    light.position.set(cx - 12, 16, cz - 54);
-    light.target.position.set(cx, 0, cz);
-    light.castShadow = this.level.game.settings.shadows;
-    this.sun = light;
-    light.shadow.mapSize.set(1024, 1024);
-    Object.assign(light.shadow.camera, { left:-54, right:54, bottom:-44, top:44, near:.5, far:110 });
-    light.shadow.camera.updateProjectionMatrix();
-    light.shadow.normalBias = .06;
-    light.shadow.bias = -.0005;
-    this.root.add(light, light.target);
+    this.root.add(buildings, makeWetRoof(this.level));
     const rain = new THREE.BufferGeometry();
     const drops = new Float32Array(1000 * 6);
     for (let i = 0; i < drops.length; i += 6) {

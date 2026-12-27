@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
 
 // Bake the distance to neighbouring walls once per floor. The texture uses the
 // plane's unscaled UVs, independently of the repeating metal panels.
@@ -22,25 +23,47 @@ export function floorOcclusion(level, bounds) {
   return new THREE.CanvasTexture(canvas);
 }
 
-function shaftTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 96;
-  const ctx = canvas.getContext("2d");
-  for (let y = 0; y < canvas.height; y++) {
-    const t = y / canvas.height;
-    const width = 8 + t * 24;
-    const row = ctx.createLinearGradient(32-width, 0, 32+width, 0);
-    row.addColorStop(0, "#ffffff00");
-    row.addColorStop(.21, "#ffffffaa");
-    row.addColorStop(.5, "#ffffffff");
-    row.addColorStop(.79, "#ffffffaa");
-    row.addColorStop(1, "#ffffff00");
-    ctx.globalAlpha = (1-t) ** 1.65;
-    ctx.fillStyle = row;
-    ctx.fillRect(0, y, 64, 1);
-  }
-  return new THREE.CanvasTexture(canvas);
+// The floor's aoMap covers the whole zone. Also apply the repeating detail
+// from the roughness sample that MeshStandardMaterial has already fetched.
+export function applyTileOcclusion(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <aomap_fragment>",
+    `#include <aomap_fragment>
+    #if defined(USE_AOMAP) && defined(USE_ROUGHNESSMAP)
+      reflectedLight.indirectDiffuse *= mix(1.0, texelRoughness.r, aoMapIntensity);
+    #endif`
+  );
+}
+
+function directionalLight(level, rooftop) {
+  const light = rooftop
+    ? new THREE.DirectionalLight(0xffba8b, 1.65)
+    : new THREE.DirectionalLight(0xdce9ff, .5);
+  const direction = rooftop ? new THREE.Vector3(-12, 16, -54) : new THREE.Vector3(-.65, 1, -.48);
+  const { width, height } = level.data.size;
+  // Include raised doors. Fit once in light space so moving the player never
+  // shifts the shadow texel grid or clips shadows near a chapter boundary.
+  const bounds = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(width * TILE, WALL_HEIGHT * 2 + 1, height * TILE));
+  const center = bounds.getCenter(light.target.position);
+  light.position.copy(center).add(direction.setLength(bounds.getSize(new THREE.Vector3()).length()));
+  light.castShadow = level.game.settings.shadows;
+  const { shadow } = light;
+  const camera = shadow.camera;
+  camera.position.copy(light.position);
+  camera.lookAt(center);
+  camera.updateMatrixWorld();
+  bounds.applyMatrix4(camera.matrixWorldInverse).expandByScalar(1);
+  Object.assign(camera, {
+    left:bounds.min.x, right:bounds.max.x, bottom:bounds.min.y, top:bounds.max.y,
+    near:-bounds.max.z, far:-bounds.min.z
+  });
+  camera.updateProjectionMatrix();
+  shadow.mapSize.set(1024, 1024);
+  // PCF uses this radius in shadow texels, independently of the flashlight.
+  shadow.radius = 2;
+  shadow.normalBias = rooftop ? .06 : .04;
+  shadow.bias = -.00035;
+  return light;
 }
 
 export class Lighting {
@@ -48,6 +71,11 @@ export class Lighting {
     this.level = level;
     this.time = 0;
     this.matrix = new THREE.Matrix4();
+    const rooftop = level.data.id === "storm";
+    this.directional = directionalLight(level, rooftop);
+    const ambient = new THREE.HemisphereLight(0xb6c4ca, 0x857669, rooftop ? 1.35 : 1.05);
+    level.group.add(ambient, this.directional, this.directional.target);
+
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.contacts = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({
       map:level.glowMap, color:0x000008, opacity:.84, transparent:true, depthWrite:false
@@ -57,19 +85,7 @@ export class Lighting {
     this.contacts.frustumCulled = false;
     level.group.add(this.contacts);
 
-    this.shafts = [];
-    if (level.data.id !== "storm") {
-      const map = shaftTexture();
-      const plane = new THREE.PlaneGeometry(6.5, 2.98);
-      for (const light of level.game.lowCostLights) {
-        const shaft = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({
-          map, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
-        }));
-        shaft.position.copy(light.position);
-        shaft.position.y = light.userData.bulb.position.y - 1.49;
-        light.parent.add(shaft);
-        this.shafts.push({ light, shaft });
-      }
+    if (!rooftop) {
       const motes = new Float32Array(360 * 3);
       for (let i = 0; i < motes.length; i += 3) {
         motes[i] = Math.random() * 22 - 11;
@@ -109,15 +125,6 @@ export class Lighting {
     for (const station of level.scenery?.stations || []) this.contact(station.group.position, 3);
     this.contacts.instanceMatrix.needsUpdate = true;
 
-    for (const { light, shaft } of this.shafts) {
-      const dx = point.x - shaft.position.x, dz = point.z - shaft.position.z;
-      const distance = Math.hypot(dx, dz);
-      shaft.visible = light.visible && distance > .5 && distance < 35;
-      if (!shaft.visible) continue;
-      shaft.rotation.y = Math.atan2(dx, dz);
-      shaft.material.color.copy(light.color);
-      shaft.material.opacity = Math.min(1, (distance - .5) / 3) * (.095 + .012 * light.intensity);
-    }
     if (this.dust) {
       // Wrap only distant motes so the nearby ones drift independently of the camera.
       const dust = this.dust.geometry.attributes.position;

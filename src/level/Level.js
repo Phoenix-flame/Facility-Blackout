@@ -7,9 +7,14 @@ import { Door } from "./Door.js";
 import { Pickup } from "./Pickup.js";
 import { CollisionSystem } from "../physics/CollisionSystem.js";
 import { ChapterMission } from "../objectives/ChapterMission.js";
-import { Lighting, floorOcclusion } from "../effects/Lighting.js";
+import { Lighting, floorOcclusion, applyTileOcclusion } from "../effects/Lighting.js";
+import { PostProcessing } from "../effects/PostProcessing.js";
 import { ChapterScenery } from "./ChapterScenery.js";
 import { ZoneManager } from "./ZoneManager.js";
+
+function repeatSurfaceMaps({ map, normalMap, roughnessMap }, width, depth) {
+  for (const texture of [map, normalMap, roughnessMap]) texture.repeat.set(width, depth);
+}
 
 export class Level {
   constructor(scene, data, game) {
@@ -48,12 +53,17 @@ export class Level {
       object.castShadow = object.geometry.type !== "PlaneGeometry";
     });
     this.lighting = new Lighting(this);
+    this.effects = new PostProcessing(this);
     this.wallBoxes = this.wallMeshes.map(mesh => new THREE.Box3().setFromObject(mesh));
     this.collision = new CollisionSystem(this);
     this.zoneManager.activateByCell(data.player[0], data.player[1], false);
   }
 
-  addToZone(object, cell) { return this.zoneManager.addObject(object, cell); }
+  addToZone(object, cell) {
+    // Enemies and restored pickups can enter after the initial scene scan.
+    this.effects?.bloom.register(object);
+    return this.zoneManager.addObject(object, cell);
+  }
 
   materialsAt(cell) {
     const zone = this.zoneManager.zoneAtCell(cell[0], cell[1]);
@@ -100,16 +110,17 @@ export class Level {
       const width = widthCells * TILE, depth = depthCells * TILE;
       const centerX = (zone.bounds.min[0] + widthCells / 2) * TILE;
       const centerZ = (zone.bounds.min[1] + depthCells / 2) * TILE;
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), this.zoneMaterials[zone.id].floor);
-      floor.material.map.repeat.set(widthCells, depthCells);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), this.zoneMaterials[zone.id].floor.clone());
+      repeatSurfaceMaps(floor.material, widthCells, depthCells);
       floor.material.aoMap = floorOcclusion(this, zone.bounds);
+      floor.material.onBeforeCompile = applyTileOcclusion;
       floor.rotation.x = -Math.PI / 2;
       floor.position.set(centerX, 0, centerZ);
       floor.userData.materialType = "metal";
       this.addToZone(floor, zone.bounds.min);
       if (this.data.id === "storm") continue;
       const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), this.zoneMaterials[zone.id].ceiling);
-      ceiling.material.map.repeat.set(widthCells, depthCells);
+      repeatSurfaceMaps(ceiling.material, widthCells, depthCells);
       ceiling.rotation.x = Math.PI / 2;
       ceiling.position.set(centerX, WALL_HEIGHT, centerZ);
       ceiling.userData.materialType = "concrete";
@@ -154,7 +165,6 @@ export class Level {
   }
 
   makeLights() {
-    this.scene.add(new THREE.HemisphereLight(0xb6c4ca, 0x857669, 1.35));
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 64;
     const ctx = canvas.getContext("2d");
@@ -208,8 +218,7 @@ export class Level {
     for (const ramp of this.data.ramps) {
       const width = (ramp.max[0] - ramp.min[0]) * TILE;
       const depth = (ramp.max[1] - ramp.min[1]) * TILE;
-      const material = this.materialsAt(ramp.min).floor.clone();
-      material.aoMap = null;
+      const material = this.materialsAt(ramp.min).floor;
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, .18, depth), material);
       mesh.position.set((ramp.min[0] + ramp.max[0]) * TILE / 2, ramp.height - .09, (ramp.min[1] + ramp.max[1]) * TILE / 2);
       this.addToZone(mesh, ramp.min);
@@ -628,6 +637,7 @@ export class Level {
   }
 
   dispose() {
+    this.effects.dispose();
     this.scene.remove(this.group);
   }
 }

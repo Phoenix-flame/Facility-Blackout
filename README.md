@@ -54,13 +54,24 @@ Campaign equipment, armour, unused shield charges, score and time carry forward.
 ## Included systems
 
 - Rendering at 320×180, 426×240, 640×360 (default), or native resolution
-- Dynamic flashlight and rooftop shadows. For slower GPUs, turn off **Dynamic Shadows** in Settings. Floor shading, soft contact shadows and lamp beams remain visible.
+- **ACES Filmic Tone Mapping** is on by default and can be toggled in Settings. It compresses bright highlights after fog and bloom. The renderer uses half-float buffers where supported and falls back to 8-bit buffers elsewhere.
+- Dynamic flashlight shadows and soft directional shadows in all four chapters. Floor shading and soft contact shadows remain visible when dynamic shadows are disabled.
+- **Emissive Bloom** adds a soft glow to lamps, pickup indicators, enemy eyes and projectiles. Toggle it independently of fog in Settings.
+- Fresnel rim lighting picks out the silhouettes of enemies and pickups.
+- Volumetric fog drifts through all four chapters and catches light from active lamps, the flashlight and the directional light. On slower GPUs, turn off **Volumetric Fog** or **Dynamic Shadows** in Settings.
+- Planar reflections on moving floodwater and the wet rooftop render at half resolution, capped at 640×360. The extra pass stops when the halls drain.
+- Animated water caustics follow the flood level and fade as the pumps drain the halls.
 - Arc Pistol, Scatter Cannon, automatic Pulse Carbine, and charge/heat-driven Energy Rifle
 - Crawling Specimens, Facility Guard Drones, Heavy Mutants, and suppressive Security Sentries with exposed weak points
 - Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
 - Health, armor absorption, red access key, ammunition, weapons, and medical pickups
 - Reliable automatic pickup collection using a 1.8-meter horizontal radius, independent of player/item height
 - Procedural wall, floor, ceiling, and door textures with industrial, clinical, armored, and extraction-specific patterns
+- Procedural normal maps make panel seams, grilles, bolts, and crate braces react to the flashlight and room lights
+- Seeded, tileable noise adds concrete grain, wood streaks, and fine metal texture to both color and surface relief
+- Procedural roughness maps give worn edges sharper highlights and keep recessed seams matte
+- Baked ambient occlusion shades panel recesses and the areas around raised details while preserving floor shadows from walls and crates
+- Real-time subsurface scattering approximates light passing through crawler and mutant tissue, especially along thin limbs and backlit edges
 - Sliding normal, locked, and power-dependent doors
 - Explosive barrels with splash damage and chain reactions
 - Procedural retro textures, generated sound, fog, emergency lights, flashlight, particles, HUD, minimap, objectives, settings, score, game-over, and victory screens
@@ -283,7 +294,10 @@ facility-blackout/
 ├── styles.css
 ├── README.md
 ├── tests/
+│   ├── ambientOcclusion.test.mjs
 │   ├── campaign.test.mjs
+│   ├── normalMap.test.mjs
+│   ├── textureNoise.test.mjs
 │   └── verticalSlice.test.mjs
 └── src/
     ├── main.js
@@ -317,21 +331,29 @@ facility-blackout/
     │   ├── Enemy.js
     │   └── EnemyManager.js
     ├── level/
+    │   ├── ambientOcclusion.js
     │   ├── BreakerStation.js
     │   ├── ChapterScenery.js
     │   ├── Door.js
     │   ├── Level.js
+    │   ├── normalMap.js
     │   ├── Pickup.js
     │   ├── TextureFactory.js
+    │   ├── textureNoise.js
     │   └── ZoneManager.js
     ├── physics/
     │   └── CollisionSystem.js
     ├── audio/
     │   └── AudioManager.js
     ├── effects/
+    │   ├── EmissiveBloom.js
+    │   ├── FresnelRim.js
     │   ├── ImpactSystem.js
     │   ├── Lighting.js
     │   ├── ParticleSystem.js
+    │   ├── PostProcessing.js
+    │   ├── SubsurfaceScattering.js
+    │   ├── VolumetricFog.js
     │   └── Water.js
     ├── objectives/
     │   ├── ChapterMission.js
@@ -353,6 +375,9 @@ Run the dependency-free vertical-slice logic tests with:
 ```bash
 node tests/verticalSlice.test.mjs
 node tests/campaign.test.mjs
+node tests/normalMap.test.mjs
+node tests/textureNoise.test.mjs
+node tests/ambientOcclusion.test.mjs
 ```
 
 ## Known limitations

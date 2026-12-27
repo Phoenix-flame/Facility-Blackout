@@ -64,6 +64,7 @@ export class Game {
     this.renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMappingExposure = 1.65;
     this.renderer.domElement.style.imageRendering = "pixelated";
     this.container.appendChild(this.renderer.domElement);
   }
@@ -73,10 +74,10 @@ export class Game {
       ? [Math.max(640, innerWidth), Math.max(360, innerHeight)]
       : this.settings.resolution.split("x").map(Number);
     const [width, height] = dimensions;
+    this.renderer.toneMapping = this.settings.aces ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     this.renderer.shadowMap.enabled = this.settings.shadows;
     if (this.flashlight) this.flashlight.castShadow = this.settings.shadows;
-    const sun = this.level?.scenery?.sun;
-    if (sun) sun.castShadow = this.settings.shadows;
+    if (this.level) this.level.lighting.directional.castShadow = this.settings.shadows;
     this.renderer.setPixelRatio(1);
     this.renderer.setSize(width, height, false);
     this.camera.fov = this.settings.fov;
@@ -120,6 +121,7 @@ export class Game {
     this.impacts = new ImpactSystem(this);
     this.damage = new DamageSystem(this);
     this.projectiles = new ProjectileManager(this.scene, this);
+    this.level.effects.bloom.registerMaterial(this.projectiles.material);
     this.enemies = new EnemyManager(this, checkpoint ? [] : data.enemies);
     this.perception = new SoundEventSystem(this);
     this.terminal = new TerminalDefense(this);
@@ -240,7 +242,8 @@ export class Game {
     const time = (this.stats?.time || 0) + dt;
     try {
       if (dt > 0) this.update(dt, time);
-      if (this.scene && this.camera) this.renderer.render(this.scene, this.camera);
+      if (this.level) this.level.effects.render();
+      else this.renderer.render(this.scene, this.camera);
     } catch (error) { this.showError(error); }
     this.input.endFrame();
     requestAnimationFrame(this.loop);
@@ -415,6 +418,8 @@ export class Game {
       if (object.material) {
         resources.add(object.material);
         if (object.material.map) resources.add(object.material.map);
+        if (object.material.normalMap) resources.add(object.material.normalMap);
+        if (object.material.roughnessMap) resources.add(object.material.roughnessMap);
         if (object.material.aoMap) resources.add(object.material.aoMap);
       }
     });
