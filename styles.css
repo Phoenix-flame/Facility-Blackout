@@ -42,3 +42,18 @@
 #portrait.shielded svg { --visor:#77eaff }
 #portrait.shielded { background:radial-gradient(circle,#71ebfb,#0b3346 67%) }
 #portrait.hurt { background:#813221 }
+
+#settings-panel { align-content:safe center; grid-template-columns:minmax(0,620px); }
+#settings-panel .toggles label { display:flex; align-items:center; gap:6px; cursor:pointer }
+#settings-panel .toggles label:has(:disabled) { opacity:.5; cursor:default }
+#settings-panel input[type=checkbox] { accent-color:var(--acid) }
+@media (max-height:780px) {
+  #settings-panel { padding-block:16px }
+  #settings-panel header h2 { font-size:54px }
+  #settings-panel .setting { padding-block:7px }
+  #settings-panel .toggles { row-gap:6px; margin-block:6px }
+}
+@media (max-width:530px) {
+  #settings-panel .toggles { grid-template-columns:1fr }
+  #settings-panel header h2 { font-size:12vw }
+}

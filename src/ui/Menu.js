@@ -1,7 +1,10 @@
+import { GRAPHICS_PRESETS, graphicsPreset } from "../data/graphicsPresets.js";
 import { CAMPAIGN } from "../data/campaign.js";
 
 const toggles = {
   bob:"bob", shake:"shake", shadows:"shadows", volumetricFog:"volumetric-fog",
+  lightShafts:"light-shafts", lightning:"lightning", colorGrading:"color-grading",
+  ssao:"ssao", parallax:"parallax", reflections:"reflections",
   bloom:"bloom", aces:"aces", crosshair:"crosshair-setting", showFps:"fps-setting"
 };
 
@@ -67,6 +70,11 @@ export class Menu{
         this.show(this.lastScreen || "main-menu");
       }
     });
+    document.querySelector("#graphics-preset").addEventListener("change", event => {
+      Object.assign(this.game.settings, GRAPHICS_PRESETS[event.target.value]);
+      this.syncSettings();
+      this.applySettings();
+    });
     for (const id of ["sensitivity","volume","resolution","fov",...Object.values(toggles)]) {
       document.querySelector("#" + id)?.addEventListener("change", () => this.applySettings());
     }
@@ -77,12 +85,19 @@ export class Menu{
   hideAll(){for(const s of this.screens)s.classList.remove("active")}
   syncSettings() {
     const settings = this.game.settings;
+    this.syncQuality();
     for (const id of ["sensitivity", "volume", "resolution", "fov"]) {
       document.querySelector("#" + id).value = settings[id];
     }
     for (const [key, id] of Object.entries(toggles)) {
       document.querySelector("#" + id).checked = settings[key];
     }
+  }
+
+  syncQuality() {
+    const settings = this.game.settings;
+    document.querySelector("#graphics-preset").value = graphicsPreset(settings);
+    document.querySelector("#light-shafts").disabled = !settings.volumetricFog;
   }
 
   applySettings() {
@@ -94,6 +109,7 @@ export class Menu{
     for (const [key, id] of Object.entries(toggles)) {
       settings[key] = document.querySelector("#" + id).checked;
     }
+    this.syncQuality();
     localStorage.setItem("facility-blackout-settings", JSON.stringify(settings));
     this.game.applySettings();
     this.game.audio.setVolume(settings.volume);

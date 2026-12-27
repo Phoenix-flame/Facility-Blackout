@@ -111,7 +111,30 @@
       <div class="setting"><label for="volume">MASTER VOLUME</label><input id="volume" type="range" min="0" max="1" step="0.05" /></div>
       <div class="setting"><label for="resolution">RENDER RESOLUTION</label><select id="resolution"><option value="320x180">320 × 180</option><option value="426x240">426 × 240</option><option value="640x360">640 × 360</option><option value="native">NATIVE</option></select></div>
       <div class="setting"><label for="fov">FIELD OF VIEW</label><input id="fov" type="range" min="60" max="100" step="1" /></div>
-      <div class="setting toggles"><label><input id="bob" type="checkbox" /> CAMERA BOB</label><label><input id="shake" type="checkbox" /> SCREEN SHAKE</label><label><input id="crosshair-setting" type="checkbox" /> CROSSHAIR</label><label><input id="fps-setting" type="checkbox" /> SHOW FPS</label><label><input id="shadows" type="checkbox" /> DYNAMIC SHADOWS</label><label><input id="volumetric-fog" type="checkbox" /> VOLUMETRIC FOG</label><label><input id="bloom" type="checkbox" /> EMISSIVE BLOOM</label><label><input id="aces" type="checkbox" /> ACES FILMIC TONE MAPPING</label></div>
+      <div class="setting">
+        <label for="graphics-preset">GRAPHICS QUALITY</label>
+        <select id="graphics-preset">
+          <option value="low">LOW</option><option value="medium">MEDIUM</option>
+          <option value="high">HIGH</option><option value="ultra">ULTRA</option>
+          <option value="custom" disabled>CUSTOM</option>
+        </select>
+      </div>
+      <div class="setting toggles">
+        <label><input id="shadows" type="checkbox" /> DYNAMIC SHADOWS</label>
+        <label><input id="reflections" type="checkbox" /> PLANAR REFLECTIONS</label>
+        <label><input id="volumetric-fog" type="checkbox" /> VOLUMETRIC FOG</label>
+        <label><input id="light-shafts" type="checkbox" /> LIGHT SHAFTS</label>
+        <label><input id="ssao" type="checkbox" /> SCREEN SPACE AO</label>
+        <label><input id="parallax" type="checkbox" /> PARALLAX MAPPING</label>
+        <label><input id="bloom" type="checkbox" /> EMISSIVE BLOOM</label>
+        <label><input id="aces" type="checkbox" /> ACES FILMIC TONE MAPPING</label>
+        <label><input id="color-grading" type="checkbox" /> CHAPTER COLOR GRADING</label>
+        <label><input id="lightning" type="checkbox" /> LIGHTNING FLASHES</label>
+        <label><input id="bob" type="checkbox" /> CAMERA BOB</label>
+        <label><input id="shake" type="checkbox" /> SCREEN SHAKE</label>
+        <label><input id="crosshair-setting" type="checkbox" /> CROSSHAIR</label>
+        <label><input id="fps-setting" type="checkbox" /> SHOW FPS</label>
+      </div>
       <button data-action="back" class="primary">APPLY & RETURN</button>
     </section>
 

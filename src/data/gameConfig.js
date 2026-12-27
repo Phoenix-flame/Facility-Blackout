@@ -1,3 +1,5 @@
+import { GRAPHICS_PRESETS } from "./graphicsPresets.js";
+
 export const DIFFICULTIES = {
   Recruit: { health: .72, damage: .68, reaction: 1.3, accuracy: .65, rate: .78, count: .78 },
   Operative: { health: 1, damage: 1, reaction: 1, accuracy: 1, rate: 1, count: 1 },
@@ -8,16 +10,8 @@ export const DEFAULT_SETTINGS = {
   sensitivity: 1.25,
   volume: .65,
   resolution: "640x360",
-  shadows: true,
-  reflections: true,
-  ssao: true,
-  parallax: true,
-  volumetricFog: true,
-  lightShafts: true,
+  ...GRAPHICS_PRESETS.ultra,
   lightning: true,
-  bloom: true,
-  aces: true,
-  colorGrading: true,
   fov: 78,
   bob: true,
   shake: true,

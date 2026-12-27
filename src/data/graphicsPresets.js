@@ -1,0 +1,17 @@
+// Only rendering costs change with the preset. Keep display, accessibility
+// and input preferences independent of GPU quality.
+const low = {
+  shadows:false, reflections:false, ssao:false, parallax:false,
+  volumetricFog:false, lightShafts:false, bloom:false, aces:false, colorGrading:false
+};
+const medium = { ...low, shadows:true, bloom:true, aces:true, colorGrading:true };
+const high = { ...medium, reflections:true, volumetricFog:true, lightShafts:true };
+const ultra = { ...high, ssao:true, parallax:true };
+
+export const GRAPHICS_PRESETS = { low, medium, high, ultra };
+
+export function graphicsPreset(settings) {
+  return Object.keys(GRAPHICS_PRESETS).find(name =>
+    Object.entries(GRAPHICS_PRESETS[name]).every(([key, value]) => settings[key] === value)
+  ) ?? "custom";
+}
