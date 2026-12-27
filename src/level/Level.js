@@ -192,6 +192,8 @@ export class Level {
       const bulb = new THREE.Mesh(new THREE.BoxGeometry(1.7, .12, .25), new THREE.MeshBasicMaterial({ color }));
       bulb.position.set(cellCenter(x), WALL_HEIGHT - .18, cellCenter(z));
       bulb.userData.baseColor = color;
+      bulb.userData.lampIndex = this.game.lowCostLights.length;
+      bulb.userData.materialType = "metal";
       if (this.data.id === "storm") {
         bulb.position.y = .19;
         bulb.position.z += 1.65;
@@ -294,7 +296,7 @@ export class Level {
     for (const door of this.doors) if (this.zoneManager.isZoneVisible(door.mesh.userData.zoneId)) door.update(dt);
     for (const pickup of this.pickups) if (this.zoneManager.isZoneActive(pickup.mesh.userData.zoneId)) pickup.update(dt, time, player);
     for (const light of this.game.lowCostLights) {
-      if (!this.zoneManager.isZoneActive(light.userData.zoneId)) continue;
+      if (light.userData.broken || !this.zoneManager.isZoneActive(light.userData.zoneId)) continue;
       const phase = time * 4 + light.position.x;
       if (light.userData.powered) light.intensity = 11;
       else if (light.userData.behavior === "flicker") light.intensity = 1.2 + Math.sin(time * 19 + light.position.x) * .55 + (Math.random() > .96 ? 1 : 0);
@@ -404,6 +406,7 @@ export class Level {
     const targets = [
       ...this.wallMeshes.filter(visible),
       ...this.surfaces.filter(visible),
+      ...this.game.lowCostLights.filter(light => !light.userData.broken && visible(light)).map(light => light.userData.bulb),
       ...this.doors.filter(door => !door.passable && visible(door.mesh)).map(door => door.mesh),
       ...this.props.filter(prop => prop.active !== false && prop.solid && visible(prop.mesh)).map(prop => prop.mesh)
     ];
@@ -414,8 +417,19 @@ export class Level {
     return this.breakers.some(station => station.zoneId === zoneId && station.online);
   }
 
+  setLampBroken(light, broken) {
+    const { bulb, spill, halo } = light.userData;
+    light.userData.broken = broken;
+    halo.visible = spill.visible = !broken;
+    if (broken) {
+      light.intensity = 0;
+      bulb.material.color.setHex(0x28272a);
+    }
+  }
+
   syncCircuitLights() {
     for (const light of this.game.lowCostLights) {
+      if (light.userData.broken) continue;
       const { bulb, spill, zoneId } = light.userData;
       const powered = this.isSectorPowered(zoneId);
       light.userData.powered = powered;
@@ -594,6 +608,7 @@ export class Level {
       powerOn:this.powerOn, extractionUnlocked:this.extractionUnlocked, exitActive:this.exitActive, secretFound:this.secretFound,
       currentZone:this.zoneManager.currentId,
       mission:this.mission?.serialize(),
+      brokenLamps:this.game.lowCostLights.map(light => !!light.userData.broken),
       onlineBreakers:this.breakers.filter(station => station.online).map(station => station.id),
       doors:this.doors.map(door => ({ id:door.id, state:door.state, openAmount:door.openAmount, timer:door.timer, unlocked:door.unlocked })),
       pickups:this.pickups.map(pickup => pickup.serialize()),
@@ -636,6 +651,7 @@ export class Level {
       barrel.solid = barrel.active;
       barrel.mesh.visible = barrel.active;
     }
+    this.game.lowCostLights.forEach((light, i) => this.setLampBroken(light, !!state.brokenLamps?.[i]));
     for (const station of this.breakers) station.setOnline(!!state.onlineBreakers?.includes(station.id));
     this.syncCircuitLights();
     if (state.currentZone) this.zoneManager.activate(state.currentZone, false);

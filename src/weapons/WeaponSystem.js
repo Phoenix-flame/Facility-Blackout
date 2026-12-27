@@ -208,7 +208,13 @@ export class WeaponSystem {
         this.hitTimer = .15;
       }
     } else if (wall) {
-      const barrel = wall.object.userData.barrel;
+      const { barrel, lampIndex } = wall.object.userData;
+      if (lampIndex !== undefined) {
+        this.game.level.setLampBroken(this.game.lowCostLights[lampIndex], true);
+        this.game.impacts.emit("metal", wall.point, 1.6);
+        this.game.particles.burst(wall.point, 0xc3eeff, 12, 3.2, .04);
+        return;
+      }
       if (!barrel) this.game.impacts.decals.impact(wall,this.current.id === "energy");
       if (barrel) this.game.damage.barrel(barrel, damage, { eventId:this.game.damage.createId("barrel-shot"), point:wall.point, intensity:particlePower / 3 });
       else this.game.impacts.emit(wall.object.userData.materialType || "concrete", wall.point, particlePower / 3);
