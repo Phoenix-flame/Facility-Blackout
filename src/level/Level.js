@@ -37,6 +37,7 @@ export class Level {
     }
     this.wallSet = new Set(data.walls.map(([x, z]) => `${x},${z}`));
     this.wallMeshes = [];
+    this.surfaces = [];
     this.doors = [];
     this.pickups = [];
     this.barrels = [];
@@ -121,6 +122,7 @@ export class Level {
       floor.position.set(centerX, 0, centerZ);
       floor.userData.materialType = "metal";
       this.addToZone(floor, zone.bounds.min);
+      this.surfaces.push(floor);
       if (this.data.id === "storm") continue;
       const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), this.zoneMaterials[zone.id].ceiling);
       repeatSurfaceMaps(ceiling.material, widthCells, depthCells);
@@ -128,6 +130,7 @@ export class Level {
       ceiling.position.set(centerX, WALL_HEIGHT, centerZ);
       ceiling.userData.materialType = "concrete";
       this.addToZone(ceiling, zone.bounds.min);
+      this.surfaces.push(ceiling);
     }
   }
 
@@ -396,6 +399,7 @@ export class Level {
     const visible = object => this.zoneManager.isZoneVisible(object.userData.zoneId);
     const targets = [
       ...this.wallMeshes.filter(visible),
+      ...this.surfaces.filter(visible),
       ...this.doors.filter(door => !door.passable && visible(door.mesh)).map(door => door.mesh),
       ...this.props.filter(prop => prop.active !== false && prop.solid && visible(prop.mesh)).map(prop => prop.mesh)
     ];

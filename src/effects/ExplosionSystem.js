@@ -194,6 +194,7 @@ export class ExplosionSystem {
       piece.metal = i % 5 === 0;
       piece.life = piece.metal ? 1.5 : .35 + Math.random() * .75;
     }
+    if (!electrical) this.game.impacts.decals.scorch(origin);
     audio.tone(electrical ? "rupture" : "explosion", origin);
     this.animate(blast, 0);
   }

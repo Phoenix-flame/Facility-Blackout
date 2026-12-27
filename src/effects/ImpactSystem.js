@@ -1,3 +1,5 @@
+import { Decals } from "./Decals.js";
+
 const IMPACTS = {
   flesh:{ color:0xc92f28, tone:"impact-flesh", count:7 },
   armor:{ color:0x68e8ff, tone:"impact-metal", count:8 },
@@ -8,7 +10,7 @@ const IMPACTS = {
 };
 
 export class ImpactSystem {
-  constructor(game) { this.game = game; }
+  constructor(game) { this.game = game; this.decals = new Decals(game); }
 
   emit(materialType, point, intensity = 1) {
     const impact = IMPACTS[materialType] || IMPACTS.concrete;

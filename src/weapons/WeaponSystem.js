@@ -202,6 +202,7 @@ export class WeaponSystem {
       }
     } else if (wall) {
       const barrel = wall.object.userData.barrel;
+      if (!barrel) this.game.impacts.decals.impact(wall,this.current.id === "energy");
       if (barrel) this.game.damage.barrel(barrel, damage, { eventId:this.game.damage.createId("barrel-shot"), point:wall.point, intensity:particlePower / 3 });
       else this.game.impacts.emit(wall.object.userData.materialType || "concrete", wall.point, particlePower / 3);
     }
