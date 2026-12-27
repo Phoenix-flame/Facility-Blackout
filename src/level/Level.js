@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { dressLevel } from "./SetDressing.js";
 import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
 import { cellCenter, distance2D, worldToCell } from "../shared/math.js";
 import { createMaterials, createZoneMaterials } from "./TextureFactory.js";
@@ -53,6 +54,7 @@ export class Level {
       object.receiveShadow = true;
       object.castShadow = object.geometry.type !== "PlaneGeometry";
     });
+    this.details = dressLevel(this);
     this.lighting = new Lighting(this);
     this.effects = new PostProcessing(this);
     this.wallBoxes = this.wallMeshes.map(mesh => new THREE.Box3().setFromObject(mesh));
