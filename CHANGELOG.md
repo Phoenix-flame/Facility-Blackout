@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Added weathered materials, environmental props, reactive weapon lighting, surface marks, volumetric light shafts, screen-space ambient occlusion, parallax and chapter color grading.
+- Added moving wakes, shot splashes, gusts and optional rooftop lightning.
+- Made room lights and crates breakable. Checkpoints track fixture state and crate damage.
+- Added four graphics presets and individual effect controls. Resolution and lightning flashes remain independent of quality.
+
 ## 0.13.1 — Light and motion
 
 - Redrew the industrial panels, vents, crates and pickups. Added floor shading, lamp beams, airborne dust and soft shadows beneath moving objects.

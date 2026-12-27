@@ -64,7 +64,10 @@ On the desktop HUD, Operative 07's visor cracks at 50 health and turns red at 25
 - Fresnel rim lighting picks out the silhouettes of enemies and pickups.
 - Volumetric fog drifts through all four chapters and catches light from active lamps, the flashlight and the directional light. On slower GPUs, turn off **Volumetric Fog** or **Dynamic Shadows** in Settings.
 - Planar reflections on moving floodwater and the wet rooftop render at half resolution, capped at 640×360. The extra pass stops when the halls drain.
-- Animated water caustics follow the flood level and fade as the pumps drain the halls.
+- Animated water caustics follow the flood level and fade as the pumps drain the halls. Footsteps and shots send ripples across the water. Wind bends rooftop rain, and occasional lightning illuminates the skyline.
+- Nearby lamps, muzzle flashes and explosions light the first-person weapon. Chapter-specific grading separates the warm generator hall, blue floodwater, violet vault and rooftop sunset.
+- Bullet holes travel with moving doors. Each chapter keeps up to 64 bullet holes and 12 scorch marks, recycling the oldest when full. Cosmetic marks reset on checkpoint reload.
+- Shots can break room lights and crates. Crates shield you from the blast that shatters them. Checkpoints remember broken lights and remaining crate health.
 - Arc Pistol, Scatter Cannon, automatic Pulse Carbine, and charge/heat-driven Energy Rifle
 - Crawling Specimens, Facility Guard Drones, Heavy Mutants, and suppressive Security Sentries with exposed weak points
 - Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
@@ -74,7 +77,9 @@ On the desktop HUD, Operative 07's visor cracks at 50 health and turns red at 25
 - Procedural normal maps make panel seams, grilles, bolts, and crate braces react to the flashlight and room lights
 - Seeded, tileable noise adds concrete grain, wood streaks, and fine metal texture to both color and surface relief
 - Procedural roughness maps give worn edges sharper highlights and keep recessed seams matte
-- Baked ambient occlusion shades panel recesses and the areas around raised details while preserving floor shadows from walls and crates
+- Baked occlusion shades panel recesses and wall edges. Crate shadows disappear when the crate breaks. Screen-space ambient occlusion adds shading at visible contacts.
+- Weathered panels use seeded rust, seam dirt and chipped paint. Parallax occlusion mapping gives close surfaces depth using the height stored in the finish texture.
+- Warning signs, pipes, cables, equipment cases and scattered papers vary by area.
 - Real-time subsurface scattering approximates light passing through crawler and mutant tissue, especially along thin limbs and backlit edges
 - Sliding normal, locked, and power-dependent doors
 - Hazard-striped barrels explode within a six-metre damage radius. Walls, closed doors and crates block damage and chain reactions. Try the pair in the generator hall from a safe distance.
@@ -128,6 +133,17 @@ Add a definition to `src/data/weaponConfig.js`, extend the first-person Canvas d
 The first chapter uses `src/data/levelDefinition.js`. The later chapters use the deck definitions in `src/data/campaign.js`, which also defines the campaign order. The enclosed maps use inclusive wall rectangles. Add objective rules in `src/objectives/ChapterMission.js` and their visuals in `src/level/ChapterScenery.js`. The level validator requires `size` and `walls`. Keep doors out of the wall-cell list because doors provide their own dynamic collision.
 
 ## Settings and debug mode
+
+Choose **Graphics Quality** in Settings. Presets leave resolution, field of view, camera motion and lightning flashes unchanged. Individual effect overrides appear as **Custom** when they differ from every preset.
+
+| Preset | Rendering features |
+| --- | --- |
+| Low | Baked shading and interactive water, with dynamic shadows, planar captures and screen effects disabled |
+| Medium | Adds dynamic shadows, bloom, ACES and chapter color grading |
+| High | Adds planar reflections, volumetric fog and light shafts |
+| Ultra (default) | Adds screen-space ambient occlusion and parallax mapping |
+
+Light shafts need volumetric fog. Turn off **Lightning Flashes** to keep Stormbreak’s rain and wind without the sky flashes.
 
 Settings, difficulty, and the best score persist in `localStorage`. Add `?debug=true` to the URL to display coordinates, map cell, FPS, enemy-state totals, active projectiles, and active particles.
 
