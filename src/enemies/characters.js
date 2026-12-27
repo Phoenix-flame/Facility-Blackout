@@ -1,0 +1,272 @@
+import * as THREE from "three";
+import { joint, modelParts } from "./modelParts.js";
+
+const sides = [-1, 1];
+const black = 0x121b23, iron = 0x394550, steel = 0x899aa0, ivory = 0xe9d7a2;
+const amber = 0xffae35, cyan = 0x46edff;
+
+// The local forward direction is +Z, matching Enemy.chase and Enemy.attack.
+function crawler(root, {build, glow, tissue}) {
+  const thorax = joint(root);
+  const chitin = 0x34472b, ridge = 0x72954c;
+  tissue(thorax, 0,-.045,-.13, .43,.33,.62);
+  build(thorax, p => {
+    for (let i=0; i<3; i++) {
+      const z = .08 - i*.25;
+      p.shell(chitin, 0,.11,z, .48-i*.055,.23,.27);
+      p.link(ridge, [0,.24,z], [0,.41-i*.05,z-.19], .09,0);
+    }
+    p.shell(black, 0,-.015,.39, .345,.29,.315);
+    for (const s of sides) {
+      p.shell(ridge, s*.17,.14,.49, .19,.135,.21);
+      p.link(ivory, [s*.13,-.11,.6], [s*.1,-.28,.73], .054,0);
+    }
+  });
+  glow(thorax, p => {
+    for (const s of sides) {
+      p.shell(0xff621c,s*.115,.045,.67, .079,.07,.045);
+      p.shell(amber,s*.231,.016,.594, .047,.047,.038);
+      for (let i=0; i<3; i++) p.shell(0xb1ee42,s*(.42-i*.044),.16,.09-i*.24,.052,.045,.085);
+    }
+  });
+  const jaws = [], legs = [];
+  for (const s of sides) {
+    const jaw = joint(thorax, s*.225,-.12,.51);
+    build(jaw, p => {
+      p.link(chitin,[0,0,0],[s*.085,-.05,.235],.113,.065);
+      p.link(ivory,[s*.085,-.05,.235],[-s*.12,.005,.35],.073,0);
+    });
+    jaws.push(jaw);
+    for (let i=-1; i<=1; i++) {
+      const hip = joint(root,s*.26,-.1,i*.26);
+      const reach = i === 0 ? .7 : .49;
+      const knee = [s*(reach-.12),i===0 ? .29 : .2,i*.2];
+      build(hip, p => {
+        p.link(ridge,[0,0,0],knee,.099,.07);
+        p.shell(chitin,...knee,.115,.115,.11);
+        p.link(chitin,knee,[s*reach,-.38,i*.38],.088,.045);
+        p.link(ivory,[s*reach,-.38,i*.38],[s*(reach-.06),-.55,i*.42],.053,0);
+      });
+      legs.push({hip,s,i});
+    }
+  }
+  return {
+    pose({pace, stride, breath, windup, strike}) {
+      thorax.position.y = .024*breath + .03*pace*Math.cos(stride*2) - .07*windup;
+      thorax.position.z = strike*.21 - .08*windup;
+      thorax.rotation.x = -.12 - strike*.22;
+      jaws.forEach((jaw,i) => { jaw.rotation.y = sides[i]*(.18 + .09*breath + .43*windup - .46*strike); });
+      for (const {hip,s,i} of legs) {
+        const phase = stride + (i===0 ? Math.PI : 0) + (s<0 ? Math.PI : 0);
+        hip.rotation.y = s * .43 * Math.sin(phase) * pace;
+        hip.rotation.z = s * .34 * Math.max(0, Math.cos(phase)) * pace;
+      }
+    }
+  };
+}
+
+function heavy(root, {build, glow, tissue}) {
+  const trunk = joint(root,0,.24);
+  const harness = 0x473533, scarlet = 0x8e302b;
+  tissue(trunk, 0,.165,-.03,.638,.556,.43);
+  build(trunk, p => {
+    // A broken restraint collar, one reinforced shoulder and a bolted respirator.
+    p.link(harness,[0,-.32,0],[0,-.055,0],.34,.46,9);
+    p.box(black,0,-.12,.35,.77,.13,.14);
+    p.box(steel,0,-.12,.43,.19,.115,.05);
+    p.ring(iron,0,.51,.025,.395,.092,true);
+    p.shell(iron,-.585,.48,0,.455,.388,.47);
+    p.box(amber,-.654,.59,.35,.37,.075,.09,0,-.22,.15);
+    p.box(black,0,.165,.413,.225,.22,.077);
+    p.box(steel,0,.167,.46,.165,.153,.025);
+    p.box(harness,0,.17,.48,.085,.085,.022);
+    p.shell(scarlet,.59,.45,-.04,.36,.33,.36);
+    for (let i=0;i<3;i++) {
+      p.link(ivory,[.43+.14*i,.62,-.09],[.51+.19*i,.96-i*.095,-.17],.103,.008);
+    }
+    for (const s of sides) {
+      p.link(harness,[s*.06,.155,.418],[s*.345,.292,.355],.053,.066);
+      p.link(harness,[s*.06,.155,.418],[s*.316,-.035,.308],.048,.06);
+      p.box(harness,s*.33,.23,.317,.123,.65,.103,0,s*.22,-s*.2);
+      p.box(steel,s*.33,.21,.38,.15,.11,.055,0,s*.22,-s*.2);
+      p.link(iron,[s*.41,.04,-.31],[s*.38,.74,-.35],.108);
+      p.link(amber,[s*.38,.63,-.35],[s*.38,.7,-.35],.115);
+    }
+  });
+  const mask = joint(trunk,0,.615,.275);
+  tissue(mask,0,.035,0,.308,.32,.282);
+  build(mask,p=>{
+    p.shell(iron,0,.064,.035,.317,.279,.277);
+    p.box(black,0,.044,.252,.477,.139,.118);
+    p.box(steel,0,.14,.238,.49,.055,.15,-.15);
+    p.shell(black,0,-.12,.216,.224,.165,.161);
+    for (const s of sides) {
+      p.link(steel,[s*.18,-.116,.245],[s*.218,-.122,.348],.075);
+      p.link(black,[s*.218,-.122,.346],[s*.226,-.125,.37],.055);
+    }
+    for (let i=-1;i<=1;i++) p.box(steel,i*.056,-.12,.365,.023,.13,.02);
+  });
+  glow(mask,p=>{
+    for (const s of sides) p.box(0xff6a18,s*.11,.05,.318,.183,.042,.022,0,0,s*.155);
+  });
+
+  const limbs = sides.map(s=>{
+    const arm = joint(trunk,s*.665,.4,0);
+    tissue(arm,s*.041,-.204,0,.245,.35,.257);
+    const fist = joint(arm,s*.06,-.422,0);
+    build(fist,p=>{
+      p.link(harness,[0,.06,0],[0,-.43,.135],.19,.244,8);
+      p.link(steel,[0,-.08,.04],[0,-.16,.062],.225,.227,8);
+      p.link(iron,[0,-.31,.1],[0,-.42,.14],.27,.26,8);
+      p.shell(scarlet,0,-.52,.185,.268,.24,.25);
+      for (let i=-1;i<=1;i++) p.shell(ivory,i*.123,-.53,.357,.076,.094,.069);
+    });
+    const leg = joint(root,s*.247,.075,0);
+    build(leg,p=>{
+      p.link(harness,[0,0,0],[s*.053,-.52,0],.229,.158,7);
+      p.shell(iron,s*.04,-.343,.11,.19,.195,.165);
+      p.box(black,s*.05,-.585,.05,.357,.275,.49);
+      p.box(iron,s*.05,-.57,.215,.37,.15,.201);
+    });
+    return {arm,fist,leg,s};
+  });
+  return {
+    pose({pace,stride,breath,windup,strike}) {
+      trunk.position.y = .24 + breath*.021 + pace*.032*Math.cos(stride*2);
+      trunk.rotation.x = .085 + strike*.31;
+      trunk.rotation.y = .11*Math.sin(stride)*pace + .23*windup - .25*strike;
+      mask.rotation.x = -.11 + .045*breath;
+      for (const {arm,fist,leg,s} of limbs) {
+        const swing = s*Math.sin(stride)*pace;
+        const punch = s===1 ? strike : 0;
+        arm.rotation.x = -.19 + swing*.53 - punch*1.65 + s*windup*.48;
+        arm.rotation.z = s*(.08 + breath*.04 + .14*strike);
+        fist.rotation.x = -.27 + punch*.45 - windup*.69;
+        leg.rotation.x = -swing*.52;
+        leg.position.y = .075 + .095*pace*Math.max(0,s*Math.cos(stride));
+      }
+    }
+  };
+}
+
+function drone(root, {build,glow}) {
+  const hull = 0xc4d8d6, trim = 0x25878f;
+  const pod = joint(root);
+  build(pod,p=>{
+    p.shell(iron,0,-.04,0,.473,.353,.481);
+    p.shell(hull,0,.115,-.04,.46,.287,.46);
+    p.box(trim,0,.353,-.01,.108,.043,.363);
+    p.link(black,[0,.02,.28],[0,.02,.474],.263,.208,12);
+    p.ring(steel,0,.02,.478,.197,.027);
+    p.link(black,[.235,.255,-.16],[.27,.593,-.222],.027,.014);
+    p.box(black,0,-.307,.06,.24,.167,.482);
+    for (const s of sides) {
+      p.link(iron,[s*.22,0,0],[s*.734,.091,0],.083);
+      p.box(iron,s*.293,-.216,-.105,.073,.291,.198,.39,0,s*.22);
+    }
+  });
+  glow(pod,p=>{
+    p.ring(0x219cab,0,.02,.486,.151,.018);
+    p.shell(cyan,0,.02,.493,.062,.062,.038);
+    p.shell(0xff673a,.27,.596,-.222,.035,.035,.035);
+    for (const s of sides) p.box(cyan,s*.295,.112,.29,.06,.044,.09);
+  });
+  const rotors = sides.map(s=>{
+    const duct = joint(pod,s*.74,.09,0);
+    duct.rotation.x = .42;
+    duct.rotation.z = s*.18;
+    build(duct,p=>{
+      p.ring(hull,0,0,0,.322,.059,true);
+      p.ring(trim,0,-.066,0,.32,.034,true);
+      p.link(black,[0,-.056,0],[0,.089,0],.069);
+      p.link(trim,[0,.09,0],[0,.11,0],.052);
+      p.link(steel,[-.32,-.045,0],[.32,-.045,0],.023);
+      p.box(trim,0,0,.33,.15,.13,.11);
+    });
+    const fan = joint(duct,0,.025,0);
+    build(fan,p=>{
+      for (let i=0;i<3;i++) p.box(iron,0,0,0,.56,.027,.064,0,i*Math.PI/3);
+    });
+    return fan;
+  });
+  const gun = joint(pod,0,-.3,.28);
+  build(gun,p=>p.link(steel,[0,0,0],[0,0,.203],.094,.076,8));
+  const emitter = glow(gun,p=>p.link(cyan,[0,0,.205],[0,0,.223],.05));
+  return {
+    pose({time,pace,breath,windup,strike}) {
+      pod.rotation.z = .1*breath;
+      pod.rotation.x = pace*.18 - strike*.22;
+      gun.position.z = .28 - .115*strike;
+      emitter.scale.x = emitter.scale.y = 1 + .6*windup + strike;
+      rotors.forEach((fan,i)=>{fan.rotation.y = sides[i]*time*24;});
+    }
+  };
+}
+
+function sentry(root, {build,glow}) {
+  const ochre = 0xc47a2c;
+  // Tracked chassis, rotating collar and independently recoiling twin cannons.
+  build(root,p=>{
+    p.link(iron,[0,-.765,0],[0,-.26,0],.456,.375,10);
+    p.link(black,[0,-.465,0],[0,-.315,0],.46,.46,10);
+    for (const s of sides) {
+      p.box(black,s*.459,-.782,0,.366,.508,1.173);
+      p.box(iron,s*.459,-.537,0,.415,.143,1.28);
+      p.box(ochre,s*.459,-.536,.649,.273,.069,.021);
+      for (let i=-1;i<=1;i++) {
+        p.link(steel,[s*.641,-.802,i*.36],[s*.678,-.802,i*.36],.164);
+        p.link(black,[s*.666,-.802,i*.36],[s*.69,-.802,i*.36],.085);
+        p.box(iron,s*.459,-.819+i*.131,.593,.35,.062,.047);
+      }
+    }
+  });
+  const turret = joint(root);
+  build(turret,p=>{
+    p.box(iron,0,.066,-.044,1.086,.735,.894);
+    p.box(steel,0,.442,-.047,.767,.086,.733);
+    p.box(black,0,.46,.056,.416,.141,.46);
+    p.link(black,[0,.06,.359],[0,.06,.597],.374,.28,10);
+    p.ring(ochre,0,.06,.591,.258,.049);
+    for (const s of sides) {
+      p.box(ochre,s*.523,.097,.012,.36,.711,.919,0,0,s*-.17);
+      p.box(iron,s*.581,.241,.494,.344,.289,.132,0,0,s*-.17);
+      for (let i=-1;i<=1;i++) p.box(black,s*.57,.247+i*.068,.565,.215,.03,.021);
+      p.box(steel,s*.532,-.226,.438,.307,.106,.157);
+      p.box(black,s*.38,.372,-.392,.18,.352,.277);
+    }
+  });
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(.18,1),
+    new THREE.MeshBasicMaterial({color:0xff493d}));
+  core.position.set(0,.06,.633);
+  core.userData.weakPoint = true;
+  turret.add(core);
+  const barrels = sides.map(s=>{
+    const gun = joint(turret,s*.469,-.061,.451);
+    build(gun,p=>{
+      p.link(black,[0,0,-.083],[0,0,.51],.127,.106,8);
+      p.link(steel,[0,0,.154],[0,0,.271],.137,.128,8);
+      p.link(iron,[0,0,.39],[0,0,.572],.158,.148,8);
+      p.link(black,[0,0,.57],[0,0,.594],.106,.102,8);
+    });
+    glow(gun,p=>p.ring(0xff7726,0,0,.597,.078,.013));
+    return gun;
+  });
+  return {
+    core,
+    pose({pace,stride,burstShots,windup,strike,breath}) {
+      turret.position.y = .016*breath + .024*pace*Math.sin(stride*3);
+      core.material.color.setHex(burstShots>0 ? 0xffe053 : 0xff3421);
+      core.material.color.multiplyScalar(1 + .85*windup);
+      barrels.forEach((gun,i)=>{
+        gun.position.z = .451 - (burstShots%2===i ? strike*.249 : 0);
+      });
+    }
+  };
+}
+
+export function createCharacter(type, config) {
+  const root = new THREE.Group();
+  root.name = config.name;
+  const build = {crawler,heavy,drone,sentry}[type];
+  return {root, ...build(root,modelParts(config.color))};
+}

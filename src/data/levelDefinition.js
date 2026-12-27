@@ -37,7 +37,7 @@ export const LEVEL_DEFINITION={
   pickups:[
     [4,12,"cells"],[9,11,"weapon-scatter"],[12,10,"health-small"],[10,19,"red-key"],[13,18,"armor-shard"],[15,18,"shells"],[20,10,"weapon-pulse"],[21,15,"pulse"],[21,17,"weapon-energy"],[24,16,"energy"],[25,11,"health-large"],[27,4,"armor-full"]
   ],
-  barrels:[[10,8],[14,8],[20,14],[25,15],[27,10]],
+  barrels:[[10,8],[14,8],[20,14],[25,15],[27,10],[4,7],[5,7]],
   crates:[[3,10],[9,9],[15,12],[20,16],[26,13]],
   switch:{cell:[22,16]},exit:{cell:[27,3]},secret:{cell:[4,16],rewardCell:[3,18]},
   ramps:[{min:[23,1],max:[29,7],height:.72}]

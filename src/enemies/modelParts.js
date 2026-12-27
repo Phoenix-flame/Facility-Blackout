@@ -1,0 +1,110 @@
+import * as THREE from "three";
+import { fresnelRim } from "../effects/FresnelRim.js";
+import { subsurfaceScattering } from "../effects/SubsurfaceScattering.js";
+
+const up = new THREE.Vector3(0, 1, 0);
+const cube = new THREE.BoxGeometry();
+const shell = new THREE.DodecahedronGeometry(1);
+const muscle = new THREE.IcosahedronGeometry(1, 1);
+
+export function joint(parent, x = 0, y = 0, z = 0) {
+  const pivot = new THREE.Group();
+  pivot.position.set(x, y, z);
+  parent.add(pivot);
+  return pivot;
+}
+
+// Bake the rigid details on a joint into one flat-shaded, vertex-colored mesh.
+// Only parts that move independently or need a different shader get a draw call.
+class Parts {
+  constructor() {
+    this.points = [];
+    this.colors = [];
+  }
+
+  add(shape, color, center, size, rotation) {
+    const source = shape.attributes.position;
+    const paint = new THREE.Color(color);
+    const v = new THREE.Vector3();
+    for (let i = 0; i < (shape.index?.count ?? source.count); i++) {
+      v.fromBufferAttribute(source, shape.index ? shape.index.getX(i) : i);
+      v.multiply(size).applyQuaternion(rotation).add(center);
+      this.points.push(v.x, v.y, v.z);
+      this.colors.push(paint.r, paint.g, paint.b);
+    }
+  }
+
+  box(color, x,y,z, width,height,depth, rx=0,ry=0,rz=0) {
+    this.add(cube, color, new THREE.Vector3(x,y,z), new THREE.Vector3(width,height,depth),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)));
+  }
+
+  shell(color, x,y,z, rx,ry,rz) {
+    this.add(shell, color, new THREE.Vector3(x,y,z), new THREE.Vector3(rx,ry,rz), new THREE.Quaternion());
+  }
+
+  // A tapered section between two endpoints, also used for claws and pistons.
+  link(color, from, to, start, end = start, sides = 6) {
+    const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+    const axis = b.clone().sub(a);
+    const tube = new THREE.CylinderGeometry(end, start, axis.length(), sides);
+    this.add(tube, color, a.lerp(b, .5), new THREE.Vector3(1,1,1),
+      new THREE.Quaternion().setFromUnitVectors(up, axis.normalize()));
+  }
+
+  ring(color, x,y,z, radius, thickness, horizontal = false) {
+    this.add(new THREE.TorusGeometry(radius, thickness, 5, 16), color,
+      new THREE.Vector3(x,y,z), new THREE.Vector3(1,1,1),
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), horizontal ? Math.PI/2 : 0));
+  }
+}
+
+function tissueShader(shader) {
+  subsurfaceScattering(shader);
+  fresnelRim(shader);
+}
+
+export function modelParts(skinColor) {
+  const armor = new THREE.MeshStandardMaterial({
+    vertexColors:true, roughness:.58, metalness:.24, emissive:0x080c10
+  });
+  armor.onBeforeCompile = fresnelRim;
+  const lights = new THREE.MeshBasicMaterial({ vertexColors:true });
+  let skin;
+
+  function mesh(parent, geometry, material) {
+    const part = new THREE.Mesh(geometry, material);
+    if (material.isMeshStandardMaterial) {
+      part.castShadow = part.receiveShadow = true;
+      material.userData.restGlow ??= material.emissive.clone();
+    }
+    parent.add(part);
+    return part;
+  }
+
+  function build(parent, draw, material = armor) {
+    const batch = new Parts();
+    draw(batch);
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(batch.points, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(batch.colors, 3));
+    geometry.computeVertexNormals();
+    return mesh(parent, geometry, material);
+  }
+
+  // Keep the tissue centered on its own origin for the thickness estimate.
+  function tissue(parent, x,y,z, rx,ry,rz) {
+    if (!skin) {
+      skin = new THREE.MeshStandardMaterial({
+        color:skinColor, roughness:.72, emissive:new THREE.Color(skinColor).multiplyScalar(.08)
+      });
+      skin.onBeforeCompile = tissueShader;
+    }
+    const part = mesh(parent, muscle, skin);
+    part.position.set(x,y,z);
+    part.scale.set(rx,ry,rz);
+    return part;
+  }
+
+  return { build, tissue, glow:(parent, draw) => build(parent, draw, lights) };
+}

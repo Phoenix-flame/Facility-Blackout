@@ -12,9 +12,12 @@ const TONES = {
   charge:[230,.24,"sine",.06],
   sentry:[190,.045,"square",.08],
   reload:[210,.07,"triangle",.07],
+  confirm:[960,.045,"sine",.06],
+  shell:[320,.07,"square",.038],
+  seat:[135,.085,"triangle",.13],
+  pump:[85,.12,"sawtooth",.08],
   enemy:[85,.17,"sawtooth",.09],
   hurt:[55,.12,"square",.12],
-  explosion:[38,.4,"sawtooth",.3],
   switch:[440,.18,"square",.11],
   win:[660,.55,"triangle",.12],
   step:[75,.025,"sine",.025],
@@ -59,7 +62,19 @@ export class AudioManager {
 
   tone(type = "ui", position = null) {
     if (!this.master) return;
-    if (type === "breaker") {
+    if (type === "explosion" || type === "rupture") {
+      const electric = type === "rupture";
+      this.voice(electric ? 940 : 155, electric ? 65 : 28, electric ? .22 : .64, "sine", .32, position);
+      this.voice(electric ? 5200 : 2800, electric ? 280 : 64, electric ? .32 : .95, "noise", .52, position);
+      this.voice(electric ? 240 : 66, 26, electric ? .35 : 1.15, "triangle", .23, position, .045);
+    } else if (["pistol", "scatter", "pulse", "energy"].includes(type)) {
+      const [base, duration, wave, gain] = TONES[type];
+      const energy = type === "energy";
+      // Short mechanical transient, pitched discharge and a low tail.
+      this.voice(randomRange(850, 1100), 120, .028, "square", .055);
+      this.voice(base * 1.7, base * (energy ? 2.8 : .58), duration, wave, gain * .75);
+      this.voice(base * .86, 32, duration * 1.8, "sine", gain, null, .012);
+    } else if (type === "breaker") {
       this.voice(80, 31, .23, "sawtooth", .095, position);
       this.voice(210, 420, .3, "triangle", .085, position, .07);
       this.voice(630, 630, .23, "sine", .055, position, .27);
@@ -69,7 +84,7 @@ export class AudioManager {
       this.voice(deploy ? 196 : 430, deploy ? 780 : 180, .15, "triangle", .045);
     } else {
       const [base, duration, wave, gain] = TONES[type] || TONES.ui;
-      const end = type === "explosion" ? 18 : (type === "charge" || type === "energy") ? base * 1.8 : Math.max(25, base * .72);
+      const end = type === "charge" ? base * 1.8 : Math.max(25, base * .72);
       this.voice(base * randomRange(.92, 1.08), end, duration, wave, gain, position, 0, type === "ui" || type === "win");
     }
   }
@@ -77,7 +92,9 @@ export class AudioManager {
   voice(start, end, duration, wave, volume, position, delay = 0, menuSound = false) {
     const ctx = this.context;
     const now = ctx.currentTime + delay;
-    const osc = ctx.createOscillator(), envelope = ctx.createGain();
+    const noise = wave === "noise";
+    const source = noise ? ctx.createBufferSource() : ctx.createOscillator();
+    const envelope = ctx.createGain();
     let output = envelope, panner;
     if (position && this.listener) {
       const dx = position.x - this.listener.position.x, dz = position.z - this.listener.position.z;
@@ -91,17 +108,23 @@ export class AudioManager {
         output = panner;
       }
     }
-    osc.type = wave;
-    osc.frequency.setValueAtTime(start, now);
-    osc.frequency.exponentialRampToValueAtTime(end, now + duration);
+    const filter = noise ? ctx.createBiquadFilter() : null;
+    if (noise) {
+      source.buffer = this.ambience.noise;
+      filter.type = "lowpass";
+      source.connect(filter);
+    } else source.type = wave;
+    const pitch = (filter || source).frequency;
+    pitch.setValueAtTime(start, now);
+    pitch.exponentialRampToValueAtTime(end, now + duration);
     envelope.gain.setValueAtTime(.0001, now);
     envelope.gain.exponentialRampToValueAtTime(Math.max(.0001, volume), now + .004);
     envelope.gain.exponentialRampToValueAtTime(.0001, now + duration);
-    osc.connect(envelope);
+    (filter || source).connect(envelope);
     output.connect(menuSound ? this.master : this.worldBus);
-    osc.onended = () => { osc.disconnect(); envelope.disconnect(); panner?.disconnect(); };
-    osc.start(now);
-    osc.stop(now + duration);
+    source.onended = () => { source.disconnect(); filter?.disconnect(); envelope.disconnect(); panner?.disconnect(); };
+    source.start(now);
+    source.stop(now + duration);
   }
 
   chime(frequency) {
@@ -131,7 +154,7 @@ export class AudioManager {
     weather.gain.value = 0;
     noise.connect(filter).connect(weather).connect(this.worldBus);
     noise.start();
-    this.ambience = { motor, lfo, overtone, harmonic, level, filter, weather };
+    this.ambience = { motor, lfo, overtone, harmonic, level, filter, weather, noise:noise.buffer };
     this.setZoneAmbience(this.zoneAmbience, this.powered);
     motor.start();
     overtone.start();

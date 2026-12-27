@@ -89,10 +89,39 @@ export function createMaterials() {
     c.fillStyle = "#ffc96a";
     for (const x of [54,62,70]) c.fillRect(x,57,4,13);
   });
+  const barrel = textureMaps("barrel", 0x9c2815, .61, (c, h) => {
+    c.fillStyle = "#b32d1a";
+    c.fillRect(0,0,128,128);
+    h.fillStyle = "#808080";
+    h.fillRect(0,0,128,128);
+    for (const y of [0,29,92,121]) {
+      c.fillStyle = "#242626";
+      reliefRect(c,h,216,0,y,128,7);
+      c.fillStyle = "#a5a096";
+      c.fillRect(0,y,128,2);
+    }
+    for (const y of [10,103]) {
+      c.fillStyle = "#ffb733";
+      c.fillRect(0,y,128,14);
+      c.fillStyle = "#301b16";
+      for (let x = -16; x < 128; x += 16) {
+        for (let i=0; i<14; i++) c.fillRect(x + Math.floor(i/2),y+i,8,1);
+      }
+    }
+    for (const x of [16,48,80,112]) {
+      c.fillStyle = "#ffe4be";
+      c.beginPath();
+      c.moveTo(x,42); c.lineTo(x+12,82); c.lineTo(x-12,82);
+      c.fill();
+      c.fillStyle = "#371407";
+      c.fillRect(x-2,56,4,14);
+      c.fillRect(x-2,73,4,5);
+    }
+  });
   return {
     concrete:new THREE.MeshStandardMaterial(concrete),
     crate:new THREE.MeshStandardMaterial(crate),
-    barrel:new THREE.MeshStandardMaterial({ color:0x8f2b20, roughness:.6, metalness:.2, emissive:0x180000 })
+    barrel:new THREE.MeshStandardMaterial({ ...barrel, metalness:.2, emissive:0x270700 })
   };
 }
 

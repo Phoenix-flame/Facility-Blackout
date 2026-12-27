@@ -74,7 +74,9 @@ export class Lighting {
     const rooftop = level.data.id === "storm";
     this.directional = directionalLight(level, rooftop);
     const ambient = new THREE.HemisphereLight(0xb6c4ca, 0x857669, rooftop ? 1.35 : 1.05);
-    level.group.add(ambient, this.directional, this.directional.target);
+    // Keep the light in the scene between shots to avoid shader recompilation.
+    this.muzzle = new THREE.PointLight(0xffffff, 0, 5);
+    level.group.add(ambient, this.directional, this.directional.target, this.muzzle);
 
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
     this.contacts = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({
@@ -114,6 +116,12 @@ export class Lighting {
     this.time += dt;
     const level = this.level;
     const point = player.position;
+    const { camera, weapons } = level.game;
+    this.muzzle.intensity = weapons.flash * weapons.current.recoil * 7;
+    if (this.muzzle.intensity) {
+      this.muzzle.color.set(weapons.current.color);
+      this.muzzle.position.set(.1, -.14, -.35).applyQuaternion(camera.quaternion).add(camera.position);
+    }
     this.contacts.count = 0;
     for (const enemy of level.game.enemies.items) {
       if (enemy.alive && level.zoneManager.isPositionVisible(enemy.position)) this.contact(enemy.position, enemy.radius * 4.5);

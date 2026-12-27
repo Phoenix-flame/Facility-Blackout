@@ -15,6 +15,7 @@ import { WeaponSystem } from "../weapons/WeaponSystem.js";
 import { EnemyManager } from "../enemies/EnemyManager.js";
 import { ProjectileManager } from "../weapons/ProjectileManager.js";
 import { ParticleSystem } from "../effects/ParticleSystem.js";
+import { ExplosionSystem } from "../effects/ExplosionSystem.js";
 import { ImpactSystem } from "../effects/ImpactSystem.js";
 import { SoundEventSystem } from "../perception/SoundEventSystem.js";
 import { TerminalDefense } from "../objectives/TerminalDefense.js";
@@ -119,6 +120,7 @@ export class Game {
     this.weapons = new WeaponSystem(this, this.canvas);
     this.particles = new ParticleSystem(this.scene, this);
     this.impacts = new ImpactSystem(this);
+    this.explosions = new ExplosionSystem(this);
     this.damage = new DamageSystem(this);
     this.projectiles = new ProjectileManager(this.scene, this);
     this.level.effects.bloom.registerMaterial(this.projectiles.material);
@@ -222,12 +224,15 @@ export class Game {
     if (this.state !== "playing") return;
     this.stats.time += dt;
     this.updateScheduledGameplay(dt);
+    this.level.updateFuses(dt);
+    if (this.state !== "playing") return;
     this.perception.update(dt);
     this.player.update(dt, this.input);
     this.weapons.update(dt, this.input, time);
     this.enemies.update(dt, time);
     this.projectiles.update(dt);
     this.particles.update(dt);
+    this.explosions.update(dt);
     if (this.state !== "playing") return;
     this.level.update(dt, time, this.player);
     if (this.state !== "playing") return;
@@ -404,6 +409,8 @@ export class Game {
   disposeWorld() {
     this.audio.pauseGameplay();
     this.audio.listener = null;
+    this.camera.zoom = 1;
+    this.camera.updateProjectionMatrix();
     if (this.flashlight) {
       this.camera.remove(this.flashlight, this.flashlight.target);
       this.flashlight.dispose();
@@ -412,6 +419,8 @@ export class Game {
     // Chapter meshes share geometry and materials. Release each resource once,
     // before removing actors from the scene graph.
     const resources = new Set();
+    this.explosions?.dispose();
+    this.explosions = null;
     this.scene.traverse(object => {
       if (object.isInstancedMesh || object.isLight && object.shadow) resources.add(object);
       if (!object.isSprite && object.geometry) resources.add(object.geometry);

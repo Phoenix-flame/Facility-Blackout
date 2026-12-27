@@ -3,6 +3,7 @@ import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
 import { cellCenter, distance2D, worldToCell } from "../shared/math.js";
 import { createMaterials, createZoneMaterials } from "./TextureFactory.js";
 import { BreakerStation } from "./BreakerStation.js";
+import { detonate, updateFuses } from "../combat/blast.js";
 import { Door } from "./Door.js";
 import { Pickup } from "./Pickup.js";
 import { CollisionSystem } from "../physics/CollisionSystem.js";
@@ -141,7 +142,7 @@ export class Level {
     mesh.position.set(cellCenter(cell[0]), .68, cellCenter(cell[1]));
     mesh.userData.materialType = "metal";
     this.addToZone(mesh, cell);
-    const barrel = { mesh, health:42, active:true, radius:.58, type:"barrel", solid:true };
+    const barrel = { mesh, health:42, fuse:0, active:true, radius:.58, type:"barrel", solid:true };
     mesh.userData.barrel = barrel;
     this.barrels.push(barrel);
     this.props.push(barrel);
@@ -327,10 +328,13 @@ export class Level {
     }
   }
 
-  getCollisionBoxes() {
+  getCollisionBoxes({ ignoreBarrels = false } = {}) {
     const boxes = this.wallBoxes.slice();
     for (const door of this.doors) if (!door.passable) boxes.push(door.box);
-    for (const prop of this.props) if (prop.active !== false && prop.solid) boxes.push(new THREE.Box3().setFromObject(prop.mesh));
+    for (const prop of this.props) {
+      if (!prop.solid || prop.active === false || (ignoreBarrels && prop.type === "barrel")) continue;
+      boxes.push(new THREE.Box3().setFromObject(prop.mesh));
+    }
     return boxes;
   }
 
@@ -563,20 +567,11 @@ export class Level {
   }
 
   explodeBarrel(barrel) {
-    if (!barrel.active) return;
-    barrel.active = false;
-    barrel.solid = false;
-    barrel.mesh.visible = false;
-    this.game.audio.tone("explosion", barrel.mesh.position);
-    this.game.impacts.emit("explosive", barrel.mesh.position, 1.8);
-    const explosionId = this.game.damage.createId("explosion");
-    for (const enemy of this.game.enemies.items) {
-      const distance = distance2D(enemy.position, barrel.mesh.position);
-      if (enemy.alive && distance < 6) this.game.damage.enemy(enemy, 80 * (1 - distance / 6), { eventId:`${explosionId}:enemy:${enemy.id}`, source:barrel.mesh.position, point:enemy.position, intensity:1.5 });
-    }
-    const playerDistance = distance2D(this.game.player.position, barrel.mesh.position);
-    if (playerDistance < 6) this.game.damage.player(60 * (1 - playerDistance / 6), { eventId:`${explosionId}:player`, source:barrel.mesh.position, point:this.game.player.position, intensity:1.5 });
-    for (const other of this.barrels) if (other.active && distance2D(other.mesh.position, barrel.mesh.position) < 4.5) this.game.scheduleGameplay(.12, () => this.explodeBarrel(other));
+    detonate(this, barrel);
+  }
+
+  updateFuses(dt) {
+    updateFuses(this, dt);
   }
 
   floorHeight(x, z) {
@@ -592,7 +587,7 @@ export class Level {
       onlineBreakers:this.breakers.filter(station => station.online).map(station => station.id),
       doors:this.doors.map(door => ({ id:door.id, state:door.state, openAmount:door.openAmount, timer:door.timer, unlocked:door.unlocked })),
       pickups:this.pickups.map(pickup => pickup.serialize()),
-      barrels:this.barrels.map(barrel => ({ health:barrel.health, active:barrel.active }))
+      barrels:this.barrels.map(barrel => ({ health:barrel.health, active:barrel.active, fuse:barrel.fuse }))
     };
   }
 
@@ -626,6 +621,7 @@ export class Level {
       if (!saved) continue;
       const barrel = this.barrels[index];
       barrel.health = saved.health;
+      barrel.fuse = saved.fuse || 0;
       barrel.active = !!saved.active;
       barrel.solid = barrel.active;
       barrel.mesh.visible = barrel.active;

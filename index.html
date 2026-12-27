@@ -24,13 +24,43 @@
       <div id="debug-panel" class="hidden"></div>
       <div id="notification-stack"></div>
       <div id="interaction"></div>
-      <div id="crosshair"><i></i><i></i><i></i><i></i></div>
+      <div id="crosshair"><i></i><i></i><i></i><i></i><span id="hit-marker"></span></div>
       <div id="damage-direction">▲</div>
       <div id="minimap-wrap" class="hidden"><canvas id="minimap" width="180" height="132"></canvas><small>◇ BREAKER &nbsp; ◆ ONLINE</small></div>
       <div id="status-bar">
         <div class="stat health"><small>VITAL</small><strong id="health">100</strong></div>
         <div class="stat armor"><small>ARMOR</small><strong id="armor">0</strong><small id="shield-status">[Q] SHIELD ×0</small></div>
-        <div id="portrait"><div class="portrait-eye"></div><div class="portrait-eye"></div><span>OPERATIVE<br>07</span></div>
+        <div id="portrait" role="img" aria-label="Operative 07">
+          <svg viewBox="0 0 46 36" shape-rendering="crispEdges" aria-hidden="true">
+            <!-- Armored collar and field radio -->
+            <path fill="#030b0f" d="M0 36v-5l7-6h5V11h2V5h2V2h13v2h4v4h2v15h-2v3h6l7 6v4Z"/>
+            <path fill="#3b5349" d="M1 36v-4l6-5h7l5 6h9l5-6h5l7 6v3Z"/>
+            <path fill="#91aa8d" d="M1 33l6-6h5v2H8l-5 4zm33-6h4l5 5h-3l-3-3h-4Z"/>
+            <path fill="#111f23" d="M6 36v-2l5-4h3l5 6zm22 0 5-6h3l4 4v2Z"/>
+            <path fill="#ffb747" d="M3 36l4-4h3l-4 4zm35-4h3l4 4h-3Z"/>
+            <path fill="#93b8a5" d="M9 15V4h1v11z"/>
+            <!-- Stepped helmet shell -->
+            <path fill="#182a2c" d="M12 19V9h2V6h3V3h12v2h3v3h2v13h-2v4h-3v4H18v-3h-4v-7Z"/>
+            <path fill="#688172" d="M13 13V9h2V6h3V3h10v2h3v3h2v3H18v2Z"/>
+            <path fill="#acc0a0" d="M15 10V7h3V4h9v1h-7v2h-3v3Z"/>
+            <path fill="#304743" d="M25 4h3v2h3v2h2v3h-5V8h-2Z"/>
+            <path fill="#fcba47" d="M20 3h3v3h-1v4h-3V6h1Z"/>
+            <path fill="#091318" d="M15 11h20v7h-2v3H20v-1h-3v-3h-2Z"/>
+            <path fill="#9ea98a" d="M15 10h19v1H15Z"/>
+            <path class="visor" d="M17 13h17v4h-2v2h-9v-1h-4v-2h-2Z"/>
+            <path fill="#03262b" opacity=".58" d="M18 15h3v2h5v1h6v1h-9v-1h-4v-2h-1zm12-2h4v4h-2v-3h-2Z"/>
+            <path fill="#f3ffff" d="M19 13h8v1h-8zm2 1h2v1h-2Z"/>
+            <path class="crack" fill="none" stroke="#051719" d="m29 12-3 3 2 1-3 4m2-4 5 1"/>
+            <!-- Ear guard, cheek plates and respirator -->
+            <path fill="#0b1518" d="M9 14h7v10H9zm9 7h15v6l-4 5h-7l-4-5Z"/>
+            <path fill="#617b70" d="M10 15h5v7h-5zm5 5h3l5 4v4h-3l-5-5zm16 1h2v4h-3v-2Z"/>
+            <path fill="#273c3a" d="M11 16h3v4h-3zm9 10 3-4h6l3 4-4 5h-5Z"/>
+            <path fill="#a2af93" d="M10 15h5v1h-5zm6 6h2l4 3h-3zm6 4 2-3h5l1 2h-6v1Z"/>
+            <path fill="#050f14" d="M23 26h7v2h-7zm1 3h5v1h-5Z"/>
+            <path class="visor" d="M11 21h3v1h-3zm6 4h2v2h-2Z"/>
+            <path fill="#b5c8ae" d="M37 3h3v5h-3zm1 1v3h1V4zm3-1h3v3h-1v2h-1V5h1V4h-2Z" fill-rule="evenodd"/>
+          </svg>
+        </div>
         <div class="weapon-info"><small id="weapon-name">ARC PISTOL</small><strong><span id="magazine">12</span><em>/</em><span id="reserve">72</span></strong><div id="weapon-state" class="hidden"><i></i><b></b></div></div>
         <div class="key-slot" id="key-slot"><span>◆</span><small>RED KEY</small></div>
       </div>

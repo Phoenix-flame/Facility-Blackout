@@ -39,17 +39,21 @@ Campaign equipment, armour, unused shield charges, score and time carry forward.
 
 - `W A S D`: move
 - Mouse: look
-- Left mouse: fire
-- Right mouse: focus and reduce spread
+- Click to fire, hold for automatic Pulse Carbine fire, or hold and release to discharge the Energy Rifle. The rifle fires automatically at full charge.
+- Hold right mouse to zoom, steady recoil and tighten spread.
 - `Shift`: sprint
 - `Space` or `E`: interact with doors, switches, and secret panels
-- `R`: reload
+- Press `R` to reload. The Scatter Cannon loads one shell at a time. Click to fire as soon as a shell is loaded.
 - `1`, `2`, `3`, `4` or mouse wheel: switch weapons
 - `Q`: spend one stored shield charge for five seconds of protection
 - `F`: flashlight
 - `M`: minimap
 - `T`: replay the Echo Vault phrase
 - `P` or `Esc`: pause
+
+The crosshair widens as you move or sustain carbine fire. Short bursts restore accuracy. A white hit marker confirms a hit, gold marks a weak point and red marks a kill. The Energy Rifle cools even while you use another weapon.
+
+On the desktop HUD, Operative 07's visor cracks at 50 health and turns red at 25. An active shield lights it blue.
 
 ## Included systems
 
@@ -73,7 +77,8 @@ Campaign equipment, armour, unused shield charges, score and time carry forward.
 - Baked ambient occlusion shades panel recesses and the areas around raised details while preserving floor shadows from walls and crates
 - Real-time subsurface scattering approximates light passing through crawler and mutant tissue, especially along thin limbs and backlit edges
 - Sliding normal, locked, and power-dependent doors
-- Explosive barrels with splash damage and chain reactions
+- Hazard-striped barrels explode within a six-metre damage radius. Walls, closed doors and crates block damage and chain reactions. Try the pair in the generator hall from a safe distance.
+- Barrel blasts push nearby actors back and alert enemies. Destroyed drones and sentries release smaller blue electrical bursts without splash damage.
 - Procedural retro textures, generated sound, fog, emergency lights, flashlight, particles, HUD, minimap, objectives, settings, score, game-over, and victory screens
 - Four connected levels with distinct layouts, soundscapes, objectives, and standalone play
 - A staged control-room terminal defense with preparation, timed waves, completion, and readable HUD progress
@@ -104,17 +109,19 @@ The game loop clamps delta time, then updates input/player movement, weapons, en
 
 ## Enemy AI
 
-Enemies use explicit `idle`, `patrol/search`, `alert`, `chase`, `attack`, `hurt`, and `dead` states. Vision requires range and clear grid line-of-sight. Gunfire alerts nearby enemies. Alert enemies periodically run A* over the collision grid and follow a cached short path, with local separation to reduce overlap. Drones maintain ranged combat through physical projectiles; other archetypes use melee ranges.
+Enemies use explicit `idle`, `patrol/search`, `alert`, `chase`, `attack`, `hurt`, and `dead` states. Vision requires range and clear grid line-of-sight. Gunfire alerts nearby enemies. Alert enemies periodically run A* over the collision grid and follow a cached short path, with local separation to reduce overlap.
+
+Watch the crawler's pincers and the heavy mutant's punching arm for signs of an incoming melee attack. Guard drones fire from the air. Tracked sentries fire in bursts, and the exposed core between their cannons turns yellow during a burst.
 
 ## Editing content
 
 ### Add an enemy
 
-Add or tune an archetype in `src/data/enemyConfig.js`, create its procedural geometry branch in `src/enemies/Enemy.js`, then add `[x, z, "type"]` entries to `src/data/levelDefinition.js`.
+Add or tune an archetype in `src/data/enemyConfig.js`, register its model and pose function in `src/enemies/characters.js`, then add `[x, z, "type"]` entries to `src/data/levelDefinition.js`. Models face local +Z. Use `modelParts.js` to combine rigid details on each joint into a single mesh.
 
 ### Add a weapon
 
-Add a definition to `src/data/weaponConfig.js`, extend the first-person Canvas drawing branch in `src/weapons/WeaponSystem.js`, and add a matching pickup type in `src/level/Pickup.js` if it should be found in the level.
+Add a definition to `src/data/weaponConfig.js`, extend the first-person Canvas drawing branch in `src/weapons/drawViewWeapon.js`, and add a matching pickup type in `src/level/Pickup.js` if it should be found in the level.
 
 ### Create another level
 
@@ -158,9 +165,9 @@ Milestones are ordered by dependency: combat feedback comes before larger encoun
 
 - Add enemy hit reactions, directional knockback, stagger thresholds, and short pain states.
 - Distinguish flesh, armor, metal, concrete, and explosive impacts with different particles, colors, sounds, and decals where affordable.
-- Improve view-weapon animation with weapon-specific recoil, recovery, reload motion, muzzle flash, and movement sway.
+- [x] Add weapon-specific recoil, recovery, reload motion, muzzle flash and movement sway.
 - Add headshots and explicit weak points to enemies that visually communicate them.
-- Give Scatter Cannon pellets individual impact feedback while combining damage reporting into one readable hit event.
+- [x] Give Scatter Cannon pellets individual impacts and one hit marker per shot.
 - Add a brief, optional slow-motion accent for heavy kills and multi-kills.
 - Reserve strong camera shake for explosions, heavy attacks, and powerful weapons; do not shake menus or ordinary movement.
 
@@ -296,9 +303,11 @@ facility-blackout/
 ├── tests/
 │   ├── ambientOcclusion.test.mjs
 │   ├── campaign.test.mjs
+│   ├── explosions.test.mjs
 │   ├── normalMap.test.mjs
 │   ├── textureNoise.test.mjs
-│   └── verticalSlice.test.mjs
+│   ├── verticalSlice.test.mjs
+│   └── weapons.test.mjs
 └── src/
     ├── main.js
     ├── core/
@@ -308,6 +317,7 @@ facility-blackout/
     │   ├── GameTime.js
     │   └── InputManager.js
     ├── combat/
+    │   ├── blast.js
     │   └── DamageSystem.js
     ├── data/
     │   ├── buildInfo.js
@@ -328,8 +338,10 @@ facility-blackout/
     │   ├── ProjectileManager.js
     │   └── WeaponSystem.js
     ├── enemies/
+    │   ├── characters.js
     │   ├── Enemy.js
-    │   └── EnemyManager.js
+    │   ├── EnemyManager.js
+    │   └── modelParts.js
     ├── level/
     │   ├── ambientOcclusion.js
     │   ├── BreakerStation.js
@@ -347,6 +359,7 @@ facility-blackout/
     │   └── AudioManager.js
     ├── effects/
     │   ├── EmissiveBloom.js
+    │   ├── ExplosionSystem.js
     │   ├── FresnelRim.js
     │   ├── ImpactSystem.js
     │   ├── Lighting.js
@@ -375,9 +388,11 @@ Run the dependency-free vertical-slice logic tests with:
 ```bash
 node tests/verticalSlice.test.mjs
 node tests/campaign.test.mjs
+node tests/explosions.test.mjs
 node tests/normalMap.test.mjs
 node tests/textureNoise.test.mjs
 node tests/ambientOcclusion.test.mjs
+node tests/weapons.test.mjs
 ```
 
 ## Known limitations
