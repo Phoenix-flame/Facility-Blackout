@@ -25,7 +25,8 @@ export class EmissiveBloom {
         uniform sampler2D source;
         vec3 emission(vec2 uv) {
           vec4 pixel = texture2D(source, uv);
-          return pixel.rgb * (1. - pixel.a);
+          // Additive particles may raise HDR alpha above one.
+          return pixel.rgb * max(0., 1. - pixel.a);
         }
         void main() {
           vec2 offset = .5 / vec2(textureSize(source, 0));
