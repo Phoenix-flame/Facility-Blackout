@@ -20,6 +20,7 @@ function textureMaps(surface, seed, baseRoughness, draw, size = 128) {
   const finish = applyTextureNoise(color.data, pixels.data, size, surface, seed, baseRoughness);
   weatherSurface(color.data, pixels.data, finish, size, surface, seed);
   bakeOcclusion(pixels.data, finish, size);
+  for (let i = 0; i < finish.length; i += 4) finish[i + 2] = pixels.data[i];
   const surfaceData = context(size);
   surfaceData.putImageData(new ImageData(finish, size, size), 0, 0);
   const surfaceMap = canvasTexture(surfaceData.canvas, THREE.NoColorSpace);

@@ -1,3 +1,4 @@
+import { applyParallax } from "../effects/Parallax.js";
 import * as THREE from "three";
 import { dressLevel } from "./SetDressing.js";
 import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
@@ -50,11 +51,14 @@ export class Level {
     this.mission = data.mission ? new ChapterMission(data.mission, game.random) : null;
     this.build();
     if (this.mission) this.scenery = new ChapterScenery(this);
+    const textured = new Set();
     this.group.traverse(object => {
       if (!object.isMesh || !object.material.isMeshStandardMaterial) return;
       object.receiveShadow = true;
+      if (object.material.roughnessMap && object.material.normalMap) textured.add(object.material);
       object.castShadow = object.geometry.type !== "PlaneGeometry";
     });
+    for (const material of textured) applyParallax(material, game.settings);
     this.details = dressLevel(this);
     this.lighting = new Lighting(this);
     this.effects = new PostProcessing(this);
