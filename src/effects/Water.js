@@ -115,24 +115,40 @@ function addCaustics(material, water) {
 export function makeWater(level) {
   const mesh = reflectivePlane(level, .34, `
     uniform float elapsed;
+    uniform vec4 disturbances[8]; // World XZ, start time, strength
     ${waterWaves}
     void main() {
       vec2 p = world.xz;
       float t = elapsed;
       vec2 waves = waterWaves(p, t);
       waves += .32 * sin(p.yx * 27. + waves * 3. - t * 1.5);
+      float foam = 0.;
+      for (int i = 0; i < 8; i++) {
+        vec4 ripple = disturbances[i];
+        float age = t - ripple.z;
+        if (age >= 1.3 || ripple.w <= 0.) continue;
+        vec2 delta = p - ripple.xy;
+        float r = length(delta);
+        float front = r - age * 1.7;
+        float pulse = ripple.w * (1. - smoothstep(.1, 1.3, age))
+                    * (1. - smoothstep(.04, .39, abs(front)));
+        waves += delta / max(.035, r) * (pulse * 2.4 * sin(front * 28.));
+        foam += pulse * (1. - smoothstep(.01, .065, abs(front)));
+      }
       vec3 n = normalize(vec3(waves.x * .043, 1., waves.y * .052));
       vec3 eye = normalize(cameraPosition - world);
       float fresnel = pow(1. - clamp(dot(eye, n), 0., 1.), 3.);
       vec3 water = vec3(.006,.064,.11) + vec3(.009,.026,.037) * smoothstep(.7,1.7,waves.y);
       vec3 reflected = reflection(waves * vec2(.006, .012));
       vec3 color = mix(water, reflected, .34 + .55 * fresnel);
+      color += vec3(.16,.36,.45) * foam;
       float distanceFade = smoothstep(13.,47.,distance(cameraPosition, world));
       gl_FragColor = vec4(mix(color, vec3(.003,.019,.04), distanceFade), .54 + .34 * fresnel);
       #include <colorspace_fragment>
     }
   `);
   mesh.material.uniforms.elapsed = { value:0 };
+  mesh.material.uniforms.disturbances = { value:Array.from({ length:8 }, () => new THREE.Vector4(0,0,0,0)) };
   const receivers = new Set();
   level.group.traverse(object => {
     if (object.isMesh && object.material.isMeshStandardMaterial) receivers.add(object.material);

@@ -92,6 +92,8 @@ export class ChapterScenery {
 
   pumpHall() {
     const { height } = this.level.data.size;
+    this.nextDisturbance = 0;
+    this.lastStep = 0;
     this.water = makeWater(this.level);
     this.root.add(this.water);
     const pipe = new THREE.CylinderGeometry(.22, .22, (height - 2) * TILE, 10);
@@ -218,6 +220,14 @@ export class ChapterScenery {
     this.level.exitMesh.material.emissive.setHex(mission.ready ? 0x2cb975 : 0x351b21);
   }
 
+  splash(point, shot) {
+    if (!this.water?.visible || this.level.floorHeight(point.x, point.z) >= this.water.position.y) return;
+    const rings = this.water.material.uniforms.disturbances.value;
+    rings[this.nextDisturbance].set(point.x, point.z, this.time, shot ? 1 : .58);
+    this.nextDisturbance = (this.nextDisturbance + 1) % rings.length;
+    this.level.game.particles.burst(point.clone().setY(this.water.position.y), 0x9de8ff, shot ? 9 : 3, shot ? 2.8 : 1.4, .035);
+  }
+
   update(dt, player) {
     this.time += dt;
     for (const station of this.stations) {
@@ -237,6 +247,10 @@ export class ChapterScenery {
       this.water.position.y += (this.level.mission.water * .38 - .04 - this.water.position.y) * Math.min(1, dt * 2);
       this.water.material.uniforms.elapsed.value = this.time;
       this.water.visible = this.water.position.y > 0;
+      if (this.lastStep !== player.lastStep) {
+        this.lastStep = player.lastStep;
+        this.splash(player.position, false);
+      }
     }
     if (this.chimes) {
       for (const { chime, mount, length, offset, station } of this.chimes) {

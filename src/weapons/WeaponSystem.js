@@ -186,6 +186,13 @@ export class WeaponSystem {
     const wall = this.game.level.raycast(origin, direction, 80);
     const wallDistance = wall?.distance ?? 80;
     const enemyHit = this.game.enemies.raycast(origin, direction, wallDistance);
+    const scenery = this.game.level.scenery;
+    if (scenery?.water?.visible && direction.y < 0) {
+      const distance = (scenery.water.position.y - origin.y) / direction.y;
+      if (distance > 0 && distance < (enemyHit?.distance ?? wallDistance)) {
+        scenery.splash(origin.clone().addScaledVector(direction, distance), true);
+      }
+    }
     if (enemyHit) {
       const appliedDamage = damage * (enemyHit.weakPoint ? enemyHit.enemy.config.weakPointMultiplier || 2 : 1);
       const applied = this.game.damage.enemy(enemyHit.enemy, appliedDamage, {
