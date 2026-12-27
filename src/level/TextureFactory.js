@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { bakeOcclusion } from "./ambientOcclusion.js";
 import { normalPixels } from "./normalMap.js";
-import { applyTextureNoise } from "./textureNoise.js";
+import { applyTextureNoise, weatherSurface } from "./textureNoise.js";
 
 function context(size) {
   const canvas = document.createElement("canvas");
@@ -18,6 +18,7 @@ function textureMaps(surface, seed, baseRoughness, draw, size = 128) {
   const color = ctx.getImageData(0, 0, size, size);
   const pixels = height.getImageData(0, 0, size, size);
   const finish = applyTextureNoise(color.data, pixels.data, size, surface, seed, baseRoughness);
+  weatherSurface(color.data, pixels.data, finish, size, surface, seed);
   bakeOcclusion(pixels.data, finish, size);
   const surfaceData = context(size);
   surfaceData.putImageData(new ImageData(finish, size, size), 0, 0);

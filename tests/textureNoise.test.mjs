@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { DeterministicRandom } from "../src/core/DeterministicRandom.js";
-import { applyTextureNoise, valueNoise } from "../src/level/textureNoise.js";
+import { applyTextureNoise, valueNoise, weatherSurface } from "../src/level/textureNoise.js";
 
 const sample = valueNoise(new DeterministicRandom(123), 4, 8);
 for (const t of [0, .125, .375, .875, 1]) {
@@ -47,3 +47,19 @@ assert.deepEqual(wet.color, dry.color);
 assert.deepEqual(wet.height, dry.height);
 
 console.log("Texture noise and roughness tests passed.");
+
+function weathered(surface) {
+  const maps = tile("wall", 123);
+  weatherSurface(maps.color, maps.height, maps.roughness, 128, surface, 123);
+  return maps;
+}
+const corroded = weathered("wall");
+assert.deepEqual(corroded, weathered("wall"));
+const dusty = weathered("concrete");
+assert.notDeepEqual(corroded.color, dusty.color);
+assert.ok(corroded.color.some((c,i) => i%4===0 && c>corroded.color[i+2]+45));
+assert.ok(corroded.roughness.some((v,i)=> i%4===1 && v>wall.roughness[i]));
+for (let i=0;i<dusty.color.length;i+=4) {
+  assert.equal(dusty.color[i],dusty.color[i+2]);
+  assert.equal(corroded.color[i+3],wall.color[i+3]);
+}
