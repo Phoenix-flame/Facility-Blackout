@@ -30,7 +30,7 @@ function fixture(boxes = []) {
   };
   game.damage = new DamageSystem(game);
   const barrels = [barrel(0),barrel(4),barrel(8)];
-  const level = { game, barrels, getCollisionBoxes:()=>boxes, explodeBarrel:b=>detonate(level,b) };
+  const level = { game, barrels, crates:[], getCollisionBoxes:()=>boxes, explodeBarrel:b=>detonate(level,b) };
   game.level = level;
   return { level, barrels, player, enemy, events, hits, sounds };
 }
@@ -98,4 +98,18 @@ test("the generator hall has a reachable chain pair in unoccupied cells", () => 
     assert.ok(![...walls,...crates,...enemies,...pickups].some(([a,b])=>x===a && z===b));
     assert.ok(Math.hypot(x-player[0],z-player[1])*TILE>6);
   }
+});
+
+test("a crate absorbs the blast that breaks it and shields other crates", () => {
+  const { level, barrels, hits } = fixture([cover]);
+  level.game.particles = { burst() {} };
+  const makeCrate = (x, box) => ({ box, active:true, solid:true, health:54, mesh:{ position:point(x), visible:true } });
+  const first = makeCrate(1.5, cover), second = makeCrate(3, {});
+  level.crates.push(first, second);
+  detonate(level, barrels[0]);
+  assert.equal(first.active, false);
+  assert.equal(first.solid, false);
+  assert.equal(first.mesh.visible, false);
+  assert.equal(second.health, 54);
+  assert.deepEqual(hits, []);
 });

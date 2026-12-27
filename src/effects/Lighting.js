@@ -17,9 +17,6 @@ export function floorOcclusion(level, bounds) {
   for (const [x, z] of level.data.walls) {
     ctx.fillRect((x - bounds.min[0]) * scale, (z - bounds.min[1]) * scale, scale, scale);
   }
-  for (const [x, z] of level.data.crates) {
-    ctx.fillRect((x - bounds.min[0]) * scale + 3, (z - bounds.min[1]) * scale + 3, 6, 6);
-  }
   return new THREE.CanvasTexture(canvas);
 }
 
@@ -128,6 +125,9 @@ export class Lighting {
     }
     for (const pickup of level.pickups) {
       if (pickup.active && level.zoneManager.isZoneVisible(pickup.mesh.userData.zoneId)) this.contact(pickup.mesh.position, 1.35);
+    }
+    for (const crate of level.crates) {
+      if (crate.active && level.zoneManager.isZoneVisible(crate.mesh.userData.zoneId)) this.contact(crate.mesh.position, 3.9);
     }
     for (const barrel of level.barrels) if (barrel.active) this.contact(barrel.mesh.position, 2.15);
     for (const station of level.scenery?.stations || []) this.contact(station.group.position, 3);

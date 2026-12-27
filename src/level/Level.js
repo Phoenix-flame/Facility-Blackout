@@ -5,6 +5,7 @@ import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
 import { cellCenter, distance2D, worldToCell } from "../shared/math.js";
 import { createMaterials, createZoneMaterials } from "./TextureFactory.js";
 import { BreakerStation } from "./BreakerStation.js";
+import { crateHealth, setCrateHealth } from "../combat/crates.js";
 import { detonate, updateFuses } from "../combat/blast.js";
 import { Door } from "./Door.js";
 import { Pickup } from "./Pickup.js";
@@ -42,6 +43,7 @@ export class Level {
     this.doors = [];
     this.pickups = [];
     this.barrels = [];
+    this.crates = [];
     this.props = [];
     this.landmarks = [];
     this.breakers = [];
@@ -143,7 +145,12 @@ export class Level {
     mesh.position.set(cellCenter(cell[0]), .85, cellCenter(cell[1]));
     mesh.userData.materialType = "concrete";
     this.addToZone(mesh, cell);
-    this.props.push({ mesh, radius:1.05, solid:true, type:"crate" });
+    // Keep decals and decorative children out of the collision footprint.
+    const box = new THREE.Box3().setFromObject(mesh);
+    const crate = { mesh, box, radius:1.05, solid:true, active:true, health:crateHealth, type:"crate" };
+    mesh.userData.crateIndex = this.crates.length;
+    this.crates.push(crate);
+    this.props.push(crate);
   }
 
   makeBarrel(cell) {
@@ -344,7 +351,7 @@ export class Level {
     for (const door of this.doors) if (!door.passable) boxes.push(door.box);
     for (const prop of this.props) {
       if (!prop.solid || prop.active === false || (ignoreBarrels && prop.type === "barrel")) continue;
-      boxes.push(new THREE.Box3().setFromObject(prop.mesh));
+      boxes.push(prop.box ?? new THREE.Box3().setFromObject(prop.mesh));
     }
     return boxes;
   }
@@ -608,6 +615,7 @@ export class Level {
       powerOn:this.powerOn, extractionUnlocked:this.extractionUnlocked, exitActive:this.exitActive, secretFound:this.secretFound,
       currentZone:this.zoneManager.currentId,
       mission:this.mission?.serialize(),
+      crateHealth:this.crates.map(crate => crate.health),
       brokenLamps:this.game.lowCostLights.map(light => !!light.userData.broken),
       onlineBreakers:this.breakers.filter(station => station.online).map(station => station.id),
       doors:this.doors.map(door => ({ id:door.id, state:door.state, openAmount:door.openAmount, timer:door.timer, unlocked:door.unlocked })),
@@ -651,6 +659,7 @@ export class Level {
       barrel.solid = barrel.active;
       barrel.mesh.visible = barrel.active;
     }
+    this.crates.forEach((crate, i) => setCrateHealth(crate, state.crateHealth?.[i] ?? crateHealth));
     this.game.lowCostLights.forEach((light, i) => this.setLampBroken(light, !!state.brokenLamps?.[i]));
     for (const station of this.breakers) station.setOnline(!!state.onlineBreakers?.includes(station.id));
     this.syncCircuitLights();

@@ -65,6 +65,14 @@ export function detonate(level, barrel) {
     if (!other.active || other.fuse || distance(origin, other.mesh.position) >= chainRadius) continue;
     if (!blockedByCover(origin, other.mesh.position, boxes)) other.fuse = .18;
   }
+
+  // Resolve cover against the pre-blast snapshot, even for crates that shatter.
+  for (const crate of level.crates) {
+    if (!crate.active) continue;
+    const strength = 1 - distance(origin, crate.mesh.position) / radius;
+    if (strength <= 0 || blockedByCover(origin, crate.mesh.position, boxes.filter(box => box !== crate.box))) continue;
+    damage.crate(crate, 180 * strength);
+  }
 }
 
 // Use game time, and advance existing fuses before starting the next wave.

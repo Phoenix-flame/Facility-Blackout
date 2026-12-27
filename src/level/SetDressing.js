@@ -44,7 +44,7 @@ export function dressLevel(level) {
     group.name = "Maintenance details";
     level.zoneManager.groups.get(zone.id).add(group);
     details.push(group);
-    const boxes = [], tubes = [];
+    const boxes = [], tubes = [], cases = [];
     const part = new THREE.Object3D();
     function box(x,y,z,w,h,d,color,yaw=0) {
       part.position.set(x,y,z);
@@ -63,12 +63,15 @@ export function dressLevel(level) {
     }
     const accent = zone.palette.accent;
     const here = ([x,z]) => level.zoneManager.zoneAtCell(x,z) === zone;
-    for (const [cx,cz] of level.data.crates.filter(here)) {
-      const x=cellCenter(cx), z=cellCenter(cz), y=level.floorHeight(x,z);
+    for (const crate of level.crates) {
+      if (crate.mesh.userData.zoneId !== zone.id) continue;
+      const {x,z} = crate.mesh.position, y=level.floorHeight(x,z);
+      const start = boxes.length;
       // A hard case with two catches left on top of a shipping crate.
       box(x,y+1.84,z,.95,.28,.59,0x283939);
       box(x,y+1.98,z,.94,.045,.58,accent);
       for (const s of [-1,1]) box(x+s*.29,y+1.92,z,.07,.17,.62,0x76807b);
+      cases.push({ crate, start, end:boxes.length });
       for (let i=0;i<8;i++) {
         const a=random.range(0,Math.PI*2), r=random.range(1.4,2.25);
         box(x+Math.cos(a)*r,y+.015+i*.002,z+Math.sin(a)*r,.33,.007,.47,
@@ -125,6 +128,15 @@ export function dressLevel(level) {
         batch.setMatrixAt(i,matrix);
         batch.setColorAt(i,new THREE.Color(color));
       });
+      if (instances === boxes) {
+        const hidden = new THREE.Matrix4().makeScale(0,0,0);
+        for (const { crate, start, end } of cases) {
+          crate.setCaseVisible = visible => {
+            for (let i=start;i<end;i++) batch.setMatrixAt(i, visible ? boxes[i][0] : hidden);
+            batch.instanceMatrix.needsUpdate = true;
+          };
+        }
+      }
       batch.receiveShadow = true;
       group.add(batch);
     }

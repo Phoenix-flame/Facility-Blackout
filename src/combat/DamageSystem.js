@@ -1,3 +1,5 @@
+import { setCrateHealth } from "./crates.js";
+
 export class DamageSystem {
   constructor(game) {
     this.game = game;
@@ -35,6 +37,17 @@ export class DamageSystem {
     const material = this.game.player.armor > 0 ? "armor" : "flesh";
     this.game.impacts.emit(material, context.point || this.game.player.position, context.intensity || 1);
     this.game.player.receiveDamage(amount, context.source);
+    return true;
+  }
+
+  crate(crate, amount, context = {}) {
+    if (!crate?.active || amount <= 0 || !this.claim(context.eventId)) return false;
+    setCrateHealth(crate, crate.health - amount);
+    this.game.impacts.emit("concrete", context.point || crate.mesh.position, context.intensity || 1);
+    if (!crate.active) {
+      this.game.particles.burst(crate.mesh.position, 0x947142, 22, 4.5, .15);
+      this.game.particles.burst(crate.mesh.position, 0x564f3c, 10, 3.2, .22);
+    }
     return true;
   }
 
