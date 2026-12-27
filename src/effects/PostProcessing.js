@@ -1,3 +1,4 @@
+import { ssaoShader } from "./ScreenSpaceAO.js";
 import * as THREE from "three";
 import { fogShader, fogUniforms, updateFog } from "./VolumetricFog.js";
 import { EmissiveBloom, bloomShader } from "./EmissiveBloom.js";
@@ -21,6 +22,7 @@ export class PostProcessing {
     const uniforms = {
       sceneColor:{ value:this.target.texture },
       useFog:{ value:true },
+      useAO:{ value:false },
       useBloom:{ value:false },
       bloomMap:{ value:null },
       sceneDepth:{ value:this.target.depthTexture },
@@ -43,8 +45,10 @@ export class PostProcessing {
         varying vec2 screenUV;
         uniform sampler2D sceneColor;
         ${fogShader}
+        ${ssaoShader}
         void main() {
           vec3 color = texture2D(sceneColor, screenUV).rgb;
+          if (useAO) color *= contactVisibility(screenUV);
           if (useFog) color = applyFog(color);
           if (useBloom) color += bloom(screenUV);
           gl_FragColor = vec4(color, 1.);
@@ -59,13 +63,14 @@ export class PostProcessing {
   render() {
     const { game, scene } = this.level;
     const { renderer, camera, settings } = game;
-    if (!settings.volumetricFog && !settings.bloom && !settings.aces) {
+    if (!settings.ssao && !settings.volumetricFog && !settings.bloom && !settings.aces) {
       renderer.render(scene, camera);
       return;
     }
     const { width, height } = renderer.domElement;
     const u = this.quad.material.uniforms;
     u.useFog.value = settings.volumetricFog;
+    u.useAO.value = settings.ssao;
     u.useBloom.value = settings.bloom;
     this.target.setSize(width, height);
     this.bloom.writeMask.value = settings.bloom;

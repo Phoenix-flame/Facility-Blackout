@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
   volume: .65,
   resolution: "640x360",
   shadows: true,
+  ssao: true,
   volumetricFog: true,
   lightShafts: true,
   bloom: true,
