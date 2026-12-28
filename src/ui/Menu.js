@@ -1,3 +1,4 @@
+import { drawBriefing } from "./Briefing.js";
 import { renderArchive, renderConsole } from "./FieldConsole.js";
 import { STORY } from "../data/story.js";
 import { GRAPHICS_PRESETS, graphicsPreset } from "../data/graphicsPresets.js";
@@ -51,6 +52,12 @@ export class Menu{
     this.launch = launch;
     const story = STORY[next.id];
     const index = CAMPAIGN.indexOf(next);
+    drawBriefing(next, launch?.solo);
+    const previous = launch ? launch.previous : this.game.travelOptions().previous;
+    const reward = document.querySelector("#reward");
+    reward.textContent = previous
+      ? `+1 SKILL POINT  /  ${previous.score} PTS  /  ${previous.bonuses} BONUS OBJECTIVES`
+      : `[J] FIELD KIT  /  ${index + 1} STARTING PT  /  [M] MAP`;
     const heading = launch ? (launch.solo ? "STANDALONE" : "ROLL CALL") : CAMPAIGN[index-1].name + " CLEARED";
     document.querySelector("#cleared").textContent = heading.toUpperCase() + "  /  " + (index + 1) + " OF " + CAMPAIGN.length;
     document.querySelector("#next-name").textContent = next.name.toUpperCase();
@@ -196,7 +203,8 @@ export class Menu{
     }
     const total = document.querySelector("#campaign-total");
     total.classList.toggle("hidden", game.solo);
-    total.textContent = `CAMPAIGN • ${game.previous.score + stats.score} PTS • ${game.formatTime(game.previous.time + stats.time)}`;
+    const bonuses = (game.previous.bonuses ?? 0) + stats.optionalCompleted;
+    total.textContent = `CAMPAIGN • ${game.previous.score + stats.score} PTS • ${game.formatTime(game.previous.time + stats.time)} • ${bonuses} BONUSES`;
     document.querySelector("#checkpoint-result-button").classList.toggle("hidden", !game.checkpoints.latest || victory);
     const rows = [
       ["SCORE", stats.score], ["TIME", game.formatTime(stats.time)],

@@ -44,6 +44,7 @@ export class Door {
         this.state = "opening";
         this.level.game.audio.tone("door", this.mesh.position);
         this.level.game.hud.notify("RED ACCESS ACCEPTED");
+        this.level.game.setObjective("Restore power at terminal T in Security");
       } else if (this.requiresPower && this.level.extractionUnlocked) {
         this.state = "opening";
         this.level.game.audio.tone("door", this.mesh.position);
@@ -65,7 +66,7 @@ export class Door {
       const allowed = this.level.zoneManager.zoneIdAtPosition(player.position) === this.unlockFrom;
       return allowed ? `[SPACE] UNLOCK ${this.vent ? "VENT" : "SHORTCUT"}` : `[SPACE] ${this.vent ? "VENT" : "SHORTCUT"} SEALED`;
     }
-    if (this.key) return "[SPACE] RED KEY REQUIRED";
+    if (this.key) return player.keys.has(this.key) ? "[E] UNLOCK CONTROL ROOM" : "RED KEY REQUIRED";
     if (this.requiresPower) return this.level.extractionUnlocked ? "[SPACE] OPERATE ELEVATOR" : "[SPACE] SECURITY OVERRIDE REQUIRED";
     return "[SPACE] OPERATE DOOR";
   }

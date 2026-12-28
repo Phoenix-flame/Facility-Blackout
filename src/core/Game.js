@@ -168,6 +168,7 @@ export class Game {
     if (checkpoint) this.restoreSnapshot(checkpoint.snapshot);
     else if (data.mission) this.equipChapter(options.inventory);
     if (data.mission) this.level.syncMission();
+    if (!checkpoint && this.chapter >= 3 && !this.weapons.owned[3]) this.weapons.unlock(3, 70);
     if (!checkpoint) {
       this.entry = this.checkpoints.clone({ id:"entry", label:data.name, snapshot:this.createSnapshot() });
       this.checkpoints.latest = this.entry;
@@ -241,7 +242,10 @@ export class Game {
   travelOptions() {
     return {
       chapter:this.chapter + 1,
-      previous:{ score:this.previous.score + this.stats.score, time:this.previous.time + this.stats.time },
+      previous:{
+        score:this.previous.score + this.stats.score, time:this.previous.time + this.stats.time,
+        bonuses:(this.previous.bonuses ?? 0) + this.stats.optionalCompleted
+      },
       inventory:{
         kit:this.kit.serialize(),
         health:this.player.health, armor:this.player.armor, charges:this.player.shield.charges,
@@ -353,7 +357,7 @@ export class Game {
   }
 
   onPickup(type) {
-    if (type === "red-key") this.setObjective("Unlock the red control-room door");
+    if (type === "red-key") this.setObjective("Unlock the red door in the northeast lab");
     else if (!this.level.mission && !this.level.powerOn && type === "weapon-pulse") this.setObjective("Reach the control room and restore terminal power");
     else if (type === "weapon-energy") this.completeOptionalObjective("energyRifle");
   }

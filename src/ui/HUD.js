@@ -33,7 +33,7 @@ export class HUD{
     this.root.querySelector("#objective small").textContent = this.game.solo ? "STANDALONE MISSION" : `CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
     this.minimapWrap.querySelector("small").textContent = data.mission
       ? { upload:"L / R  •  T SEND", rescue:"O  TANK • A / B  WARDS", drain:"W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
-      : "◇ BREAKER   ◆ ONLINE";
+      : "K KEY • T POWER • ◇ GRID";
     this.key.querySelector("small").textContent = data.mission ? "CHAPTER" : "RED KEY";
     this.key.querySelector("span").textContent = data.mission ? "0" + (index + 1) : "◆";
     this.key.classList.toggle("chapter", !!data.mission);
@@ -100,7 +100,7 @@ export class HUD{
         ctx.fillRect(enemy.position.x/TILE*scale-1, enemy.position.z/TILE*scale-1, 3, 3);
       }
     }
-    if (level.mission) {
+    {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = "bold 11px monospace";
@@ -110,7 +110,12 @@ export class HUD{
         ctx.fillStyle = color;
         ctx.fillText(text, (x+.5)*scale, (z+.5)*scale);
       };
-      for (const station of data.mission.stations) {
+      if (!level.mission) {
+        const key = level.pickups.find(p => p.type === "red-key");
+        if (key?.active) label(key.cell,"K","#ff746d");
+        label(data.switch.cell,"T",level.powerOn ? "#78ffb4" : "#ffcd76");
+      }
+      for (const station of data.mission?.stations ?? []) {
         label(station.cell, station.id, level.mission.completed.includes(station.id) ? "#78ffb4" : "#ffcd76");
       }
       label(data.exit.cell, "↑", level.exitActive ? "#78ffb4" : "#ff746d");

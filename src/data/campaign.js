@@ -111,6 +111,6 @@ const storm = deck({
 });
 
 export const CAMPAIGN = [
-  { ...LEVEL_DEFINITION, id:"facility", briefing:"Find the red key in south lab storage. Power the control terminal, start the override and hold the room. Take the extraction lift." },
+  { ...LEVEL_DEFINITION, id:"facility", briefing:"Find red key K in south lab storage. Power terminal T, start the override and hold the room. Take the extraction lift." },
   flood, ward, echo, signal, storm
 ];
