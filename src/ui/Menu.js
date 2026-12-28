@@ -8,6 +8,7 @@ const toggles = {
   bob:"bob", shake:"shake", shadows:"shadows", volumetricFog:"volumetric-fog",
   lightShafts:"light-shafts", lightning:"lightning", colorGrading:"color-grading",
   ssao:"ssao", parallax:"parallax", reflections:"reflections",
+  ssr:"ssr",
   minimap:"minimap-setting", enemySight:"enemy-sight", enemyDebug:"enemy-debug-setting",
   bloom:"bloom", aces:"aces", crosshair:"crosshair-setting", showFps:"fps-setting"
 };

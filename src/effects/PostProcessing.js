@@ -1,3 +1,5 @@
+import { screenRays } from "./ScreenRays.js";
+import { TILE } from "../data/worldConfig.js";
 import { ssaoShader } from "./ScreenSpaceAO.js";
 import * as THREE from "three";
 import { fogShader, fogUniforms, updateFog } from "./VolumetricFog.js";
@@ -36,6 +38,10 @@ export class PostProcessing {
       sceneColor:{ value:this.target.texture },
       useFog:{ value:true },
       useAO:{ value:false },
+      useSSR:{ value:false },
+      floorFinish:{ value:null },
+      floorNormals:{ value:null },
+      tileWidth:{ value:TILE },
       useBloom:{ value:false },
       bloomMap:{ value:null },
       sceneDepth:{ value:this.target.depthTexture },
@@ -61,8 +67,10 @@ export class PostProcessing {
         uniform sampler2D sceneColor;
         ${fogShader}
         ${ssaoShader}
+        ${screenRays}
         void main() {
           vec3 color = texture2D(sceneColor, screenUV).rgb;
+          if (useSSR) color = reflectedFloor(color, viewPoint(screenUV));
           if (useAO) color *= contactVisibility(screenUV);
           if (useFog) color = applyFog(color);
           if (useBloom) color += bloom(screenUV);
@@ -86,12 +94,20 @@ export class PostProcessing {
   render() {
     const { game, scene } = this.level;
     const { renderer, camera, settings } = game;
-    if (!settings.colorGrading && !settings.ssao && !settings.volumetricFog && !settings.bloom && !settings.aces) {
+    const u = this.quad.material.uniforms;
+    const { zoneManager, zoneMaterials, scenery, data } = this.level;
+    // Leave floodwater and the rooftop film to their planar reflectors.
+    u.useSSR.value = settings.ssr && !scenery?.water?.visible && !(data.id === "storm" && settings.reflections);
+    if (u.useSSR.value) {
+      const floor = zoneMaterials[zoneManager.currentId].floor;
+      u.floorFinish.value = floor.roughnessMap;
+      u.floorNormals.value = floor.normalMap;
+    }
+    if (!u.useSSR.value && !settings.colorGrading && !settings.ssao && !settings.volumetricFog && !settings.bloom && !settings.aces) {
       renderer.render(scene, camera);
       return;
     }
     const { width, height } = renderer.domElement;
-    const u = this.quad.material.uniforms;
     u.grade.value = settings.colorGrading;
     u.useFog.value = settings.volumetricFog;
     u.useAO.value = settings.ssao;
