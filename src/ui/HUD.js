@@ -62,5 +62,21 @@ export class HUD{
   setObjectiveProgress(value=null,label=""){const visible=value!==null;this.objectiveProgress.classList.toggle("hidden",!visible);if(!visible)return;this.objectiveProgress.querySelector("i").style.width=`${clamp(value,0,1)*100}%`;this.objectiveProgress.querySelector("b").textContent=label}
   notify(text,duration=2900){const n=document.createElement("div");n.className="notice";n.textContent=text;this.notices.appendChild(n);setTimeout(()=>n.remove(),duration)}
   damageFlash(amount,source){this.flashAmount=clamp(.18+amount/90,.18,.8);this.directionAmount=1;if(source){const dx=source.x-this.game.player.position.x,dz=source.z-this.game.player.position.z,angle=Math.atan2(dx,dz)-this.game.player.yaw;this.direction.style.transform=`rotate(${angle}rad)`}}
-  updateDebug(){const p=this.game.player,cell=`${Math.floor(p.position.x/TILE)}, ${Math.floor(p.position.z/TILE)}`,states={};for(const e of this.game.enemies.items)states[e.state]=(states[e.state]||0)+1;this.debug.textContent=`BUILD ${BUILD_VERSION} ${BUILD_ID}\nFPS ${this.fps.toFixed(0)}\nPOS ${p.position.x.toFixed(1)} ${p.position.z.toFixed(1)}\nCELL ${cell}\nENEMY ${Object.entries(states).map(v=>v.join(":"))}\nPROJECTILES ${this.game.projectiles.activeCount}\nPARTICLES ${this.game.particles.activeCount}`;this.debug.classList.remove("hidden")}
+  updateDebug() {
+    const { player, director, enemies, projectiles, particles } = this.game;
+    const { x, z } = player.position;
+    const states = {};
+    for (const enemy of enemies.items) states[enemy.state] = (states[enemy.state] || 0) + 1;
+    this.debug.textContent = [
+      `BUILD ${BUILD_VERSION} ${BUILD_ID}`,
+      `FPS ${this.fps.toFixed(0)}`,
+      `DIRECTOR ${director.mode.toUpperCase()} • PRESSURE ${Math.round(director.pressure*100)}%`,
+      `POS ${x.toFixed(1)} ${z.toFixed(1)}`,
+      `CELL ${Math.floor(x/TILE)}, ${Math.floor(z/TILE)}`,
+      `ENEMY ${Object.entries(states).map(v=>v.join(":"))}`,
+      `PROJECTILES ${projectiles.activeCount}`,
+      `PARTICLES ${particles.activeCount}`
+    ].join("\n");
+    this.debug.classList.remove("hidden");
+  }
 }

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added a combat director that staggers attacks across the campaign and adjusts reinforcement timing in the control room and Dead Air. The HUD warns you two seconds before reinforcements arrive.
+- Added live director mode and pressure to the debug panel.
+
 - Expanded the minimap with enemy facing, sight areas and a live spotted count. Press `M` to toggle the map or disable sight shading in Settings.
 - Added optional enemy debug visuals on `B`, including AI state, health, routes, last known targets and melee attack arcs.
 

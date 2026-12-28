@@ -162,6 +162,24 @@ Higher difficulties shorten reaction time and improve aim. They also affect how 
 | Operative | 0.45 s | 12 m | 2.6 s |
 | Nightmare | 0.32 s | 15 m | 3.8 s |
 
+### Combat director
+
+The director staggers enemies entering attack across all six chapters. It tracks health, recent damage, kills and threats in the active zone. Add `?debug=true` to see the current mode and pressure.
+
+- **Steady** spaces simultaneous attacks by 0.15 seconds.
+- **Push** narrows that gap to 0.08 seconds after a quick kill when health is high and pressure is low.
+- **Recover** widens the gap to 0.30 seconds and lengthens the cooldown between attacks or bursts by 35% after heavy damage, at low health or under sustained pressure.
+
+The first group arrives when you start the objective. Later waves can arrive early in Push if the previous group is clear. Recover or two or more surviving wave enemies delay reinforcements. The HUD gives a two-second warning that locks in the arrival time. Checkpoints preserve the countdown. In Dead Air, leaving the ring pauses both the upload and the countdown.
+
+| Encounter | Wave | Earliest | Normal | Latest |
+| --- | ---: | ---: | ---: | ---: |
+| Control room · 34 s override | 2 | 8 s | 11 s | 15 s |
+| Control room · 34 s override | 3 | 20 s | 23 s | 27 s |
+| Dead Air · 16 s upload | 2 | 6 s | 8 s | 10 s |
+
+Times are measured from the start of the objective. Enemy counts, damage, accuracy and mission timers stay fixed.
+
 ## Editing content
 
 ### Add an enemy
@@ -365,6 +383,7 @@ facility-blackout/
 │   ├── ambientOcclusion.test.mjs
 │   ├── campaign.test.mjs
 │   ├── campaignSave.test.mjs
+│   ├── combatDirector.test.mjs
 │   ├── enemyCombat.test.mjs
 │   ├── enemySimulation.js
 │   ├── fieldKit.test.mjs
@@ -386,7 +405,9 @@ facility-blackout/
     │   └── InputManager.js
     ├── combat/
     │   ├── blast.js
-    │   └── DamageSystem.js
+    │   ├── CombatDirector.js
+    │   ├── DamageSystem.js
+    │   └── reinforcements.js
     ├── data/
     │   ├── buildInfo.js
     │   ├── campaign.js
