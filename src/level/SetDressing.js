@@ -95,6 +95,8 @@ export function dressLevel(level) {
             cable(a,a.clone().setY(WALL_HEIGHT),.108,0x535f61);
             for (const h of [.45,2.65]) cable(a.clone().setY(h),a.clone().setY(h+.1),.138,accent);
           }
+        } else if ((x*7+z*13+dx+dz*3)%6===0) {
+          level.destruction.grille(zone,wx,wz,dx,dz,box,cable);
         }
       }
     }

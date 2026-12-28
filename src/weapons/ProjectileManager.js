@@ -22,7 +22,8 @@ export class ProjectileManager {
     const { level, damage, player, impacts } = this.game;
     const point = p.mesh.position;
     if (level.isSolidWorld(point.x,point.z,.12)) {
-      impacts.emit("concrete",point,.8);
+      const broken = level.destruction?.hit(point,p.damage);
+      impacts.emit(broken ? "metal" : "concrete",point,.8);
       return true;
     }
     const cover = level.crates.find(crate => crate.active && crate.box.distanceToPoint(point) <= p.radius);

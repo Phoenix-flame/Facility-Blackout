@@ -46,6 +46,7 @@ export class DamageSystem {
     setCrateHealth(crate, crate.health - amount);
     this.game.impacts.emit("concrete", context.point || crate.mesh.position, context.intensity || 1);
     if (!crate.active) {
+      this.game.level.destruction?.shatterCrate(crate,context.source);
       this.game.smokeAndDebris?.plume(crate.mesh.position,7,1.6,3,true);
       this.game.particles.burst(crate.mesh.position, 0x947142, 22, 4.5, .15);
       this.game.particles.burst(crate.mesh.position, 0x564f3c, 10, 3.2, .22);

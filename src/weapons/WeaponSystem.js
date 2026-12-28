@@ -213,6 +213,11 @@ export class WeaponSystem {
       }
     } else if (wall) {
       const { barrel, lampIndex, crateIndex } = wall.object.userData;
+      if (wall.object.userData.grille) {
+        this.game.level.destruction.hit(wall.point, damage);
+        this.game.impacts.emit("metal",wall.point,particlePower / 3);
+        return;
+      }
       if (lampIndex !== undefined) {
         this.game.level.setLampBroken(this.game.lowCostLights[lampIndex], true);
         this.game.impacts.emit("metal", wall.point, 1.6);
@@ -221,7 +226,7 @@ export class WeaponSystem {
       }
       if (crateIndex !== undefined) {
         const crate = this.game.level.crates[crateIndex];
-        this.game.damage.crate(crate, damage, { point:wall.point, intensity:particlePower / 3 });
+        this.game.damage.crate(crate, damage, { source:origin, point:wall.point, intensity:particlePower / 3 });
         if (crate.active) this.game.impacts.decals.impact(wall, this.current.id === "energy");
         return;
       }

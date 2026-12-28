@@ -1,3 +1,4 @@
+import { Destruction } from "./Destruction.js";
 import { advanceWaves } from "../combat/reinforcements.js";
 import { FINDS } from "../data/collectibles.js";
 import { applyParallax } from "../effects/Parallax.js";
@@ -63,7 +64,9 @@ export class Level {
       object.castShadow = object.geometry.type !== "PlaneGeometry";
     });
     for (const material of textured) applyParallax(material, game.settings);
+    this.destruction = new Destruction(this);
     this.details = dressLevel(this);
+    this.destruction.build();
     this.lighting = new Lighting(this);
     this.effects = new PostProcessing(this);
     this.wallBoxes = this.wallMeshes.map(mesh => new THREE.Box3().setFromObject(mesh));
@@ -418,6 +421,7 @@ export class Level {
     const visible = object => this.zoneManager.isZoneVisible(object.userData.zoneId);
     const targets = [
       ...this.wallMeshes.filter(visible),
+      ...this.destruction.batches.filter(visible),
       ...this.surfaces.filter(visible),
       ...this.game.lowCostLights.filter(light => !light.userData.broken && visible(light)).map(light => light.userData.bulb),
       ...this.doors.filter(door => !door.passable && visible(door.mesh)).map(door => door.mesh),
@@ -660,6 +664,7 @@ export class Level {
       powerOn:this.powerOn, extractionUnlocked:this.extractionUnlocked, exitActive:this.exitActive, secretFound:this.secretFound,
       currentZone:this.zoneManager.currentId,
       mission:this.mission?.serialize(),
+      grilles:this.destruction.serialize(),
       crateHealth:this.crates.map(crate => crate.health),
       brokenLamps:this.game.lowCostLights.map(light => !!light.userData.broken),
       onlineBreakers:this.breakers.filter(station => station.online).map(station => station.id),
@@ -704,6 +709,7 @@ export class Level {
       barrel.solid = barrel.active;
       barrel.mesh.visible = barrel.active;
     }
+    this.destruction.restore(state.grilles);
     this.crates.forEach((crate, i) => setCrateHealth(crate, state.crateHealth?.[i] ?? crateHealth));
     this.game.lowCostLights.forEach((light, i) => this.setLampBroken(light, !!state.brokenLamps?.[i]));
     for (const station of this.breakers) station.setOnline(!!state.onlineBreakers?.includes(station.id));
