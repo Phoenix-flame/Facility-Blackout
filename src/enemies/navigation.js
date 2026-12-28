@@ -10,10 +10,11 @@ export const waypointKey = ({x,z}) => Math.round(x/step) + "," + Math.round(z/st
 export function blocked(level, x, z, radius) {
   if (level.isSolidWorld(x,z,radius)) return true;
   return level.props.some(prop => {
-    if (!prop.active || !prop.solid) return false;
-    const center = prop.mesh.position;
-    const extent = (prop.type === "crate" ? .85 : .52) + radius;
-    return Math.abs(x-center.x) < extent && Math.abs(z-center.z) < extent;
+    if (prop.active === false || !prop.solid) return false;
+    const {min,max} = prop.box;
+    const dx = Math.max(0, min.x-x, x-max.x);
+    const dz = Math.max(0, min.z-z, z-max.z);
+    return dx*dx + dz*dz < radius*radius;
   });
 }
 

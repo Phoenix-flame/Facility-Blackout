@@ -47,7 +47,6 @@ export class BreakerStation {
     const casing = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.45, .4), shell);
     casing.userData.zoneId = this.zoneId;
     casing.userData.materialType = "metal";
-    level.props.push({ mesh:casing, solid:true, type:"breaker" });
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(1.52, 1.52), new THREE.MeshBasicMaterial({ map:this.face }));
     screen.position.set(0, .34, .21);
     this.lamp = new THREE.MeshBasicMaterial();
@@ -62,6 +61,8 @@ export class BreakerStation {
     grip.position.z = .31;
     this.lever.add(grip);
     this.group.add(casing, screen, this.lever);
+    casing.updateWorldMatrix(true, false);
+    level.props.push({ mesh:casing, box:new THREE.Box3().setFromObject(casing), solid:true, type:"breaker" });
     this.addServiceBay(sector, label.slice(-2));
     this.setOnline(false);
   }

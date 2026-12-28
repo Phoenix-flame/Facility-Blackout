@@ -131,18 +131,50 @@ export class EnemyManager {
     for (const enemy of this.items) if (enemy.alive && this.game.level.zoneManager.isPositionActive(enemy.position) && distance2D(enemy.position, position) < radius) enemy.alert(position);
   }
 
-  separation(enemy) {
-    const result = new THREE.Vector3();
+  avoidAllies(enemy, direction) {
+    const right = new THREE.Vector3(direction.z,0,-direction.x);
+    let closest = Infinity, dodge = 0;
     for (const other of this.items) {
       if (other === enemy || !other.alive) continue;
-      const distance = distance2D(enemy.position, other.position);
-      const range = enemy.radius + other.radius + .35;
-      if (distance > 0 && distance < range) {
-        result.add(new THREE.Vector3(enemy.position.x - other.position.x, 0, enemy.position.z - other.position.z)
-          .normalize().multiplyScalar(1 - distance / range));
-      }
+      const dx = other.position.x-enemy.position.x, dz = other.position.z-enemy.position.z;
+      const ahead = dx*direction.x + dz*direction.z;
+      const across = dx*right.x + dz*right.z;
+      const width = enemy.radius + other.radius + .18;
+      if (ahead <= 0 || ahead >= closest || ahead > width+1.25 || Math.abs(across) >= width) continue;
+      closest = ahead;
+      // Break ties deterministically so a column splits around a stationary attacker.
+      const side = Math.abs(across) < .05 ? (enemy.id%2 ? 1 : -1) : -Math.sign(across);
+      dodge = side * Math.min(1, (width+1.25-ahead) * (1-Math.abs(across)/width)*1.8);
     }
-    return result;
+    if (!dodge) return;
+    const clearance = side => {
+      const probe = enemy.position.clone().addScaledVector(right,side);
+      if (!clearRoute(this.game.level,enemy.position,probe,enemy.radius)) return -Infinity;
+      let space = .4;
+      for (const other of this.items) {
+        if (other !== enemy && other.alive) {
+          space = Math.min(space, distance2D(probe,other.position) - enemy.radius - other.radius);
+        }
+      }
+      return space;
+    };
+    const near = clearance(Math.sign(dodge)), far = clearance(-Math.sign(dodge));
+    if (far > near+.1) dodge *= -1;
+    else if (near === -Infinity) return;
+    direction.multiplyScalar(1-.8*Math.abs(dodge)).addScaledVector(right,dodge).clampLength(0,1);
+  }
+
+  keepSpacing(enemy, position) {
+    for (const other of this.items) {
+      if (other === enemy || !other.alive) continue;
+      const gap = enemy.radius + other.radius;
+      const distance = distance2D(position, other.position);
+      if (distance >= gap || distance < .001) continue;
+      const push = (gap-distance)/distance;
+      position.x += (position.x-other.position.x)*push;
+      position.z += (position.z-other.position.z)*push;
+      this.game.level.collision.resolve(position, enemy.radius);
+    }
   }
 
   spawnGroup(spawns, encounterTag = null) {

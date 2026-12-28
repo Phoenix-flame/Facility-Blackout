@@ -173,11 +173,12 @@ export class Enemy {
   }
 
   move(dt, direction, pace) {
-    direction.addScaledVector(this.manager.separation(this), 1.3).clampLength(0,1);
+    this.manager.avoidAllies(this, direction);
     const speed = this.config.speed * pace;
     this.velocity.x = damp(this.velocity.x, direction.x*speed, 9, dt);
     this.velocity.z = damp(this.velocity.z, direction.z*speed, 9, dt);
     const next = this.game.level.collision.moveCircle(this.position, this.velocity.clone().multiplyScalar(dt), this.radius);
+    this.manager.keepSpacing(this, next);
     this.position.x = next.x;
     this.position.z = next.z;
   }

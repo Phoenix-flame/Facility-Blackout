@@ -10,7 +10,7 @@ const level = {
 };
 
 test("a route around a live crate clears the whole body and shortens once it breaks", () => {
-  const crate = {type:"crate",active:true,solid:true,mesh:{position:{x:10,z:10}}};
+  const crate = {type:"crate",active:true,solid:true,box:{min:{x:9.15,z:9.15}, max:{x:10.85,z:10.85}}};
   const room = {...level,props:[crate]};
   const route = findRoute(room,enemy,goal,new Map());
   assert.ok(route.length>1);

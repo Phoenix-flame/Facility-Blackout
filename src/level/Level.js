@@ -162,7 +162,7 @@ export class Level {
     mesh.position.set(cellCenter(cell[0]), .68, cellCenter(cell[1]));
     mesh.userData.materialType = "metal";
     this.addToZone(mesh, cell);
-    const barrel = { mesh, health:42, fuse:0, active:true, radius:.58, type:"barrel", solid:true };
+    const barrel = { mesh, box:new THREE.Box3().setFromObject(mesh), health:42, fuse:0, active:true, radius:.58, type:"barrel", solid:true };
     mesh.userData.barrel = barrel;
     this.barrels.push(barrel);
     this.props.push(barrel);
