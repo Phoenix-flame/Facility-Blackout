@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { TILE } from "../data/worldConfig.js";
 import { distance2D, segmentSphere, cellCenter, worldToCell } from "../shared/math.js";
 import { waypointKey } from "./navigation.js";
+import { blockedByCover } from "../combat/blast.js";
 import { Enemy } from "./Enemy.js";
 
 export class EnemyManager {
@@ -30,6 +31,12 @@ export class EnemyManager {
       if (this.game.level.zoneManager.isPositionActive(enemy.position)) enemy.update(dt, time);
       else this.reserveWaypoint(enemy, null);
     }
+  }
+
+  clearSight(from, to) {
+    const level = this.game.level;
+    return level.hasLineOfSight(from, to) &&
+      !level.crates.some(crate => crate.active && blockedByCover(from, to, [crate.box]));
   }
 
   coordinateSquad() {

@@ -18,3 +18,17 @@ export function meleeConnects(enemy, distance, bearing) {
 export function leadTime(distance, speed, accuracy) {
   return Math.min(.38, distance / speed * .42 * accuracy);
 }
+
+// Resolve reactions before movement. Only a confirmed sighting permits combat.
+export function nextState(enemy, visible, distance, reaction) {
+  const { state, stateTime, alerted, lastKnown } = enemy;
+  if (state === "hurt" && stateTime < .22) return "hurt";
+  if (visible && !alerted) return "alert";
+  if (state === "alert" && stateTime < .28 * reaction) return "alert";
+  if (visible) return wantsAttack(enemy, distance) ? "attack" : "chase";
+  if (state === "suspicious" && stateTime < .42 * reaction) return "suspicious";
+  if (["chase","attack","hurt","alert","suspicious"].includes(state)) {
+    return lastKnown ? "investigate" : "idle";
+  }
+  return state;
+}

@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { ENEMY_TYPES } from "../data/enemyConfig.js";
 import { TILE } from "../data/worldConfig.js";
 import { attackPose, cycleLength, droneFall, heavyRecovery, smooth, turnDelta, windupTime } from "./motion.js";
-import { leadTime, meleeConnects, wantsAttack } from "./combat.js";
-import { findRoute } from "./navigation.js";
+import { leadTime, meleeConnects, nextState } from "./combat.js";
+import { blocked, findRoute } from "./navigation.js";
 import { createCharacter } from "./characters.js";
 import { damp, distance2D } from "../shared/math.js";
 
@@ -34,6 +34,7 @@ export class Enemy {
     this.lastKnown = null;
     this.alive = true;
     this.alerted = false;
+    this.hasContact = false;
     this.hitFlashTimer = 0;
     this.role = type === "sentry" ? "suppressor" : "assault";
     this.flankTarget = null;
@@ -61,6 +62,10 @@ export class Enemy {
     if (state === "attack") {
       this.attackCooldown = Math.max(this.attackCooldown, windupTime(this.type));
     }
+    if (state === "idle") {
+      this.alerted = false;
+      this.lastKnown = null;
+    }
     this.path.length = 0;
     this.pathTimer = 0;
     this.manager.reserveWaypoint(this, null);
@@ -77,13 +82,14 @@ export class Enemy {
   }
 
   hearSound(event) {
-    if (!this.alive || this.game.level.hasLineOfSight(this.position, this.game.player.position)) return;
+    if (!this.alive || this.state === "hurt" || this.hasContact) return;
     const distance = distance2D(this.position, event.position);
     const uncertainty = Math.max(.7, distance / Math.max(2, event.intensity * 5));
     const angle = this.game.random.range(0, Math.PI * 2);
     this.lastKnown = event.position.clone().add(new THREE.Vector3(Math.cos(angle) * uncertainty, 0, Math.sin(angle) * uncertainty));
+    if (blocked(this.game.level, this.lastKnown.x, this.lastKnown.z, this.radius)) this.lastKnown.copy(event.position);
     this.alerted = true;
-    this.setState("suspicious");
+    if (this.state !== "investigate") this.setState("suspicious");
   }
 
   update(dt, time) {
@@ -103,30 +109,30 @@ export class Enemy {
     this.pathTimer -= dt;
     const player = this.game.player;
     const distance = distance2D(this.position, player.position);
-    const visible = distance < this.config.detect && this.game.level.hasLineOfSight(this.position, player.position);
-    if (visible) {
+    this.hasContact = distance < this.config.detect && this.manager.clearSight(this.position, player.position);
+    this.setState(nextState(this, this.hasContact, distance, this.game.difficulty.reaction));
+    if (this.hasContact) {
       this.lastKnown = player.position.clone();
       this.alerted = true;
-      if (this.state !== "hurt") this.setState(wantsAttack(this, distance) ? "attack" : "chase");
-    } else if (this.alerted && this.state === "chase") {
-      if (this.lastKnown && distance2D(this.position, this.lastKnown) > 1) this.setState("search");
-      else this.setState("search");
     }
     switch (this.state) {
       case "idle": this.idle(dt, time); break;
-      case "alert": if (this.stateTime > this.game.difficulty.reaction * .35) this.setState("chase"); break;
-      case "suspicious": if (this.stateTime > this.game.difficulty.reaction * .45) this.setState("investigate"); break;
+      case "alert":
+      case "suspicious":
+        if (this.lastKnown) this.heading = Math.atan2(this.lastKnown.x-this.position.x, this.lastKnown.z-this.position.z);
+        break;
       case "investigate":
-        this.chase(dt, this.lastKnown);
-        if (this.lastKnown && distance2D(this.position, this.lastKnown) < .8) this.setState("search");
+      case "patrol":
+        if (!this.lastKnown || distance2D(this.position, this.lastKnown) < .75 || this.stateTime > 10) {
+          this.setState(this.alerted ? "search" : "idle");
+        } else this.chase(dt, this.lastKnown);
         break;
-      case "chase": this.chase(dt, player.position); break;
       case "search":
-        this.chase(dt, this.lastKnown);
-        if (this.stateTime > 6) { this.alerted = false; this.setState("idle"); }
+        this.heading += Math.cos(this.stateTime * 2.5) * dt * 2.9;
+        if (this.stateTime >= 2.6) this.setState("idle");
         break;
-      case "attack": this.attack(distance, visible); break;
-      case "hurt": if (this.stateTime > .22) this.setState(this.alerted ? "chase" : "idle"); break;
+      case "chase": this.chase(dt, this.lastKnown); break;
+      case "attack": this.attack(distance); break;
     }
     this.animate(dt, time, Math.hypot(this.position.x - startX, this.position.z - startZ));
     this.mesh.position.copy(this.position);
@@ -137,7 +143,7 @@ export class Enemy {
     if (this.stateTime > 2.5 && this.game.random.next() < dt * .08) this.setState("patrol");
     if (this.state === "patrol") {
       this.lastKnown = this.position.clone().add(new THREE.Vector3(this.game.random.range(-3, 3), 0, this.game.random.range(-3, 3)));
-      this.setState("search");
+      if (blocked(this.game.level, this.lastKnown.x, this.lastKnown.z, this.radius)) this.setState("idle");
     }
   }
 
@@ -168,8 +174,7 @@ export class Enemy {
     this.position.z = next.z;
   }
 
-  attack(distance, visible) {
-    if (!visible) { this.setState("search"); return; }
+  attack(distance) {
     const player = this.game.player;
     const bearing = Math.atan2(player.position.x - this.position.x, player.position.z - this.position.z);
     // Commit the last part of the swing. A sidestep or a backstep can bait a miss.
@@ -212,7 +217,7 @@ export class Enemy {
     origin.y += this.type === "sentry" ? .12 : 0;
     const lead = leadTime(distance2D(origin, player.position), speed, this.game.difficulty.accuracy);
     const target = player.position.clone().addScaledVector(player.velocity, lead);
-    if (!this.game.level.hasLineOfSight(origin, target)) target.copy(player.position);
+    if (!this.manager.clearSight(origin, target)) target.copy(player.position);
     const direction = target.sub(origin).normalize();
     direction.x += this.game.random.range(-.5, .5) * spread / this.game.difficulty.accuracy;
     direction.z += this.game.random.range(-.5, .5) * spread / this.game.difficulty.accuracy;
@@ -318,7 +323,7 @@ export class Enemy {
     const hurt = this.state === "hurt" ? Math.sin(Math.PI * Math.min(1, this.stateTime/.22) ** .55) : 0;
     if (this.config.ranged) {
       const tracking = this.state === "attack" || this.state === "chase";
-      const target = tracking ? this.game.player.position : null;
+      const target = tracking ? this.lastKnown : null;
       const yaw = target
         ? turnDelta(this.mesh.rotation.y, Math.atan2(target.x-this.position.x, target.z-this.position.z))
         : Math.sin(time*1.52+this.id)*.48;
