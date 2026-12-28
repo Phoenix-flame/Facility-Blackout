@@ -110,7 +110,7 @@ export class WeaponSystem {
 
   get spread() {
     const speed = saturate(this.game.player.velocity.length() / PLAYER.sprintSpeed);
-    return this.current.spread * (1 + .6 * speed + this.burst) * (1 - .55 * this.focus);
+    return this.current.spread * (this.game.kit?.has("steady") ? .7 : 1) * (1 + .6 * speed + this.burst) * (1 - .55 * this.focus);
   }
 
   get flash() {
@@ -183,6 +183,7 @@ export class WeaponSystem {
   }
 
   traceShot(origin, direction, damage, particlePower = 3) {
+    if (this.game.kit?.has("power")) damage *= 1.15;
     const wall = this.game.level.raycast(origin, direction, 80);
     const wallDistance = wall?.distance ?? 80;
     const enemyHit = this.game.enemies.raycast(origin, direction, wallDistance);
@@ -245,7 +246,9 @@ export class WeaponSystem {
     if (this.reloadTimer || this.switchTimer || count <= 0) return;
     this.charge = this.triggerBuffer = this.autoReloadDelay = 0;
     this.reloadCount = count;
-    this.reloadDuration = weapon.reload - (weapon.magazine - count) * (weapon.shellTime || 0);
+    const scale = this.game.kit?.has("loader") ? .8 : 1;
+    this.reloadShellTime = (weapon.shellTime || 0) * scale;
+    this.reloadDuration = weapon.reload * scale - (weapon.magazine - count) * this.reloadShellTime;
     this.reloadTimer = this.reloadDuration;
     this.game.audio.tone("reload");
   }
@@ -258,7 +261,7 @@ export class WeaponSystem {
     this.reloadTimer = Math.max(0, this.reloadTimer - dt);
     const { ammo, shellTime } = this.current;
     // A shell becomes usable as soon as the support hand seats it.
-    while (this.reloadCount && this.reloadTimer <= (this.reloadCount - 1) * (shellTime || 0)) {
+    while (this.reloadCount && this.reloadTimer <= (this.reloadCount - 1) * this.reloadShellTime) {
       const amount = shellTime ? 1 : this.reloadCount;
       this.magazines[this.index] += amount;
       this.reserve[ammo] -= amount;
@@ -276,6 +279,7 @@ export class WeaponSystem {
   }
 
   addAmmo(type, amount) {
+    if (this.game.kit?.has("salvage")) amount = Math.round(amount * 1.35);
     const weapon = WEAPONS.find(value => value.ammo === type);
     const max = weapon?.reserveMax ?? 200;
     if ((this.reserve[type] || 0) >= max) return false;
@@ -318,7 +322,7 @@ export class WeaponSystem {
       time, movement, stride:player.bobTime, focus:this.focus,
       swayX:this.swayX, swayY:this.swayY,
       switching:this.switchTimer / switchTime, reload:this.reloadProgress,
-      insert:this.reloadTimer && shellTime ? saturate(this.reloadCount - this.reloadTimer / shellTime) : 0,
+      insert:this.reloadTimer && shellTime ? saturate(this.reloadCount - this.reloadTimer / this.reloadShellTime) : 0,
       shotAge:this.shotAge, power:this.shotPower, flash:this.flash,
       ammo:this.magazines[this.displayIndex],
       charge:this.charge, heat:this.heat, overheated:this.overheated

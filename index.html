@@ -19,7 +19,7 @@
     <canvas id="weapon-canvas" width="320" height="180" aria-hidden="true"></canvas>
     <div id="damage-flash"></div><div id="vignette"></div>
     <section id="hud" class="hidden" aria-live="polite">
-      <div id="objective"><small>PRIMARY OBJECTIVE</small><em id="zone-name">GENERATOR &amp; MAINTENANCE</em><span id="objective-text">Find the red access key</span><div id="objective-progress" class="hidden"><i></i><b></b></div></div>
+      <div id="objective"><small>PRIMARY OBJECTIVE</small><em id="zone-name">GENERATOR &amp; MAINTENANCE</em><span id="kit-hint"></span><span id="objective-text">Find the red access key</span><div id="objective-progress" class="hidden"><i></i><b></b></div></div>
       <div id="shield-field" aria-hidden="true"></div>
       <div id="debug-panel" class="hidden"></div>
       <div id="notification-stack"></div>
@@ -102,6 +102,7 @@
       <header><small>SYSTEM INTERRUPT</small><h2>PAUSED</h2></header>
       <nav class="menu-actions">
         <button data-action="resume" class="primary">RESUME</button>
+        <button data-action="kit">FIELD KIT <kbd>J</kbd></button>
         <button data-action="restart-checkpoint">RESTART CHECKPOINT</button>
         <button data-action="restart-level">RESTART LEVEL</button>
         <button data-panel="settings">SETTINGS</button>
@@ -109,6 +110,16 @@
       </nav>
     </section>
 
+    <section id="kit-panel" class="screen compact panel">
+      <div class="kit-shell">
+        <header><small>OPERATIVE 07 / <span id="kit-chapter"></span></small><h2>FIELD KIT</h2></header>
+        <div class="kit-bar"><strong id="kit-points"></strong><button data-action="close-kit">RETURN [J]</button></div>
+        <p id="kit-objective"></p>
+        <p class="kit-guide">One point per chapter. Install a skill in the top row to open both upgrades below it.</p>
+        <div id="skill-tree"></div>
+        <details><summary>Mission briefing</summary><p id="kit-dispatch"></p></details>
+      </div>
+    </section>
     <section id="settings-panel" class="screen compact panel">
       <header><small>CONFIGURATION</small><h2>SETTINGS</h2></header>
       <div class="setting"><label for="sensitivity">MOUSE SENSITIVITY</label><input id="sensitivity" type="range" min="0.5" max="3" step="0.1" /></div>
@@ -144,7 +155,7 @@
 
     <section id="controls-panel" class="screen compact panel info-panel">
       <header><small>OPERATIVE HANDBOOK</small><h2>CONTROLS</h2></header>
-      <div class="control-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Fire / Charge</span><span><kbd>RMB</kbd> Focus</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE / E</kbd> Interact</span><span><kbd>R</kbd> Reload</span><span><kbd>1 2 3 4</kbd> Weapons</span><span><kbd>Q</kbd> Use shield charge</span><span><kbd>F</kbd> Flashlight</span><span><kbd>M</kbd> Minimap</span><span><kbd>T</kbd> Replay vault tones</span><span><kbd>P / ESC</kbd> Pause</span></div>
+      <div class="control-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Fire / Charge</span><span><kbd>RMB</kbd> Focus</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE / E</kbd> Interact</span><span><kbd>R</kbd> Reload</span><span><kbd>1 2 3 4</kbd> Weapons</span><span><kbd>Q</kbd> Use shield charge</span><span><kbd>F</kbd> Flashlight</span><span><kbd>M</kbd> Minimap</span><span><kbd>J</kbd> Field kit</span><span><kbd>T</kbd> Replay vault tones</span><span><kbd>P / ESC</kbd> Pause</span></div>
       <button data-action="back" class="primary">RETURN</button>
     </section>
 

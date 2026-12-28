@@ -1,3 +1,4 @@
+import { renderConsole } from "./FieldConsole.js";
 import { STORY } from "../data/story.js";
 import { GRAPHICS_PRESETS, graphicsPreset } from "../data/graphicsPresets.js";
 import { CAMPAIGN } from "../data/campaign.js";
@@ -53,13 +54,31 @@ export class Menu{
     document.querySelector("#transition").scrollTop = 0;
   }
 
+  openConsole() {
+    renderConsole(this.game);
+    this.show("kit-panel");
+  }
+
   bind() {
+    window.addEventListener("keydown", event => {
+      if (event.repeat || this.game.state !== "paused") return;
+      if (this.activeId() === "kit-panel" && ["KeyJ", "Escape"].includes(event.code)) {
+        if (event.code === "KeyJ") this.game.resume();
+        else this.show("pause-menu");
+      } else if (event.code === "KeyJ" && this.activeId() === "pause-menu") this.openConsole();
+    });
     document.addEventListener("click", async event => {
       const button = event.target.closest("button");
       if (!button) return;
       await this.game.audio.init();
       this.game.audio.tone("ui");
       const { action, panel, chapter } = button.dataset;
+      if (action === "kit") return this.openConsole();
+      if (action === "close-kit") return this.game.resume();
+      if (button.dataset.skill) {
+        if (this.game.learnSkill(button.dataset.skill)) renderConsole(this.game);
+        return;
+      }
       if (panel) {
         this.lastScreen = this.activeId();
         this.show(`${panel}-panel`);

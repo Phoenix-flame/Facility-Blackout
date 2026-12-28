@@ -70,3 +70,32 @@
 #result-screen h2 { font-size:clamp(44px,6.8vw,82px) }
 #chapters-panel h2 { font-size:clamp(42px,6vw,72px) }
 #chapters button { padding:12px; grid-template-columns:minmax(52px,21%) 1fr; gap:5px 13px }
+
+#kit-hint { display:block; font-size:11px; color:var(--amber); margin:4px 0 }
+#pause-menu,#kit-panel { align-content:safe center }
+#kit-panel { padding-block:24px; justify-content:center; grid-template-columns:minmax(0,960px) }
+.kit-shell { position:relative; z-index:1; display:grid; grid-template-columns:1fr auto; gap:10px 24px }
+.kit-shell header small { font-size:12px; letter-spacing:.2em; text-transform:uppercase }
+.kit-shell header h2 { font-size:clamp(34px,5vw,62px); line-height:1 }
+.kit-bar { display:flex; gap:18px; align-items:center; color:var(--amber) }
+.kit-shell button { cursor:pointer; padding:11px 14px; border:1px solid #395e50; background:#0a1a14 }
+.kit-shell button:is(:hover,:focus-visible):enabled { border-color:var(--branch,var(--acid)); background:#183328 }
+.kit-shell>p,.kit-shell details,#skill-tree { grid-column:1/-1; margin:0 }
+.kit-shell summary { cursor:pointer; color:var(--acid); text-transform:uppercase; font-weight:bold; padding-block:8px }
+.kit-guide,#kit-dispatch { font:14px/1.5 system-ui,sans-serif; color:#b4ccc1 }
+#kit-objective { color:var(--acid) }
+#skill-tree { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px }
+#skill-tree h3 { margin:6px 0 10px; text-transform:uppercase; letter-spacing:.14em; color:var(--branch) }
+#skill-tree button { position:relative; width:100%; min-height:97px; display:grid; gap:5px; text-align:left; border-left:3px solid var(--branch) }
+#skill-tree button+button { margin:10px 0 0 18px; width:calc(100% - 18px) }
+#skill-tree button+button::before { content:""; position:absolute; width:11px; height:calc(50% + 12px); bottom:50%; left:-14px; border:solid var(--branch); border-width:0 0 1px 1px }
+#skill-tree button:last-child::before { height:calc(100% + 15px) }
+#skill-tree button:disabled { cursor:default; border-color:#314038; background:#08100e; color:#a0ada6 }
+#skill-tree button.installed { background:#143026; color:var(--branch); border-color:var(--branch) }
+#skill-tree button span { font:14px/1.35 system-ui,sans-serif; color:#bfd1ca }
+#skill-tree button small { color:var(--branch); text-transform:uppercase; letter-spacing:.08em }
+@media(max-width:720px) {
+  #skill-tree { grid-template-columns:1fr }
+  .kit-shell { grid-template-columns:1fr }
+  .kit-bar { justify-content:space-between }
+}

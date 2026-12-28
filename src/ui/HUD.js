@@ -23,6 +23,11 @@ export class HUD{
     this.weaponState.classList.toggle("overheat", !loading && (w.overheated || w.heat > 75));
   }
 
+  updateKit() {
+    const points = this.game.kit.points;
+    document.querySelector("#kit-hint").textContent = "[J] FIELD KIT" + (points ? " • " + points + " PT" : "");
+  }
+
   setChapter(index, data) {
     this.root.querySelector("#objective small").textContent = this.game.solo ? "STANDALONE MISSION" : `CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
     this.minimapWrap.querySelector("small").textContent = data.mission

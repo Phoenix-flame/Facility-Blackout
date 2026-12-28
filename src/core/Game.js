@@ -1,3 +1,4 @@
+import { FieldKit } from "../progression/FieldKit.js";
 import { STORY } from "../data/story.js";
 import * as THREE from "three";
 import { DEFAULT_SETTINGS, DIFFICULTIES } from "../data/gameConfig.js";
@@ -96,6 +97,7 @@ export class Game {
     this.solo = checkpoint?.snapshot.solo ?? options.solo ?? false;
     this.previous = checkpoint?.snapshot.previous ?? options.previous ?? { score:0, time:0 };
     const data = CAMPAIGN[this.chapter];
+    this.kit = new FieldKit(this.chapter, checkpoint?.snapshot.kit ?? options.inventory?.kit);
     if (!checkpoint) {
       this.checkpoints.reset();
       this.random = new DeterministicRandom(Date.now());
@@ -117,6 +119,7 @@ export class Game {
     this.scene.fog = new THREE.FogExp2(0x07100d, .022);
     this.level = new Level(this.scene, data, this);
     this.player = new Player(this, data.player);
+    if (this.kit.has("vitals")) this.player.maxHealth += 25;
     this.audio.listener = this.player;
     this.weapons = new WeaponSystem(this, this.canvas);
     this.particles = new ParticleSystem(this.scene, this);
@@ -157,9 +160,21 @@ export class Game {
     this.menu.hideAll();
     this.hud.show(true);
     this.hud.setChapter(this.chapter, data);
+    this.hud.updateKit();
     if (!checkpoint && this.level.mission?.phrase) this.level.playPhrase();
     if (!checkpoint) this.hud.notify(`CHAPTER ${this.chapter + 1} — ${data.name.toUpperCase()}`);
     if (checkpoint) this.hud.notify(`CHECKPOINT RESTORED — ${checkpoint.label}`);
+  }
+
+  learnSkill(id) {
+    if (this.state !== "paused" || !this.kit.learn(id)) return false;
+    if (id === "vitals") {
+      this.player.maxHealth += 25;
+      this.player.health += 25;
+    }
+    if (id === "shield") this.player.shield.charges++;
+    this.hud.updateKit();
+    return true;
   }
 
   equipChapter(inventory) {
@@ -168,6 +183,9 @@ export class Game {
       this.player.health = Math.max(60, inventory.health);
       this.player.armor = inventory.armor;
       this.player.shield.charges = inventory.charges;
+      // Guarantee a usable primary even when the previous deck was rushed.
+      if (!this.weapons.owned[1]) this.weapons.unlock(1, 8);
+      if (!this.weapons.owned[2]) this.weapons.unlock(2, 30);
       this.weapons.addAmmo("cells", 36);
       this.weapons.addAmmo("shells", 8);
       this.weapons.addAmmo("pulse", 45);
@@ -200,6 +218,7 @@ export class Game {
       chapter:this.chapter + 1,
       previous:{ score:this.previous.score + this.stats.score, time:this.previous.time + this.stats.time },
       inventory:{
+        kit:this.kit.serialize(),
         health:this.player.health, armor:this.player.armor, charges:this.player.shield.charges,
         weapons:this.weapons.serialize()
       }
@@ -223,6 +242,11 @@ export class Game {
 
   update(dt, time) {
     if (this.state !== "playing") return;
+    if (this.input.consume("KeyJ")) {
+      this.pause();
+      this.menu.openConsole();
+      return;
+    }
     this.stats.time += dt;
     this.updateScheduledGameplay(dt);
     this.level.updateFuses(dt);
@@ -353,7 +377,7 @@ export class Game {
 
   createSnapshot() {
     return {
-      chapter:this.chapter, solo:this.solo, previous:this.previous,
+      chapter:this.chapter, solo:this.solo, previous:this.previous, kit:this.kit.serialize(),
       player:this.player.serialize(), weapons:this.weapons.serialize(), level:this.level.serialize(),
       enemies:this.enemies.serialize(), terminal:this.terminal.serialize(), stats:this.stats,
       objective:this.currentObjective, flashlightOn:this.flashlightOn,

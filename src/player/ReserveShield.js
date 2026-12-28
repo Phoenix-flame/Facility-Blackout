@@ -6,10 +6,10 @@ export class ReserveShield {
     this.remaining = 0;
   }
 
-  activate() {
+  activate(duration = DURATION) {
     if (this.charges === 0 || this.remaining > 0) return false;
     this.charges--;
-    this.remaining = DURATION;
+    this.remaining = duration;
     return true;
   }
 
@@ -19,6 +19,6 @@ export class ReserveShield {
 
   restore(state = {}) {
     this.charges = Math.max(0, Math.floor(state.charges || 0));
-    this.remaining = Math.max(0, Math.min(DURATION, state.remaining || 0));
+    this.remaining = Math.max(0, Math.min(7, state.remaining || 0));
   }
 }
