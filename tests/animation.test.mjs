@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Gait } from "../src/player/Gait.js";
+import { PLAYER } from "../src/data/playerConfig.js";
 import { attackPose, beltLength, cycleLength, droneFall, footStep, treadPose, turnDelta } from "../src/enemies/motion.js";
 
 test("feet stay planted for the stance phase and lift in alternating groups", () => {
@@ -46,4 +48,23 @@ test("falling drones bounce above their landing height and come to rest", () => 
   assert.equal(droneFall(impact,height), height);
   assert.ok(droneFall(impact+.08,height)<height);
   assert.equal(droneFall(impact+.3,height), height);
+});
+
+test("the operative's steps match distance at different frame rates and settle at a wall", () => {
+  for (const fps of [20, 60, 144]) {
+    const gait = new Gait();
+    let steps = 0;
+    for (const speed of [PLAYER.walkSpeed, PLAYER.sprintSpeed]) {
+      for (let i=0; i<fps; i++) {
+        if (gait.advance(speed/fps, 1/fps)) steps++;
+        assert.ok(Math.abs(gait.rise) <= .028);
+      }
+    }
+    assert.equal(steps, 6);
+    assert.ok(Math.abs(gait.phase - 21) < 1e-8);
+    assert.ok(gait.run > .99);
+    for (let i=0; i<fps; i++) assert.equal(gait.advance(0, 1/fps), false);
+    assert.equal(gait.steps, steps);
+    assert.ok(gait.movement < .001 && gait.run < .001);
+  }
 });

@@ -32,6 +32,7 @@ export class WeaponSystem {
     this.shotPower = 0;
     this.burst = 0;
     this.focus = 0;
+    this.brace = 0;
     this.swayX = this.swayY = 0;
     this.hitTimer = 0;
   }
@@ -93,6 +94,8 @@ export class WeaponSystem {
     const target = mouse.right && !this.reloadTimer && !this.switchTimer ? 1 : 0;
     const blend = 1 - Math.exp(-16 * dt);
     this.focus += (target - this.focus) * blend;
+    const bracing = mouse.left || this.shotAge < .17;
+    this.brace += ((bracing ? 1 : 0) - this.brace) * blend;
     if (Math.abs(this.focus - target) < .001) this.focus = target;
     const camera = this.game.camera;
     // Ease out from the previous zoom even if the new weapon has a different optic.
@@ -315,11 +318,13 @@ export class WeaponSystem {
 
   draw(time) {
     const { player, settings } = this.game;
-    const movement = settings.bob ? saturate(player.velocity.length() / PLAYER.sprintSpeed) : 0;
+    const { phase, movement, run } = player.gait;
     const shellTime = this.current.shellTime;
     drawViewWeapon(this.ctx, WEAPONS[this.displayIndex], {
       lighting:weaponLight(this.game,this.flash,this.current.color),
-      time, movement, stride:player.bobTime, focus:this.focus,
+      time, stride:phase, focus:this.focus,
+      movement:settings.bob ? movement : 0, run:settings.bob ? run*(1-this.brace) : 0,
+      breath:settings.bob ? Math.sin(time*1.95) * (1-movement) : 0,
       swayX:this.swayX, swayY:this.swayY,
       switching:this.switchTimer / switchTime, reload:this.reloadProgress,
       insert:this.reloadTimer && shellTime ? saturate(this.reloadCount - this.reloadTimer / this.reloadShellTime) : 0,

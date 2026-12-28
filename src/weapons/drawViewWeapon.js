@@ -220,13 +220,18 @@ export function drawViewWeapon(ctx, weapon, state) {
   const pump = Math.sin(Math.PI * unit((shotAge-.17)/.43));
   const drop = Math.sin(switching * Math.PI) ** 2;
   const lean = Math.sin(Math.PI * reload);
-  const sway = Math.sin(stride) * movement * (1-focus);
-  const x = 160 + (1-focus)*22 + sway*6 + state.swayX + lean*15;
-  const y = 176 - focus*10 + Math.abs(Math.cos(stride))*movement*(1-focus)*5
+  // Let the hands trail the head by part of a step and brace for the shot.
+  const relaxed = (1-focus) * (1-lean) * (1-drop);
+  const run = state.run * relaxed;
+  const breath = state.breath * relaxed;
+  const sway = Math.sin(stride-.36) * movement * relaxed;
+  const bounce = .5 + .5*Math.cos(2*stride-.48);
+  const x = 160 + (1-focus)*22 + sway*(4+run*3) - run*8 + state.swayX + lean*15;
+  const y = 176 - focus*10 + bounce*movement*relaxed*(3+3*run) + run*9 + breath*1.35
     + state.swayY + drop*100 - lean*5 - kick*weapon.recoil*9;
   ctx.save();
-  ctx.translate(Math.round(x),Math.round(y));
-  ctx.rotate(.035*sway - .39*lean + .16*drop + .075*kick*weapon.recoil);
+  ctx.translate(x,y);
+  ctx.rotate(.035*sway - .18*run + .008*breath - .39*lean + .16*drop + .075*kick*weapon.recoil);
   const scale = 1 + .1*focus + .12*kick*weapon.recoil;
   ctx.scale(scale,scale);
   const grip = heavy ? (weapon.id === "pulse" ? 29 : 37) : 18;
