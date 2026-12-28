@@ -32,7 +32,7 @@ export class EnemyManager {
     this.coordinationTimer -= dt;
     if (this.coordinationTimer <= 0) {
       this.coordinateSquad();
-      this.coordinationTimer = .45;
+      this.coordinationTimer = this.game.difficulty.reportInterval;
     }
   }
 
@@ -47,7 +47,7 @@ export class EnemyManager {
     const observers = squad.filter(enemy => enemy.hasContact && enemy.lastKnown);
     for (const ally of squad) {
       if (ally.hasContact || ally.state === "hurt") continue;
-      const spotter = observers.find(other => distance2D(ally.position,other.position) < 12 &&
+      const spotter = observers.find(other => distance2D(ally.position,other.position) < this.game.difficulty.reportRange &&
         this.clearSight(ally.position, other.position));
       // Share a snapshot, never a live reference or a second-hand report.
       if (spotter && (!ally.alerted || !ally.lastKnown || distance2D(ally.lastKnown,spotter.lastKnown) > 1)) {

@@ -134,7 +134,7 @@ export class Enemy {
         break;
       case "search":
         this.heading += Math.cos(this.stateTime * 2.5) * dt * 2.9;
-        if (this.stateTime >= 2.6) this.setState("idle");
+        if (this.stateTime >= this.game.difficulty.searchTime) this.setState("idle");
         break;
       case "chase": this.chase(dt, this.lastKnown); break;
       case "attack":

@@ -95,6 +95,23 @@ function simulate(fps) {
   run(4);
   check(!crawler.flankTarget && hits, "crawler never closed for a strike");
 
+  // An observer can warn a nearby ally outside that ally's own sight range.
+  // When the observer loses contact the report must stay at the original spot.
+  for (const [name,difficulty] of Object.entries(DIFFICULTIES)) {
+    game.difficulty = difficulty;
+    const scout = reset("sentry",10);
+    const listener = add("crawler",20);
+    run(.1);
+    check(!listener.hasContact && listener.alerted === (name !== "Recruit"), name+" report distance");
+    scout.alive = false;
+    player.position.x += 3;
+    run(.5);
+    if (listener.alerted) check(listener.lastKnown.x === 10, "report followed an unseen player");
+    listener.setState("search");
+    run(2);
+    check((listener.state === "idle") === (name === "Recruit"), name+" search time");
+  }
+  game.difficulty = DIFFICULTIES.Operative;
   reset("heavy",4);
   for (const distance of [6,8,10]) add("crawler",distance);
   run(6);
