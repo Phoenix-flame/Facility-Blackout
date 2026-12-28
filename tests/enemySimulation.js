@@ -1,6 +1,7 @@
 // Run from the game's browser console with the existing Three.js import map:
 // (await import("./tests/enemySimulation.js")).runEnemySimulation()
 import * as THREE from "three";
+import { CombatDirector } from "../src/combat/CombatDirector.js";
 import { Enemy } from "../src/enemies/Enemy.js";
 import { EnemyManager } from "../src/enemies/EnemyManager.js";
 import { Level } from "../src/level/Level.js";
@@ -14,11 +15,11 @@ function simulate(fps) {
     if (!condition) throw new Error(`${fps} FPS: ${message}`);
   }
   const level = Object.create(Level.prototype);
-  const player = {position:new THREE.Vector3(),velocity:new THREE.Vector3(),radius:.42};
+  const player = {health:100,maxHealth:100,position:new THREE.Vector3(),velocity:new THREE.Vector3(),radius:.42};
   let hits, shots, crateHits = 0;
   const game = {
     player, level, difficulty:DIFFICULTIES.Operative, random:new DeterministicRandom(11),
-    stats:{time:0}, audio:{tone() {}}, particles:{burst() {}},
+    director:new CombatDirector(), stats:{time:0,damageReceived:0,enemiesDefeated:0}, audio:{tone() {}}, particles:{burst() {}},
     damage:{player() { hits++; }, crate() { crateHits++; }, createId() {}},
     projectiles:{spawn() { shots++; }}
   };
@@ -28,6 +29,7 @@ function simulate(fps) {
     props:[], crates:[], wallBoxes:[], collision:new CollisionSystem(level)
   });
   const squad = new EnemyManager(game);
+  game.enemies = squad;
   function add(type, distance) {
     const enemy = new Enemy(squad,[2,2],type);
     squad.items.push(enemy);
@@ -37,6 +39,7 @@ function simulate(fps) {
   }
   function reset(type, distance) {
     squad.clear();
+    game.director.restore();
     squad.enemyIdCounter = 0;
     player.position.set(10,1.68,10);
     hits = shots = 0;
@@ -45,6 +48,7 @@ function simulate(fps) {
   function run(seconds) {
     for (let i=0; i<Math.round(seconds*fps); i++) {
       game.stats.time += 1/fps;
+      game.director.update(1/fps,game);
       squad.update(1/fps,game.stats.time);
     }
   }

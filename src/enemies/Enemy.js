@@ -63,7 +63,7 @@ export class Enemy {
       this.burstShots = 0;
     }
     if (state === "attack") {
-      this.attackCooldown = Math.max(this.attackCooldown, windupTime(this.type));
+      this.attackCooldown = Math.max(this.attackCooldown, windupTime(this.type)) + this.game.director.openingDelay();
     }
     if (state === "idle") {
       this.alerted = false;
@@ -216,7 +216,7 @@ export class Enemy {
     this.heading = this.lockedYaw ?? bearing;
     if (this.type === "sentry") return this.suppress(player);
     if (this.attackCooldown > 0) return;
-    this.attackCooldown = this.config.cooldown / this.game.difficulty.rate;
+    this.attackCooldown = this.config.cooldown * this.game.director.recoveryScale / this.game.difficulty.rate;
     this.attackAge = 0;
     this.attackSide *= -1;
     if (this.config.ranged) this.fireProjectile(player, .08, 8.5);
@@ -233,7 +233,7 @@ export class Enemy {
     if (this.attackCooldown <= 0 && this.burstShots <= 0) {
       this.burstShots = 6;
       this.burstTimer = 0;
-      this.attackCooldown = this.config.cooldown / this.game.difficulty.rate;
+      this.attackCooldown = this.config.cooldown * this.game.director.recoveryScale / this.game.difficulty.rate;
     }
     if (this.burstShots > 0 && this.burstTimer <= 0) {
       this.attackAge = 0;

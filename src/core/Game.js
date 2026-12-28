@@ -10,6 +10,7 @@ import { InputManager } from "./InputManager.js";
 import { CheckpointManager } from "./CheckpointManager.js";
 import { DeterministicRandom } from "./DeterministicRandom.js";
 import { GameTime } from "./GameTime.js";
+import { CombatDirector } from "../combat/CombatDirector.js";
 import { DamageSystem } from "../combat/DamageSystem.js";
 import { Level } from "../level/Level.js";
 import { Player } from "../player/Player.js";
@@ -145,6 +146,7 @@ export class Game {
     this.particles = new ParticleSystem(this.scene, this);
     this.impacts = new ImpactSystem(this);
     this.explosions = new ExplosionSystem(this);
+    this.director = new CombatDirector();
     this.damage = new DamageSystem(this);
     this.projectiles = new ProjectileManager(this.scene, this);
     this.level.effects.bloom.registerMaterial(this.projectiles.material);
@@ -290,6 +292,7 @@ export class Game {
     this.perception.update(dt);
     this.player.update(dt, this.input);
     this.weapons.update(dt, this.input, time);
+    this.director.update(dt, this);
     this.enemies.update(dt, time);
     this.projectiles.update(dt);
     this.particles.update(dt);
@@ -424,12 +427,13 @@ export class Game {
       enemies:this.enemies.serialize(), terminal:this.terminal.serialize(), stats:this.stats,
       objective:this.currentObjective, flashlightOn:this.flashlightOn,
       randomState:this.random.serialize(), time:this.time.serialize(),
-      perception:this.perception.serialize(), damage:this.damage.serialize()
+      director:this.director.serialize(), perception:this.perception.serialize(), damage:this.damage.serialize()
     };
   }
 
   restoreSnapshot(snapshot) {
     this.stats = JSON.parse(JSON.stringify(snapshot.stats));
+    this.director.restore(snapshot.director, this.stats);
     this.level.restore(snapshot.level);
     this.enemies.restore(snapshot.enemies);
     this.player.restore(snapshot.player);
@@ -512,7 +516,7 @@ export class Game {
     for (const resource of resources) resource.dispose();
     if (this.enemies) this.enemies.clear();
     if (this.level) this.level.dispose();
-    this.level = this.player = this.weapons = this.enemies = this.projectiles = this.particles = this.terminal = this.perception = this.damage = this.impacts = null;
+    this.level = this.player = this.weapons = this.enemies = this.projectiles = this.particles = this.terminal = this.perception = this.director = this.damage = this.impacts = null;
     this.scene.clear();
     this.scheduledGameplay = [];
     this.lowCostLights = [];
