@@ -2,7 +2,7 @@ import { windupTime } from "../src/enemies/motion.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ENEMY_TYPES } from "../src/data/enemyConfig.js";
-import { leadTime, meleeConnects, nextState, wantsAttack } from "../src/enemies/combat.js";
+import { droneSteering, leadTime, meleeConnects, nextState, wantsAttack } from "../src/enemies/combat.js";
 
 test("melee stays committed to a swing, but stepping out or circling dodges it", () => {
   for (const type of ["heavy", "crawler"]) {
@@ -43,4 +43,15 @@ test("first contact respects reaction time, then losing sight breaks an attack",
   enemy.state = "hurt";
   enemy.stateTime = .12;
   assert.equal(nextState(enemy,true,5,1),"hurt");
+});
+
+test("drones strafe at range, retreat when hurt and close a large gap", () => {
+  const left = droneSteering(6,1,-1);
+  const right = droneSteering(6,1,1);
+  assert.equal(left.forward,0);
+  assert.equal(left.lateral,-right.lateral);
+  assert.ok(right.lateral>0);
+  assert.ok(droneSteering(3,1,1).forward<0);
+  assert.ok(droneSteering(6,.3,1).forward<0);
+  assert.ok(droneSteering(9,.3,1).forward>0);
 });

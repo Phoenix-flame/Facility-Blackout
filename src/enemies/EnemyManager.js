@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { TILE } from "../data/worldConfig.js";
 import { distance2D, segmentSphere, cellCenter, worldToCell } from "../shared/math.js";
-import { waypointKey } from "./navigation.js";
+import { clearRoute, waypointKey } from "./navigation.js";
 import { blockedByCover } from "../combat/blast.js";
 import { Enemy } from "./Enemy.js";
 
@@ -21,15 +21,18 @@ export class EnemyManager {
   nextEnemyId() { return ++this.enemyIdCounter; }
 
   update(dt, time) {
+    for (const enemy of this.items) {
+      this.game.level.zoneManager.updateActor(enemy);
+      if (this.game.level.zoneManager.isPositionActive(enemy.position)) enemy.update(dt, time);
+      else {
+        enemy.hasContact = false;
+        this.reserveWaypoint(enemy, null);
+      }
+    }
     this.coordinationTimer -= dt;
     if (this.coordinationTimer <= 0) {
       this.coordinateSquad();
       this.coordinationTimer = .45;
-    }
-    for (const enemy of this.items) {
-      this.game.level.zoneManager.updateActor(enemy);
-      if (this.game.level.zoneManager.isPositionActive(enemy.position)) enemy.update(dt, time);
-      else this.reserveWaypoint(enemy, null);
     }
   }
 
@@ -40,32 +43,53 @@ export class EnemyManager {
   }
 
   coordinateSquad() {
-    const active = enemy => this.game.level.zoneManager.isPositionActive(enemy.position);
-    const suppressor = this.items.find(enemy => enemy.alive && active(enemy) && enemy.type === "sentry" && ["attack", "chase"].includes(enemy.state));
-    for (const enemy of this.items) {
-      if (!enemy.alive || enemy.type === "sentry") continue;
-      enemy.role = "assault";
-      enemy.flankTarget = null;
+    const squad = this.items.filter(enemy => enemy.alive && this.game.level.zoneManager.isPositionActive(enemy.position));
+    const observers = squad.filter(enemy => enemy.hasContact && enemy.lastKnown);
+    for (const ally of squad) {
+      if (ally.hasContact || ally.state === "hurt") continue;
+      const spotter = observers.find(other => distance2D(ally.position,other.position) < 12 &&
+        this.clearSight(ally.position, other.position));
+      // Share a snapshot, never a live reference or a second-hand report.
+      if (spotter && (!ally.alerted || !ally.lastKnown || distance2D(ally.lastKnown,spotter.lastKnown) > 1)) {
+        ally.alert(spotter.lastKnown);
+      }
     }
-    if (!suppressor) return;
-    suppressor.role = "suppressor";
-    const candidates = this.items.filter(enemy => enemy.alive && active(enemy) && enemy !== suppressor && enemy.type !== "heavy")
-      .sort((a, b) => distance2D(a.position, this.game.player.position) - distance2D(b.position, this.game.player.position));
-    const flanker = candidates[0];
-    if (!flanker) return;
-    const player = this.game.player.position;
-    const fromSuppressor = new THREE.Vector3(player.x - suppressor.position.x, 0, player.z - suppressor.position.z).normalize();
-    const side = flanker.id % 2 ? 1 : -1;
-    const flank = new THREE.Vector3(-fromSuppressor.z * side, 0, fromSuppressor.x * side).multiplyScalar(7).add(player);
-    if (!this.game.level.isSolidWorld(flank.x, flank.z, flanker.radius)) {
-      flanker.role = "flanker";
-      flanker.flankTarget = flank;
-      if (!["hurt", "attack"].includes(flanker.state)) flanker.setState("chase");
+
+    const sentry = observers.find(enemy => enemy.type === "sentry" && enemy.state === "attack");
+    for (const ally of squad) {
+      if (!ally.flankTarget) continue;
+      if (!sentry || ally.state !== "chase" || distance2D(ally.position, ally.flankTarget) < .7 ||
+          distance2D(ally.flankTarget,sentry.lastKnown) > 6 || ally.flankCooldown < 3) {
+        ally.role = "assault";
+        ally.flankTarget = null;
+        ally.pathTimer = 0;
+      }
+    }
+    if (!sentry || squad.some(enemy => enemy.flankTarget)) return;
+    const target = sentry.lastKnown;
+    const axis = target.clone().sub(sentry.position).setY(0).normalize();
+    const candidates = observers.filter(enemy => enemy.type === "crawler" && enemy.state === "chase" &&
+      enemy.flankCooldown <= 0 && distance2D(enemy.position,target) > 4)
+      .sort((a,b) => distance2D(a.position,target) - distance2D(b.position,target));
+    for (const ally of candidates) {
+      const options = [-1,1].map(side => target.clone().addScaledVector(axis,-1.5)
+        .add(new THREE.Vector3(-axis.z,0,axis.x).multiplyScalar(3*side)));
+      options.sort((a,b) => distance2D(a,ally.position) - distance2D(b,ally.position));
+      const level = this.game.level;
+      const flank = options.find(point => level.zoneManager.isPositionActive(point) &&
+        clearRoute(level,ally.position,point,ally.radius) && clearRoute(level,point,target,ally.radius));
+      if (!flank) continue;
+      ally.role = "flanker";
+      ally.flankTarget = flank;
+      ally.flankCooldown = 6;
+      ally.pathTimer = 0;
+      break;
     }
   }
 
   tacticalTarget(enemy, fallback) {
-    return enemy.role === "flanker" && enemy.flankTarget ? enemy.flankTarget : fallback;
+    if (!enemy.flankTarget || distance2D(enemy.position, fallback) < 2.5) return fallback;
+    return enemy.flankTarget;
   }
 
   reserveWaypoint(enemy, waypoint) {
@@ -197,6 +221,7 @@ export class EnemyManager {
       enemy.state = state.state || "idle";
       enemy.stateTime = state.stateTime || 0;
       enemy.alerted = !!state.alerted;
+      enemy.hasContact = !!state.hasContact;
       enemy.lastKnown = state.lastKnown ? new THREE.Vector3().fromArray(state.lastKnown) : null;
       enemy.attackCooldown = state.attackCooldown || 0;
       enemy.lockedYaw = state.lockedYaw ?? null;
@@ -207,6 +232,9 @@ export class EnemyManager {
       enemy.pathTimer = 0;
       enemy.role = state.role || (enemy.type === "sentry" ? "suppressor" : "assault");
       enemy.flankTarget = state.flankTarget ? new THREE.Vector3().fromArray(state.flankTarget) : null;
+      enemy.flankCooldown = state.flankCooldown ?? 0;
+      enemy.strafeSide = state.strafeSide ?? enemy.strafeSide;
+      enemy.strafeTimer = state.strafeTimer ?? 0;
       const motion = state.motion;
       if (motion) {
         enemy.stride = motion.stride;
@@ -230,5 +258,6 @@ export class EnemyManager {
     for (const enemy of this.items) enemy.mesh.parent?.remove(enemy.mesh);
     this.items.length = 0;
     this.reservations.clear();
+    this.coordinationTimer = 0;
   }
 }

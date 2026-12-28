@@ -32,3 +32,11 @@ export function nextState(enemy, visible, distance, reaction) {
   }
   return state;
 }
+
+// In the firing band, trade forward speed for lateral movement. Damaged
+// drones open a wider gap and leave a little room before their range limit.
+export function droneSteering(distance, healthFraction, side) {
+  const preferred = healthFraction < .4 ? 7.4 : 6;
+  const forward = Math.max(-1, Math.min(.8, (distance-preferred)*.55));
+  return { forward, lateral:side * (.72 - .36*Math.abs(forward)) };
+}

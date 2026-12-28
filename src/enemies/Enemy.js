@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { ENEMY_TYPES } from "../data/enemyConfig.js";
 import { TILE } from "../data/worldConfig.js";
 import { attackPose, cycleLength, droneFall, heavyRecovery, smooth, turnDelta, windupTime } from "./motion.js";
-import { leadTime, meleeConnects, nextState } from "./combat.js";
-import { blocked, findRoute } from "./navigation.js";
+import { droneSteering, leadTime, meleeConnects, nextState } from "./combat.js";
+import { blocked, clearRoute, findRoute } from "./navigation.js";
 import { createCharacter } from "./characters.js";
 import { damp, distance2D } from "../shared/math.js";
 
@@ -38,6 +38,9 @@ export class Enemy {
     this.hitFlashTimer = 0;
     this.role = type === "sentry" ? "suppressor" : "assault";
     this.flankTarget = null;
+    this.flankCooldown = 0;
+    this.strafeSide = this.id % 2 ? 1 : -1;
+    this.strafeTimer = 0;
     this.reservedCell = null;
     this.materialType = ["drone", "sentry"].includes(type) ? "armor" : "flesh";
     this.rig = createCharacter(type, this.config);
@@ -102,6 +105,8 @@ export class Enemy {
     if (!this.alive) return this.updateDeath(dt);
     const startX = this.position.x, startZ = this.position.z;
     this.stateTime += dt;
+    this.flankCooldown -= dt;
+    this.strafeTimer -= dt;
     this.staggerCooldown -= dt;
     this.attackCooldown -= dt;
     this.attackAge += dt;
@@ -132,7 +137,10 @@ export class Enemy {
         if (this.stateTime >= 2.6) this.setState("idle");
         break;
       case "chase": this.chase(dt, this.lastKnown); break;
-      case "attack": this.attack(distance); break;
+      case "attack":
+        this.attack(distance);
+        if (this.type === "drone") this.strafe(dt, distance);
+        break;
     }
     this.animate(dt, time, Math.hypot(this.position.x - startX, this.position.z - startZ));
     this.mesh.position.copy(this.position);
@@ -172,6 +180,29 @@ export class Enemy {
     const next = this.game.level.collision.moveCircle(this.position, this.velocity.clone().multiplyScalar(dt), this.radius);
     this.position.x = next.x;
     this.position.z = next.z;
+  }
+
+  strafe(dt, distance) {
+    if (this.strafeTimer <= 0) {
+      this.strafeSide *= -1;
+      this.strafeTimer = this.game.random.range(1.5, 2.7);
+    }
+    const {forward,lateral} = droneSteering(distance, this.health/this.maxHealth, this.strafeSide);
+    const sin = Math.sin(this.heading), cos = Math.cos(this.heading);
+    const direction = new THREE.Vector3();
+    const level = this.game.level;
+    // Look ahead before strafing into a corner, cover, or an inactive zone.
+    for (const side of [1,-1,0]) {
+      direction.set(sin*forward + cos*lateral*side, 0, cos*forward - sin*lateral*side);
+      const ahead = this.position.clone().addScaledVector(direction, 1.15);
+      if (level.zoneManager.isPositionActive(ahead) && clearRoute(level,this.position,ahead,this.radius)
+          && this.manager.clearSight(ahead,this.lastKnown)) {
+        if (side < 0) this.strafeSide *= -1;
+        break;
+      }
+      direction.set(0,0,0);
+    }
+    this.move(dt, direction, 1);
   }
 
   attack(distance) {
@@ -353,7 +384,8 @@ export class Enemy {
       motion:{ stride:this.stride, pace:this.pace, turn:this.turn, heading:this.heading, yaw:this.mesh.rotation.y,
         aimYaw:this.aimYaw, aimPitch:this.aimPitch, attackAge:this.attackAge, attackSide:this.attackSide, hitSide:this.hitSide },
       velocity:this.velocity.toArray(), role:this.role,
-      flankTarget:this.flankTarget?.toArray() || null
+      flankTarget:this.flankTarget?.toArray() || null, flankCooldown:this.flankCooldown,
+      strafeSide:this.strafeSide, strafeTimer:this.strafeTimer
     };
   }
 }
