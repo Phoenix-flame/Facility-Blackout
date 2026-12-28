@@ -1,6 +1,6 @@
 # Facility Blackout
 
-Facility Blackout is an original, single-player retro browser FPS. You wake in research sublevel R-07 during a containment failure. Restore the control wing and climb through a flooded service line, a musical archive, and a storm-battered rooftop to signal rescue.
+Facility Blackout is an original single-player retro browser FPS. As Operative 07, you signed an evacuation sheet that left twelve workers off the roll. When a blackout releases the specimens, you have to keep the crew alive and correct the order that stranded them. Read [Operation Roll Call](STORY.md) for the full story, including ending spoilers.
 
 Everything visual and audible is generated with JavaScript, Canvas, CSS, Three.js primitives, and the Web Audio API. It does not contain assets or code from Doom, Wolfenstein, or another commercial game.
 
@@ -20,7 +20,7 @@ python -m http.server 8080
 
 Open `http://127.0.0.1:8131`. The included server deliberately uses a version-specific port so an older server cannot serve stale game files. An internet connection is needed for the Three.js ES module CDN import. Use a current desktop Chrome, Edge, Firefox, or Safari browser with WebGL and Pointer Lock enabled.
 
-## After the Blackout • Four chapters
+## Operation Roll Call • Six chapters
 
 **Start Campaign** plays the chapters in order. **Chapter Select** launches any one as a standalone mission. Enter the green lift or helipad after completing each objective.
 
@@ -28,12 +28,30 @@ Open `http://127.0.0.1:8131`. The included server deliberately uses a version-sp
 | --- | --- | --- |
 | Sublevel R-07 | Recover the red key, restore power, defend the control room and reach the elevator. | Restore all three auxiliary circuits. |
 | The Drowned Line | Use the west and east valves in either order. The water slows movement until you drain the halls. | Open both valves within 45 seconds. |
+| The Last Ward | Take oxygen from O to shelters A and B in either order. Return to O after the first delivery. | Supply both within 60 seconds. |
 | Echo Vault | Activate the coloured resonators in the displayed order. Press T to hear the phrase again. A wrong note resets the sequence. | Finish without a wrong note. |
+| Dead Air | Align aerials L and R, then activate T. Spend 16 seconds inside the ring while security attacks. Leaving pauses the transmission. | Send the whole broadcast without leaving the ring. |
 | Stormbreak | Carry a live core from the south mast to the north helipad in 22 seconds. A discharged core respawns at the mast. | Deliver a core within 12 seconds of pickup. |
 
 Use **M** for the chapter map. Lettered symbols mark interactable stations. The north arrow marks the exit and turns green when ready. Stand near a station and press **E** or **Space**.
 
-Campaign equipment, armour, unused shield charges, score and time carry forward. The lift supplies ammunition and restores health to at least 60. Each chapter has an entry checkpoint. Restart Level returns to that chapter's entry inventory. Restart Checkpoint uses the most recent checkpoint, including the north lift after drainage or tuning. Checkpoints last for the current session. The results screen shows the last chapter's rank and the campaign's total score and time.
+### Field Kit and collectibles
+
+Press **J** to pause and open your Field Kit. Each chapter grants one skill point, including the first. Each gold suit module adds another point. Spend one point to open a branch, then two per advanced skill. You can earn 12 points in one run. All nine skills together would cost 15, so plan which upgrades matter most.
+
+| Branch | First skill | Advanced skills |
+| --- | --- | --- |
+| Trauma care | Triage increases healing by 25%. | Cardiac Reserve adds 25 current and maximum health. Ceramic Plates raises armor absorption from 45% to 65%. |
+| Weapons | Fast Hands cuts reload times by 20%. | Steady Aim reduces spread by 30%. Overdrive increases damage by 15%. |
+| Fieldcraft | Servomotors increases sprint speed by 12%. | Capacitor gives a charge on installation and on sentry core kills, with seven-second shields. Reclamation adds 35% reserve ammo from supplies, rounded to whole rounds. |
+
+The briefing and minimap mark **one gold module and two violet shift tapes** per chapter. Walk over an item to collect it. Each tape earns 250 points and a crew member’s written testimony. Read current finds under **Field Kit → Shift Tapes**. The **Mission File → Shift Tape Archive** retains discoveries across runs. Recover all twelve in one campaign to unlock the extended inquiry ending.
+
+### Saving and resuming
+
+Campaign equipment, skills, finds, armor, banked charges, score, bonuses and time carry forward. The lift supplies ammunition, restores health to at least 60 and issues the Scatter Cannon and Pulse Carbine if missed. The Energy Rifle is guaranteed by Echo Vault. Chapter Select supplies a standalone loadout and one starting point per chapter number.
+
+One campaign slot is stored in this browser on this site. Starting a new campaign replaces it when you deploy. Chapter entry, major objectives and travel between chapters save automatically. To keep changes since your last checkpoint, pause and select **Save & Main Menu**. Choose **Continue** to resume. **Restart Level** restores your chapter entry state. **Restart Checkpoint** rolls back to the latest checkpoint. Standalone play leaves campaign saves untouched. Finishing the campaign clears the slot and keeps the tape archive and best scores.
 
 ## Controls
 
@@ -47,7 +65,8 @@ Campaign equipment, armour, unused shield charges, score and time carry forward.
 - `1`, `2`, `3`, `4` or mouse wheel: switch weapons
 - `Q`: spend one stored shield charge for five seconds of protection
 - `F`: flashlight
-- `M`: minimap
+- `M` opens the minimap
+- `J` opens the Field Kit, skills and shift tapes
 - `T`: replay the Echo Vault phrase
 - `P` or `Esc`: pause
 
@@ -59,10 +78,10 @@ On the desktop HUD, Operative 07's visor cracks at 50 health and turns red at 25
 
 - Rendering at 320×180, 426×240, 640×360 (default), or native resolution
 - **ACES Filmic Tone Mapping** is on by default and can be toggled in Settings. It compresses bright highlights after fog and bloom. The renderer uses half-float buffers where supported and falls back to 8-bit buffers elsewhere.
-- Dynamic flashlight shadows and soft directional shadows in all four chapters. Floor shading and soft contact shadows remain visible when dynamic shadows are disabled.
+- Dynamic flashlight shadows and soft directional shadows in all six chapters. Floor shading and soft contact shadows remain visible when dynamic shadows are disabled.
 - **Emissive Bloom** adds a soft glow to lamps, pickup indicators, enemy eyes and projectiles. Toggle it independently of fog in Settings.
 - Fresnel rim lighting picks out the silhouettes of enemies and pickups.
-- Volumetric fog drifts through all four chapters and catches light from active lamps, the flashlight and the directional light. On slower GPUs, turn off **Volumetric Fog** or **Dynamic Shadows** in Settings.
+- Volumetric fog drifts through all six chapters and catches light from active lamps, the flashlight and the directional light. On slower GPUs, turn off **Volumetric Fog** or **Dynamic Shadows** in Settings.
 - Planar reflections on moving floodwater and the wet rooftop render at half resolution, capped at 640×360. The extra pass stops when the halls drain.
 - Animated water caustics follow the flood level and fade as the pumps drain the halls. Footsteps and shots send ripples across the water. Wind bends rooftop rain, and occasional lightning illuminates the skyline.
 - Nearby lamps, muzzle flashes and explosions light the first-person weapon. Chapter-specific grading separates the warm generator hall, blue floodwater, violet vault and rooftop sunset.
@@ -85,7 +104,7 @@ On the desktop HUD, Operative 07's visor cracks at 50 health and turns red at 25
 - Hazard-striped barrels explode within a six-metre damage radius. Walls, closed doors and crates block damage and chain reactions. Try the pair in the generator hall from a safe distance.
 - Barrel blasts push nearby actors back and alert enemies. Destroyed drones and sentries release smaller blue electrical bursts without splash damage.
 - Procedural retro textures, generated sound, fog, emergency lights, flashlight, particles, HUD, minimap, objectives, settings, score, game-over, and victory screens
-- Four connected levels with distinct layouts, soundscapes, objectives, and standalone play
+- Six connected levels with distinct layouts, soundscapes, objectives, and standalone play
 - A staged control-room terminal defense with preparation, timed waves, completion, and readable HUD progress
 - Restartable checkpoints before terminal defense and extraction
 - S–D mission ranking based on time, accuracy, secrets, damage taken, and optional objectives
@@ -316,9 +335,13 @@ facility-blackout/
 ├── server.py
 ├── styles.css
 ├── README.md
+├── STORY.md
 ├── tests/
 │   ├── ambientOcclusion.test.mjs
 │   ├── campaign.test.mjs
+│   ├── campaignSave.test.mjs
+│   ├── fieldKit.test.mjs
+│   ├── graphicsPresets.test.mjs
 │   ├── explosions.test.mjs
 │   ├── normalMap.test.mjs
 │   ├── textureNoise.test.mjs
@@ -338,6 +361,8 @@ facility-blackout/
     ├── data/
     │   ├── buildInfo.js
     │   ├── campaign.js
+    │   ├── collectibles.js
+    │   ├── story.js
     │   ├── enemyConfig.js
     │   ├── gameConfig.js
     │   ├── levelDefinition.js
@@ -388,10 +413,13 @@ facility-blackout/
     │   ├── ChapterMission.js
     │   └── TerminalDefense.js
     ├── progression/
+    │   ├── FieldKit.js
     │   └── MissionRank.js
     ├── perception/
     │   └── SoundEventSystem.js
     ├── ui/
+    │   ├── Briefing.js
+    │   ├── FieldConsole.js
     │   ├── HUD.js
     │   └── Menu.js
     └── shared/
@@ -399,16 +427,10 @@ facility-blackout/
         └── spatial.js
 ```
 
-Run the dependency-free vertical-slice logic tests with:
+Run all dependency-free logic tests with Node.js.
 
 ```bash
-node tests/verticalSlice.test.mjs
-node tests/campaign.test.mjs
-node tests/explosions.test.mjs
-node tests/normalMap.test.mjs
-node tests/textureNoise.test.mjs
-node tests/ambientOcclusion.test.mjs
-node tests/weapons.test.mjs
+node --test tests/*.test.mjs
 ```
 
 ## Known limitations

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added Operation Roll Call with six linked briefings, route maps, radio text and a rescue epilogue. The Last Ward and Dead Air add oxygen deliveries and a defendable transmitter.
+- Added three skill branches, six suit modules, twelve readable crew tapes, a persistent archive and an extended ending.
+- Added a browser campaign save, checkpoint continuation and a manual save option in the pause menu.
+
 - Added weathered materials, environmental props, reactive weapon lighting, surface marks, volumetric light shafts, screen-space ambient occlusion, parallax and chapter color grading.
 - Added moving wakes, shot splashes, gusts and optional rooftop lightning.
 - Made room lights and crates breakable. Checkpoints track fixture state and crate damage.
