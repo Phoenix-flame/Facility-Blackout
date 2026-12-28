@@ -1,3 +1,4 @@
+import { loadSettings } from "../data/graphicsPresets.js";
 import { FieldKit } from "../progression/FieldKit.js";
 import { STORY } from "../data/story.js";
 import * as THREE from "three";
@@ -30,7 +31,7 @@ export class Game {
   constructor() {
     this.container = document.querySelector("#render-target");
     this.canvas = document.querySelector("#weapon-canvas");
-    this.settings = { ...DEFAULT_SETTINGS, ...this.loadJson("facility-blackout-settings") };
+    this.settings = loadSettings(DEFAULT_SETTINGS, this.loadJson("facility-blackout-settings"));
     const archived = this.loadJson("facility-blackout-tapes");
     this.archive = new Set(Array.isArray(archived) ? archived : []);
     this.difficultyName = localStorage.getItem("facility-blackout-difficulty") || "Operative";
@@ -77,6 +78,7 @@ export class Game {
   }
 
   applySettings() {
+    this.level?.effects.temporal.reset();
     const dimensions = this.settings.resolution === "native"
       ? [Math.max(640, innerWidth), Math.max(360, innerHeight)]
       : this.settings.resolution.split("x").map(Number);
@@ -432,6 +434,7 @@ export class Game {
   }
 
   restoreSnapshot(snapshot) {
+    this.level.effects.temporal.reset();
     this.stats = JSON.parse(JSON.stringify(snapshot.stats));
     this.director.restore(snapshot.director, this.stats);
     this.level.restore(snapshot.level);
