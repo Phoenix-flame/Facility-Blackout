@@ -40,6 +40,7 @@ export class Enemy {
     this.weakPoint = this.rig.core;
     this.stride = this.id * 2.4;
     this.pace = this.turn = this.heading = 0;
+    this.aimYaw = this.aimPitch = 0;
     this.hitSide = this.attackSide = 1;
     this.attackAge = Infinity;
     this.animate(0, 0);
@@ -274,8 +275,19 @@ export class Enemy {
       until = Math.max(.04, gap / speed, this.attackCooldown);
     }
     const hurt = this.state === "hurt" ? Math.sin(Math.PI * Math.min(1, this.stateTime/.22) ** .55) : 0;
+    if (this.config.ranged) {
+      const tracking = this.state === "attack" || this.state === "chase";
+      const target = tracking ? this.game.player.position : null;
+      const yaw = target
+        ? turnDelta(this.mesh.rotation.y, Math.atan2(target.x-this.position.x, target.z-this.position.z))
+        : Math.sin(time*1.52+this.id)*.48;
+      const gunHeight = this.position.y - (this.type === "drone" ? .3 : .06);
+      const pitch = target ? Math.atan2(target.y - gunHeight, distance2D(target,this.position)) : .06*breath;
+      this.aimYaw = damp(this.aimYaw, Math.max(-1.2, Math.min(1.2, yaw)), 14, dt);
+      this.aimPitch = damp(this.aimPitch, Math.max(-.38, Math.min(.54, pitch)), 14, dt);
+    }
     this.rig.pose({
-      time, dt, pace:this.pace, stride:this.stride, breath, turn:this.turn,
+      time, dt, yaw:this.mesh.rotation.y, aimYaw:this.aimYaw, aimPitch:this.aimPitch, pace:this.pace, stride:this.stride, breath, turn:this.turn,
       hurt, hitSide:this.hitSide, attackSide:this.attackSide, burstShots:this.burstShots,
       ...attackPose(this.type, until, this.attackAge)
     });
@@ -289,7 +301,7 @@ export class Enemy {
       lastKnown: this.lastKnown?.toArray() || null,
       attackCooldown:this.attackCooldown, burstShots:this.burstShots, burstTimer:this.burstTimer,
       motion:{ stride:this.stride, pace:this.pace, turn:this.turn, heading:this.heading, yaw:this.mesh.rotation.y,
-        attackAge:this.attackAge, attackSide:this.attackSide, hitSide:this.hitSide },
+        aimYaw:this.aimYaw, aimPitch:this.aimPitch, attackAge:this.attackAge, attackSide:this.attackSide, hitSide:this.hitSide },
       pathTimer:this.pathTimer, role:this.role,
       flankTarget:this.flankTarget?.toArray() || null
     };

@@ -36,3 +36,18 @@ export function attackPose(type, until, age) {
     flash:1 - smooth(.01, .085, age)
   };
 }
+
+// Follow the belt around the two end wheels. At the bottom the tread moves
+// backwards exactly as fast as the chassis moves forward.
+const straight = .72, radius = .22, arc = Math.PI * radius;
+export const beltLength = 2 * (straight + arc);
+export function treadPose(distance, pose) {
+  const d = ((distance % beltLength) + beltLength) % beltLength;
+  const side = d < beltLength/2 ? 1 : -1;
+  const local = side > 0 ? d : d - beltLength/2;
+  const angle = Math.max(0, local - straight) / radius;
+  pose.z = side * (Math.min(local, straight) - straight/2 + Math.sin(angle)*radius);
+  pose.y = side * Math.cos(angle)*radius;
+  pose.angle = angle + (side < 0 ? Math.PI : 0);
+  return pose;
+}

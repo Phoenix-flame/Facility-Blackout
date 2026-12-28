@@ -29,3 +29,14 @@ test("anticipation releases into a full strike at contact and then settles", () 
     assert.deepEqual(attackPose(type, Infinity, 1), {strike:0,windup:0,flash:0});
   }
 });
+
+import { beltLength, treadPose } from "../src/enemies/motion.js";
+
+test("both treads roll at ground speed and wrap smoothly in reverse", () => {
+  const contact = beltLength/2 + .2;
+  assert.ok(Math.abs(treadPose(contact,{}).z - treadPose(contact+.1,{}).z - .1) < 1e-8);
+  for (const phase of [-.02, .1, 1, 1.5, 2.45]) {
+    const a = treadPose(phase,{}), b = treadPose(phase+beltLength,{});
+    assert.ok(Math.hypot(a.z-b.z, a.y-b.y)<1e-8);
+  }
+});

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { cycleLength, footStep } from "./motion.js";
+import { beltLength, cycleLength, footStep, treadPose } from "./motion.js";
 import { joint, legChain, modelParts } from "./modelParts.js";
 
 const sides = [-1, 1];
@@ -207,38 +207,92 @@ function drone(root, {build,glow}) {
     });
     const fan = joint(duct,0,.025,0);
     build(fan,p=>{
-      for (let i=0;i<3;i++) p.box(iron,0,0,0,.56,.027,.064,0,i*Math.PI/3);
+      for (let i=0;i<3;i++) {
+        const angle=i*2*Math.PI/3;
+        p.box(iron,Math.cos(angle)*.15,0,-Math.sin(angle)*.15,.28,.027,.079,0,angle);
+      }
     });
-    return fan;
+    return { fan, duct, s };
   });
   const gun = joint(pod,0,-.3,.28);
   build(gun,p=>p.link(steel,[0,0,0],[0,0,.203],.094,.076,8));
   const emitter = glow(gun,p=>p.link(cyan,[0,0,.205],[0,0,.223],.05));
+  const pulse = muzzlePulse(gun,.22,cyan,glow);
   return {
-    pose({time,pace,breath,windup,strike}) {
-      pod.rotation.z = .1*breath;
-      pod.rotation.x = pace*.18 - strike*.22;
+    pose({time,pace,breath,windup,strike,flash,turn,hurt,hitSide,aimYaw,aimPitch}) {
+      pod.rotation.set(.19*pace - .16*strike - .21*hurt - .42*aimPitch,
+        aimYaw*.65, .065*breath - .39*turn - hurt*hitSide*.42);
+      pod.position.z = -.14*strike - .12*hurt + .055*windup;
+      pod.position.y = -.075*windup + .044*strike;
+      gun.rotation.set(-aimPitch - pod.rotation.x, aimYaw*.35, 0);
       gun.position.z = .28 - .115*strike;
-      emitter.scale.x = emitter.scale.y = 1 + .6*windup + strike;
-      rotors.forEach((fan,i)=>{fan.rotation.y = sides[i]*time*24;});
+      emitter.scale.x = emitter.scale.y = 1 + .82*windup + strike;
+      pulse(flash);
+      for (const { fan, duct, s } of rotors) {
+        duct.rotation.x = .18 + .21*pace + .19*strike + s*turn*.23;
+        duct.rotation.z = s*(.12 + .06*breath + .08*windup) - pod.rotation.z*.4;
+        fan.rotation.y = s*(time*22 + .26*breath) + turn*.5;
+      }
     }
   };
 }
 
+function muzzlePulse(gun, z, color, glow) {
+  const spark = glow(gun,p=>{
+    p.link(color,[0,0,0],[0,0,.43],.145,0,6);
+    p.shell(0xfffde3,0,0,.054,.11,.11,.15);
+  });
+  spark.position.z = z;
+  return amount => {
+    spark.visible = amount > .01;
+    spark.scale.setScalar(amount);
+  };
+}
+
+function treads(root) {
+  const count = 20;
+  const links = new THREE.InstancedMesh(new THREE.BoxGeometry(.37,.044,.094),
+    new THREE.MeshStandardMaterial({ color:iron, roughness:.74 }), count*2);
+  links.material.userData.restGlow = links.material.emissive.clone();
+  links.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  links.receiveShadow = true;
+  links.frustumCulled = false;
+  root.add(links);
+  const piece = new THREE.Object3D(), pose = {};
+  let lastDistance, lastYaw;
+  return (distance, yaw) => {
+    if (lastDistance === distance && lastYaw === yaw) return;
+    lastDistance = distance;
+    lastYaw = yaw;
+    let index = 0;
+    for (const side of sides) {
+      const offset = distance - side*.459*yaw;
+      for (let i=0; i<count; i++) {
+        treadPose(offset + beltLength*i/count, pose);
+        piece.position.set(side*.459,-.802+pose.y,pose.z);
+        piece.rotation.x = pose.angle;
+        piece.updateMatrix();
+        links.setMatrixAt(index++,piece.matrix);
+      }
+    }
+    links.instanceMatrix.needsUpdate = true;
+  };
+}
+
 function sentry(root, {build,glow}) {
+  const roll = treads(root);
   const ochre = 0xc47a2c;
   // Tracked chassis, rotating collar and independently recoiling twin cannons.
   build(root,p=>{
     p.link(iron,[0,-.765,0],[0,-.26,0],.456,.375,10);
     p.link(black,[0,-.465,0],[0,-.315,0],.46,.46,10);
     for (const s of sides) {
-      p.box(black,s*.459,-.782,0,.366,.508,1.173);
+      p.box(black,s*.459,-.802,0,.357,.413,1.055);
       p.box(iron,s*.459,-.537,0,.415,.143,1.28);
       p.box(ochre,s*.459,-.536,.649,.273,.069,.021);
       for (let i=-1;i<=1;i++) {
         p.link(steel,[s*.641,-.802,i*.36],[s*.678,-.802,i*.36],.164);
         p.link(black,[s*.666,-.802,i*.36],[s*.69,-.802,i*.36],.085);
-        p.box(iron,s*.459,-.819+i*.131,.593,.35,.062,.047);
       }
     }
   });
@@ -271,16 +325,23 @@ function sentry(root, {build,glow}) {
       p.link(black,[0,0,.57],[0,0,.594],.106,.102,8);
     });
     glow(gun,p=>p.ring(0xff7726,0,0,.597,.078,.013));
-    return gun;
+    return { gun, pulse:muzzlePulse(gun,.6,amber,glow) };
   });
   return {
     core,
-    pose({pace,stride,burstShots,windup,strike,breath}) {
-      turret.position.y = .016*breath + .024*pace*Math.sin(stride*3);
+    pose({pace,stride,yaw,burstShots,windup,strike,flash,breath,aimPitch,aimYaw,turn,hurt,hitSide}) {
+      roll(stride*cycleLength.sentry/(2*Math.PI),yaw);
+      const kick = burstShots%2;
+      turret.position.y = .016*breath + .021*pace*Math.sin(stride*3) - .045*strike;
+      turret.rotation.set(-.42*aimPitch - .095*strike - hurt*.18,
+        aimYaw + sides[kick]*.063*strike + .21*hitSide*hurt, -.085*turn - .15*hurt*hitSide);
       core.material.color.setHex(burstShots>0 ? 0xffe053 : 0xff3421);
       core.material.color.multiplyScalar(1 + .85*windup);
-      barrels.forEach((gun,i)=>{
-        gun.position.z = .451 - (burstShots%2===i ? strike*.249 : 0);
+      core.scale.setScalar(1 + .085*windup);
+      barrels.forEach(({gun,pulse},i)=>{
+        gun.rotation.x = -.58*aimPitch;
+        gun.position.z = .451 - (kick===i ? strike*.249 : 0);
+        pulse(kick===i ? flash : 0);
       });
     }
   };

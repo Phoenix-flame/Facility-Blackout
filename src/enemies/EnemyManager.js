@@ -237,6 +237,8 @@ export class EnemyManager {
         enemy.turn = motion.turn;
         enemy.heading = motion.heading;
         enemy.mesh.rotation.y = motion.yaw;
+        enemy.aimYaw = motion.aimYaw ?? 0;
+        enemy.aimPitch = motion.aimPitch ?? 0;
         enemy.attackAge = motion.attackAge ?? Infinity;
         enemy.attackSide = motion.attackSide;
         enemy.hitSide = motion.hitSide;
