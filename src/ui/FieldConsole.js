@@ -9,7 +9,8 @@ export function renderConsole(game) {
   document.querySelector("#kit-objective").textContent = game.currentObjective;
   document.querySelector("#kit-dispatch").textContent = STORY[level.data.id].dispatch;
   document.querySelector("#kit-points").textContent = kit.points + (kit.points === 1 ? " POINT" : " POINTS");
-  document.querySelector("#kit-tapes").textContent = "SHIFT TAPES · " + kit.tapeCount + "/" + TAPES.length;
+  const available = game.solo ? TAPES.filter(tape => tape.chapter === level.data.id) : TAPES;
+  document.querySelector("#kit-tapes").textContent = "SHIFT TAPES · " + kit.tapeCount + "/" + available.length;
   const branches = document.querySelector("#skill-tree");
   branches.replaceChildren();
   for (const { title, color, skills } of BRANCHES) {
@@ -38,10 +39,11 @@ export function renderArchive(game, inRun) {
   const available = inRun ? game.kit.finds : game.archive;
   const list = document.querySelector("#tape-list");
   list.replaceChildren();
-  const recovered = TAPES.filter(tape => available.has(tape.id));
+  const tapes = inRun && game.solo ? TAPES.filter(tape => tape.chapter === game.level.data.id) : TAPES;
+  const recovered = tapes.filter(tape => available.has(tape.id));
   const recent = [...available].reverse().find(id => recovered.some(tape => tape.id === id));
-  document.querySelector("#tape-count").textContent = (inRun ? "THIS RUN" : "ALL RUNS") + "  /  " + recovered.length + " OF " + TAPES.length;
-  for (const [index, tape] of TAPES.entries()) {
+  document.querySelector("#tape-count").textContent = (inRun ? "THIS RUN" : "ALL RUNS") + "  /  " + recovered.length + " OF " + tapes.length;
+  for (const [index, tape] of tapes.entries()) {
     const found = available.has(tape.id);
     const chapter = CAMPAIGN.find(level => level.id === tape.chapter);
     const entry = document.createElement("details");

@@ -320,6 +320,7 @@ export class Game {
     this.audio.pauseGameplay();
     document.exitPointerLock?.();
     document.querySelector("#save-quit").hidden = this.solo;
+    document.querySelector("#pause-menu [data-action=main-menu]").textContent = this.solo ? "END MISSION" : "QUIT TO LAST SAVE";
     this.menu.show("pause-menu");
     document.querySelector("#pointer-prompt").classList.remove("active");
   }
