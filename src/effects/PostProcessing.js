@@ -39,6 +39,7 @@ export class PostProcessing {
       useFog:{ value:true },
       useAO:{ value:false },
       useSSR:{ value:false },
+      useContactShadows:{ value:false },
       floorFinish:{ value:null },
       floorNormals:{ value:null },
       tileWidth:{ value:TILE },
@@ -71,6 +72,7 @@ export class PostProcessing {
         void main() {
           vec3 color = texture2D(sceneColor, screenUV).rgb;
           if (useSSR) color = reflectedFloor(color, viewPoint(screenUV));
+          if (useContactShadows) color *= shortShadow(viewPoint(screenUV));
           if (useAO) color *= contactVisibility(screenUV);
           if (useFog) color = applyFog(color);
           if (useBloom) color += bloom(screenUV);
@@ -103,7 +105,7 @@ export class PostProcessing {
       u.floorFinish.value = floor.roughnessMap;
       u.floorNormals.value = floor.normalMap;
     }
-    if (!u.useSSR.value && !settings.colorGrading && !settings.ssao && !settings.volumetricFog && !settings.bloom && !settings.aces) {
+    if (!settings.contactShadows && !u.useSSR.value && !settings.colorGrading && !settings.ssao && !settings.volumetricFog && !settings.bloom && !settings.aces) {
       renderer.render(scene, camera);
       return;
     }
@@ -111,6 +113,7 @@ export class PostProcessing {
     u.grade.value = settings.colorGrading;
     u.useFog.value = settings.volumetricFog;
     u.useAO.value = settings.ssao;
+    u.useContactShadows.value = settings.contactShadows;
     u.useBloom.value = settings.bloom;
     this.target.setSize(width, height);
     this.bloom.writeMask.value = settings.bloom;
@@ -123,7 +126,7 @@ export class PostProcessing {
       renderer.setRenderTarget(null);
     }
 
-    if (u.useFog.value) updateFog(u, this.level);
+    if (u.useFog.value || u.useContactShadows.value) updateFog(u, this.level);
     renderer.render(this.quad, camera);
   }
 

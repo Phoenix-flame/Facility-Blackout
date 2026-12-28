@@ -66,4 +66,29 @@ export const screenRays = `
     }
     return color;
   }
+
+  uniform bool useContactShadows;
+  float shortShadow(vec3 origin) {
+    vec3 n = cross(dFdx(origin),dFdy(origin));
+    if (origin.z < -19. || dot(n,n) < 1.e-14) return 1.;
+    n = normalize(n);
+    vec3 toLight = mat3(viewMatrix) * sunDirection;
+    float facing = dot(n,toLight);
+    if (facing <= .04) return 1.;
+    vec3 start = origin + n * (.018 - .002 * origin.z);
+    for (int i = 1; i <= 10; i++) {
+      float t = float(i) * .068;
+      vec3 p = start + toLight * t;
+      if (p.z >= -.06) break;
+      vec2 uv = projectView(p);
+      if (outsideFrame(uv)) break;
+      float gap = rayGap(p,uv);
+      if (gap > .014 && gap < .17 + .13 * t) {
+        float fade = 1. - smoothstep(.08,.72,t);
+        fade *= (1. - smoothstep(11.,19.,-origin.z)) * smoothstep(.04,.32,facing);
+        return 1. - .43 * fade;
+      }
+    }
+    return 1.;
+  }
 `;

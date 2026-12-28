@@ -1,11 +1,11 @@
 // Only rendering costs change with the preset. Keep display, accessibility
 // and input preferences independent of GPU quality.
 const low = {
-  shadows:false, ssr:false, reflections:false, ssao:false, parallax:false,
+  shadows:false, contactShadows:false, ssr:false, reflections:false, ssao:false, parallax:false,
   volumetricFog:false, lightShafts:false, bloom:false, aces:false, colorGrading:false
 };
 const medium = { ...low, shadows:true, bloom:true, aces:true, colorGrading:true };
-const high = { ...medium, reflections:true, volumetricFog:true, lightShafts:true };
+const high = { ...medium, reflections:true, volumetricFog:true, lightShafts:true, contactShadows:true };
 const ultra = { ...high, ssao:true, parallax:true, ssr:true };
 
 export const GRAPHICS_PRESETS = { low, medium, high, ultra };
