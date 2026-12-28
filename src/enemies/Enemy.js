@@ -215,7 +215,13 @@ export class Enemy {
     this.setState("dead");
     this.game.stats.enemiesDefeated++;
     this.game.stats.score += this.config.score;
-    if (this.type === "sentry" && hit.weakPoint) this.game.completeOptionalObjective("sentryWeakPoint");
+    if (this.type === "sentry" && hit.weakPoint) {
+      this.game.completeOptionalObjective("sentryWeakPoint");
+      if (this.game.kit.has("shield")) {
+        this.game.player.shield.charges++;
+        this.game.hud.notify("CAPACITOR • SENTRY CORE RECOVERED [Q]");
+      }
+    }
     if (this.type === "drone" || this.type === "sentry") {
       this.game.explosions.spawn(this.position, true);
     } else {

@@ -13,7 +13,7 @@ export const BRANCHES = [
   ] },
   { title:"Fieldcraft", color:"#87cfff", skills:[
     { id:"stride", name:"Servomotors", effect:"Sprint 12% faster, including in water." },
-    { id:"shield", name:"Capacitor", effect:"Gain a shield charge now. Shields last 7 seconds." },
+    { id:"shield", name:"Capacitor", effect:"7s shields. Gain a charge now and on sentry core kills." },
     { id:"salvage", name:"Reclamation", effect:"Gain 35% more reserve ammo from supplies." }
   ] }
 ];

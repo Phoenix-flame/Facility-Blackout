@@ -59,3 +59,12 @@ test("modules cannot be farmed, tape ending and paid skills survive serializatio
   assert.equal(resumed.points, 4);
   assert.equal(resumed.complete, true);
 });
+
+test("every chapter can fund a base skill and limited upgrades require decisions", () => {
+  const full = new FieldKit(CAMPAIGN.length - 1);
+  for (const { id } of FINDS) full.collect(id);
+  for (const id of ["medic", "loader", "stride", "shield", "salvage", "power", "vitals"]) assert.ok(full.learn(id));
+  assert.equal(full.points, 1);
+  assert.equal(full.learn("plates"), false);
+  assert.equal(full.learn("steady"), false);
+});
