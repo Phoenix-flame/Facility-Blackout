@@ -201,3 +201,26 @@ test("weapon lighting tracks camera direction and excludes disabled lamps", asyn
   lamp.visible=false;
   assert.equal(weaponLight(game).strength,0);
 });
+
+test("equipped skills improve aim, shorten shell timing, and increase supplies and damage", () => {
+  const { w, game } = equip(1);
+  const original = w.spread;
+  const skills = new Set(["loader","steady","power","salvage"]);
+  game.kit = { has:id=>skills.has(id) };
+  assert.equal(w.spread, original * .7);
+  w.magazines[1] = 0;
+  w.addAmmo("shells", 8);
+  assert.equal(w.reserve.shells, 11);
+  w.reload();
+  assert.equal(w.reloadDuration, w.current.reload * .8);
+  w.advanceReload(.41);
+  assert.equal(w.magazines[1],1);
+  w.advanceReload(1);
+  assert.equal(w.magazines[1],6);
+  assert.equal(w.reserve.shells,5);
+  game.enemies.raycast = () => ({ enemy:{alive:true} });
+  let damage;
+  game.damage = { createId:()=>1, enemy:(_,amount)=>{ damage = amount; return true; } };
+  w.traceShot({}, {}, 100);
+  assert.ok(Math.abs(damage - 115) < .001);
+});
