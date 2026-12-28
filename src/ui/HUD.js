@@ -58,7 +58,7 @@ export class HUD{
   }
   setObjective(text){this.objective.textContent=text}
   setObjectiveProgress(value=null,label=""){const visible=value!==null;this.objectiveProgress.classList.toggle("hidden",!visible);if(!visible)return;this.objectiveProgress.querySelector("i").style.width=`${clamp(value,0,1)*100}%`;this.objectiveProgress.querySelector("b").textContent=label}
-  notify(text){const n=document.createElement("div");n.className="notice";n.textContent=text;this.notices.appendChild(n);setTimeout(()=>n.remove(),2900)}
+  notify(text,duration=2900){const n=document.createElement("div");n.className="notice";n.textContent=text;this.notices.appendChild(n);setTimeout(()=>n.remove(),duration)}
   damageFlash(amount,source){this.flashAmount=clamp(.18+amount/90,.18,.8);this.directionAmount=1;if(source){const dx=source.x-this.game.player.position.x,dz=source.z-this.game.player.position.z,angle=Math.atan2(dx,dz)-this.game.player.yaw;this.direction.style.transform=`rotate(${angle}rad)`}}
   toggleMinimap(){this.minimapVisible=!this.minimapVisible;this.minimapWrap.classList.toggle("hidden",!this.minimapVisible)}
   drawMinimap() {

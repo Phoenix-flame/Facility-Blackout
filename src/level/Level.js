@@ -507,6 +507,7 @@ export class Level {
       game.hud.notify("HALFWAY • SECURITY INBOUND");
     } else if (event === "sent") {
       this.syncMission();
+      game.radio();
       game.audio.tone("breaker");
       game.checkpoints.capture("lift", "MANIFEST RECEIVED • LIFT ONLINE");
     }
@@ -534,6 +535,7 @@ export class Level {
       this.game.audio.chime(item.note);
     }
     else this.game.audio.tone(this.mission.remaining ? "charge" : "breaker", group.position);
+    if (result === "ready") this.game.radio();
     if (result === "transmitting") {
       this.game.enemies.spawnGroup(this.mission.spec.waves[0], "broadcast");
       this.game.hud.notify("LINK LIVE • HOLD THE RING");
@@ -615,6 +617,7 @@ export class Level {
   }
 
   unlockExtraction() {
+    this.game.radio();
     this.extractionUnlocked = true;
     this.exitActive = true;
     const elevator = this.doors.find(door => door.requiresPower);

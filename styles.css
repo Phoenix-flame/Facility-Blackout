@@ -57,3 +57,16 @@
   #settings-panel .toggles { grid-template-columns:1fr }
   #settings-panel header h2 { font-size:12vw }
 }
+
+#transition { grid-template-columns:minmax(0,720px); }
+#transition h2 { font-size:clamp(38px,6.6vw,84px); line-height:.97 }
+#transition header small { font-size:13px; letter-spacing:.2em }
+.dispatch { position:relative; border-left:3px solid var(--acid); background:#10251cbb; padding:16px 21px; margin:15px 0; max-width:650px }
+.dispatch small { color:var(--acid); letter-spacing:.14em }
+#transition .dispatch p,#outcome { font:17px/1.58 system-ui,sans-serif; color:#d5e6da; margin:8px 0 0 }
+#transition>p { margin:5px 0; line-height:1.55 }
+#transition #bonus { color:var(--amber) }
+#notification-stack .notice { max-width:min(400px,42vw); line-height:1.45 }
+#result-screen h2 { font-size:clamp(44px,6.8vw,82px) }
+#chapters-panel h2 { font-size:clamp(42px,6vw,72px) }
+#chapters button { padding:12px; grid-template-columns:minmax(52px,21%) 1fr; gap:5px 13px }

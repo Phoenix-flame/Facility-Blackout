@@ -98,7 +98,7 @@ const signal = deck({
 
 const storm = deck({
   id:"storm", name:"Stormbreak",
-  briefing:"The city is dark. Take the live core from the south mast to the north helipad. Sprint through the centre or circle the roof. If the charge fades, return for a fresh core.",
+  briefing:"Carry a live core from the south mast to the north helipad in 22 seconds. If it fades, collect another at the mast.",
   palette:{ floor:0x35425e, wall:0x485671, ceiling:0x393e58, accent:0xff8155, fog:0x303451 },
   ambience:{ frequency:34, lfo:.21, gain:.019, wave:"sawtooth", noise:2700 }, textureStyle:"armored", lighting:"sweep",
   blocks:[[4,3,5,7],[15,3,16,7],[8,5,12,6],[6,9,10,10],[13,9,14,13],[2,11,4,12],[17,10,18,11],[7,13,7,14]],
@@ -111,6 +111,6 @@ const storm = deck({
 });
 
 export const CAMPAIGN = [
-  { ...LEVEL_DEFINITION, id:"facility", briefing:"Find the red key, restore terminal power and hold the control room. The elevator is your way out." },
+  { ...LEVEL_DEFINITION, id:"facility", briefing:"Find the red key in south lab storage. Power the control terminal, start the override and hold the room. Take the extraction lift." },
   flood, ward, echo, signal, storm
 ];

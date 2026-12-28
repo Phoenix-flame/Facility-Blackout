@@ -1,3 +1,4 @@
+import { STORY } from "../data/story.js";
 import * as THREE from "three";
 import { DEFAULT_SETTINGS, DIFFICULTIES } from "../data/gameConfig.js";
 import { OPTIONAL_OBJECTIVES } from "../data/missionConfig.js";
@@ -140,7 +141,7 @@ export class Game {
     this.camera.add(this.flashlight, this.flashlight.target);
     this.scene.add(this.camera);
     this.flashlightOn = true;
-    if (!data.mission) this.setObjective("Find the red access key");
+    if (!data.mission) this.setObjective("Find the red key in south lab storage");
     this.hud.setObjectiveProgress(null);
     if (checkpoint) this.restoreSnapshot(checkpoint.snapshot);
     else if (data.mission) this.equipChapter(options.inventory);
@@ -298,8 +299,12 @@ export class Game {
 
   onPickup(type) {
     if (type === "red-key") this.setObjective("Unlock the red control-room door");
-    else if (type === "weapon-pulse") this.setObjective("Reach the control room and restore terminal power");
+    else if (!this.level.mission && !this.level.powerOn && type === "weapon-pulse") this.setObjective("Reach the control room and restore terminal power");
     else if (type === "weapon-energy") this.completeOptionalObjective("energyRifle");
+  }
+
+  radio() {
+    this.hud.notify(STORY[this.level.data.id].radio, 6500);
   }
 
   onPowerActivated() { this.terminal.prepare(); }

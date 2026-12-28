@@ -67,8 +67,8 @@
     </section>
 
     <section id="main-menu" class="screen active">
-      <div class="scanline-logo"><span>FACILITY</span><h1>BLACKOUT</h1><p>EMERGENCY PROTOCOL // 07</p></div>
-      <p class="tagline">The power is failing. The specimens are not.</p>
+      <div class="scanline-logo"><span>FACILITY</span><h1>BLACKOUT</h1><p>OPERATION // ROLL CALL</p></div>
+      <p class="tagline">Twelve people are missing. Your signature says they got out.</p>
       <nav class="menu-actions">
         <button data-action="start" class="primary">START CAMPAIGN <kbd>↵</kbd></button>
         <button data-panel="chapters">CHAPTER SELECT</button>
@@ -87,11 +87,15 @@
     </section>
     <section id="transition" class="screen compact panel info-panel">
       <header><small id="cleared"></small><h2 id="next-name"></h2></header>
+      <div class="dispatch">
+        <small id="source"></small>
+        <p id="transmission"></p>
+      </div>
       <p id="briefing"></p>
       <p id="bonus"></p>
       <nav class="menu-actions">
-        <button data-action="continue" class="primary">CONTINUE</button>
-        <button data-action="main-menu">END RUN</button>
+        <button data-action="continue" class="primary">DEPLOY</button>
+        <button id="leave-briefing" data-action="main-menu">MAIN MENU</button>
       </nav>
     </section>
     <section id="pause-menu" class="screen compact">
@@ -146,14 +150,14 @@
 
     <section id="about-panel" class="screen compact panel info-panel">
       <header><small>CLASSIFIED // EYES ONLY</small><h2>MISSION FILE</h2></header>
-      <p>You wake inside an abandoned underground research facility. Security has failed, experimental creatures are loose, and emergency power is collapsing.</p>
-      <p>Recover the <b>red access key</b>, reach the control room, restore the main elevator, survive containment response, then ride the lift through flooded tunnels and the Echo Vault to signal rescue from the roof.</p>
-      <p>Optional: reset the three auxiliary breakers marked on your minimap. Each lights its sector and stores one five-second shield charge. Press <kbd>Q</kbd> to deploy it.</p>
+      <p>You are Operative 07. The night shift is trapped inside a sealed research facility. A blackout has stopped a lethal purge and released the specimens. Your evacuation report says everyone got out.</p>
+      <p>Follow Mara’s radio calls through six chapters. Bring the crew air, recover the original roll and guide a rescue flight to the roof.</p>
+      <p>Reset auxiliary breakers on R-07 to store shield charges. Press <kbd>Q</kbd> to deploy one.</p>
       <button data-action="back" class="primary">RETURN</button>
     </section>
 
     <section id="loading-screen" class="screen compact"><header><small>INITIALIZING CONTAINMENT MAP</small><h2>LOADING</h2></header><div class="load-track"><i></i></div></section>
-    <section id="result-screen" class="screen compact"><header><small id="result-kicker">MISSION STATUS</small><h2 id="result-title">EXTRACTED</h2></header><div id="mission-rank" class="hidden"><small>CHAPTER RANK</small><strong>D</strong><span>0 / 100</span></div><p id="campaign-total"></p><div id="result-stats"></div><nav class="menu-actions"><button data-action="restart-checkpoint" id="checkpoint-result-button">RESTART CHECKPOINT</button><button data-action="restart" class="primary">PLAY AGAIN</button><button data-action="main-menu">MAIN MENU</button></nav></section>
+    <section id="result-screen" class="screen compact"><header><small id="result-kicker">MISSION STATUS</small><h2 id="result-title">EXTRACTED</h2></header><div id="mission-rank" class="hidden"><small>CHAPTER RANK</small><strong>D</strong><span>0 / 100</span></div><p id="outcome"></p><p id="campaign-total"></p><div id="result-stats"></div><nav class="menu-actions"><button data-action="restart-checkpoint" id="checkpoint-result-button">RESTART CHECKPOINT</button><button data-action="restart" class="primary">PLAY AGAIN</button><button data-action="main-menu">MAIN MENU</button></nav></section>
     <section id="error-screen" class="screen compact"><header><small>SYSTEM FAILURE</small><h2>UNABLE TO START</h2></header><p id="error-message"></p></section>
     <div id="pointer-prompt">CLICK TO RE-ENGAGE MOUSE CONTROL</div>
   </main>

@@ -1,3 +1,4 @@
+import { STORY } from "../data/story.js";
 import { GRAPHICS_PRESETS, graphicsPreset } from "../data/graphicsPresets.js";
 import { CAMPAIGN } from "../data/campaign.js";
 
@@ -36,12 +37,20 @@ export class Menu{
     });
   }
 
-  showTransition(next) {
-    document.querySelector("#cleared").textContent = this.game.level.data.name.toUpperCase() + "  /  CLEARED";
+  showTransition(next, launch = null) {
+    this.launch = launch;
+    const story = STORY[next.id];
+    const index = CAMPAIGN.indexOf(next);
+    const heading = launch ? (launch.solo ? "STANDALONE" : "ROLL CALL") : CAMPAIGN[index-1].name + " CLEARED";
+    document.querySelector("#cleared").textContent = heading.toUpperCase() + "  /  " + (index + 1) + " OF " + CAMPAIGN.length;
     document.querySelector("#next-name").textContent = next.name.toUpperCase();
+    document.querySelector("#source").textContent = story.source.toUpperCase();
+    document.querySelector("#transmission").textContent = story.dispatch;
     document.querySelector("#briefing").textContent = next.briefing;
-    document.querySelector("#bonus").textContent = bonusText(next.mission);
+    document.querySelector("#bonus").textContent = next.mission ? bonusText(next.mission) : "BONUS • Restore the auxiliary grid";
+    document.querySelector("#leave-briefing").textContent = launch ? "BACK" : "END RUN";
     this.show("transition");
+    document.querySelector("#transition").scrollTop = 0;
   }
 
   bind() {
@@ -56,14 +65,20 @@ export class Menu{
         this.show(`${panel}-panel`);
         return;
       }
-      if (chapter !== undefined) return this.game.start({ chapter:Number(chapter), solo:true });
-      if (action === "start") this.game.start();
-      if (action === "continue") this.game.nextChapter();
+      if (chapter !== undefined) return this.showTransition(CAMPAIGN[chapter], { chapter:Number(chapter), solo:true });
+      if (action === "start") this.showTransition(CAMPAIGN[0], { chapter:0 });
+      if (action === "continue") {
+        if (this.launch) return this.game.start(this.launch);
+        return this.game.nextChapter();
+      }
       if (action === "resume") this.game.resume();
       if (action === "restart-level") this.game.restartChapter();
       if (action === "restart") this.game.start({ chapter:this.game.solo ? this.game.chapter : 0, solo:this.game.solo });
       if (action === "restart-checkpoint") this.game.restartCheckpoint();
-      if (action === "main-menu") this.game.returnToMenu();
+      if (action === "main-menu") {
+        if (button.id === "leave-briefing" && this.launch) return this.show(this.launch.solo ? "chapters-panel" : "main-menu");
+        this.game.returnToMenu();
+      }
       if (action === "difficulty") this.game.cycleDifficulty();
       if (action === "back") {
         this.applySettings();
@@ -119,6 +134,9 @@ export class Menu{
     const game = this.game;
     document.querySelector("#result-kicker").textContent = game.level.data.name.toUpperCase();
     document.querySelector("#result-title").textContent = victory ? (game.solo ? "CLEARED" : "EXTRACTED") : "FLATLINED";
+    const outcome = document.querySelector("#outcome");
+    outcome.hidden = !victory;
+    outcome.textContent = victory ? STORY[game.level.data.id].report : "";
     const rank = document.querySelector("#mission-rank");
     rank.classList.toggle("hidden", !victory || !rankReport);
     if (rankReport) {
