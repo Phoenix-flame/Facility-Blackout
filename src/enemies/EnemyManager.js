@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { TILE } from "../data/worldConfig.js";
 import { distance2D, segmentSphere, cellCenter, worldToCell } from "../shared/math.js";
+import { waypointKey } from "./navigation.js";
 import { Enemy } from "./Enemy.js";
 
 export class EnemyManager {
@@ -27,6 +28,7 @@ export class EnemyManager {
     for (const enemy of this.items) {
       this.game.level.zoneManager.updateActor(enemy);
       if (this.game.level.zoneManager.isPositionActive(enemy.position)) enemy.update(dt, time);
+      else this.reserveWaypoint(enemy, null);
     }
   }
 
@@ -60,12 +62,11 @@ export class EnemyManager {
   }
 
   reserveWaypoint(enemy, waypoint) {
-    if (!waypoint) return;
-    const key = `${worldToCell(waypoint.x)},${worldToCell(waypoint.z)}`;
-    if (enemy.reservedCell && enemy.reservedCell !== key && this.reservations.get(enemy.reservedCell) === enemy.id) {
-      this.reservations.delete(enemy.reservedCell);
-    }
-    if (!this.reservations.has(key) || this.reservations.get(key) === enemy.id) {
+    const key = waypoint ? waypointKey(waypoint) : null;
+    if (key === enemy.reservedCell) return;
+    if (this.reservations.get(enemy.reservedCell) === enemy.id) this.reservations.delete(enemy.reservedCell);
+    enemy.reservedCell = null;
+    if (key && !this.reservations.has(key)) {
       this.reservations.set(key, enemy.id);
       enemy.reservedCell = key;
     }
@@ -111,39 +112,6 @@ export class EnemyManager {
       }
     }
     return result;
-  }
-
-  findPath(start, target, requester = null) {
-    const sx = worldToCell(start.x), sz = worldToCell(start.z), tx = worldToCell(target.x), tz = worldToCell(target.z);
-    const key = (x, z) => `${x},${z}`;
-    const open = [{ x:sx, z:sz, g:0, f:0 }];
-    const came = new Map(), cost = new Map([[key(sx, sz), 0]]), directions = [[1,0],[-1,0],[0,1],[0,-1]];
-    let iterations = 0, found = null;
-    while (open.length && iterations++ < 350) {
-      open.sort((a, b) => a.f - b.f);
-      const current = open.shift();
-      if (current.x === tx && current.z === tz) { found = current; break; }
-      for (const [dx, dz] of directions) {
-        const x = current.x + dx, z = current.z + dz;
-        if (this.game.level.isSolidCell(x, z)) continue;
-        const cellKey = key(x, z), nextCost = current.g + 1;
-        const reservedBy = this.reservations.get(cellKey);
-        if (reservedBy && reservedBy !== requester?.id && !(x === tx && z === tz)) continue;
-        if (nextCost < (cost.get(cellKey) ?? Infinity)) {
-          cost.set(cellKey, nextCost);
-          came.set(cellKey, current);
-          open.push({ x, z, g:nextCost, f:nextCost + Math.abs(tx - x) + Math.abs(tz - z) });
-        }
-      }
-    }
-    if (!found) return [target.clone()];
-    const cells = [];
-    let current = found;
-    while (current && !(current.x === sx && current.z === sz)) {
-      cells.push(new THREE.Vector3(cellCenter(current.x), 0, cellCenter(current.z)));
-      current = came.get(key(current.x, current.z));
-    }
-    return cells.reverse().slice(0, 18);
   }
 
   spawnGroup(spawns, encounterTag = null) {
@@ -200,8 +168,7 @@ export class EnemyManager {
       enemy.lastKnown = player.clone();
       enemy.alerted = true;
       enemy.setState("chase");
-      if (enemy.reservedCell && this.reservations.get(enemy.reservedCell) === enemy.id) this.reservations.delete(enemy.reservedCell);
-      enemy.reservedCell = null;
+      this.reserveWaypoint(enemy, null);
     });
   }
 
@@ -229,7 +196,8 @@ export class EnemyManager {
       enemy.staggerCooldown = state.staggerCooldown ?? 0;
       enemy.burstShots = state.burstShots || 0;
       enemy.burstTimer = state.burstTimer || 0;
-      enemy.pathTimer = state.pathTimer || 0;
+      enemy.velocity.fromArray(state.velocity ?? [0,0,0]);
+      enemy.pathTimer = 0;
       enemy.role = state.role || (enemy.type === "sentry" ? "suppressor" : "assault");
       enemy.flankTarget = state.flankTarget ? new THREE.Vector3().fromArray(state.flankTarget) : null;
       const motion = state.motion;

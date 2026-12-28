@@ -3,6 +3,7 @@ import { ENEMY_TYPES } from "../data/enemyConfig.js";
 import { TILE } from "../data/worldConfig.js";
 import { attackPose, cycleLength, droneFall, heavyRecovery, smooth, turnDelta, windupTime } from "./motion.js";
 import { leadTime, meleeConnects, wantsAttack } from "./combat.js";
+import { findRoute } from "./navigation.js";
 import { createCharacter } from "./characters.js";
 import { damp, distance2D } from "../shared/math.js";
 
@@ -60,6 +61,10 @@ export class Enemy {
     if (state === "attack") {
       this.attackCooldown = Math.max(this.attackCooldown, windupTime(this.type));
     }
+    this.path.length = 0;
+    this.pathTimer = 0;
+    this.manager.reserveWaypoint(this, null);
+    this.velocity.set(0,0,0);
     this.state = state;
     this.stateTime = 0;
   }
@@ -112,12 +117,12 @@ export class Enemy {
       case "alert": if (this.stateTime > this.game.difficulty.reaction * .35) this.setState("chase"); break;
       case "suspicious": if (this.stateTime > this.game.difficulty.reaction * .45) this.setState("investigate"); break;
       case "investigate":
-        this.chase(dt, this.lastKnown, distance);
+        this.chase(dt, this.lastKnown);
         if (this.lastKnown && distance2D(this.position, this.lastKnown) < .8) this.setState("search");
         break;
-      case "chase": this.chase(dt, player.position, distance); break;
+      case "chase": this.chase(dt, player.position); break;
       case "search":
-        this.chase(dt, this.lastKnown, distance);
+        this.chase(dt, this.lastKnown);
         if (this.stateTime > 6) { this.alerted = false; this.setState("idle"); }
         break;
       case "attack": this.attack(distance, visible); break;
@@ -136,35 +141,31 @@ export class Enemy {
     }
   }
 
-  chase(dt, target, distance) {
+  chase(dt, target) {
     if (!target) return;
-    const tacticalTarget = this.manager.tacticalTarget(this, target);
-    if (this.pathTimer <= 0 || !this.path.length) {
-      this.path = this.manager.findPath(this.position, tacticalTarget, this);
-      this.pathTimer = this.game.random.range(.65, 1);
+    const goal = this.state === "chase" ? this.manager.tacticalTarget(this, target) : target;
+    if (this.pathTimer <= 0) {
+      this.path = findRoute(this.game.level, this, goal, this.manager.reservations);
+      this.pathTimer = this.game.random.range(.32, .5);
     }
-    let waypoint = this.path[0] || tacticalTarget;
-    if (distance2D(this.position, waypoint) < .45) {
-      this.path.shift();
-      waypoint = this.path[0] || tacticalTarget;
-    }
+    while (this.path.length && distance2D(this.position, this.path[0]) < .32) this.path.shift();
+    const waypoint = this.path[0];
     this.manager.reserveWaypoint(this, waypoint);
-    const direction = new THREE.Vector3(waypoint.x - this.position.x, 0, waypoint.z - this.position.z);
-    if (direction.lengthSq() > .02) {
-      direction.normalize();
-      if (["drone", "sentry"].includes(this.type)) {
-        direction.add(new THREE.Vector3(Math.sin(this.stateTime * 2.1) * .28, 0, Math.cos(this.stateTime * 2.1) * .28)).normalize();
-      }
-      direction.add(this.manager.separation(this).multiplyScalar(.7)).normalize();
-      const speed = this.config.speed * (this.state === "search" ? .72 : 1);
-      const desired = direction.multiplyScalar(speed);
-      this.velocity.x = damp(this.velocity.x, desired.x, 7, dt);
-      this.velocity.z = damp(this.velocity.z, desired.z, 7, dt);
-      const next = this.game.level.collision.moveCircle(this.position, this.velocity.clone().multiplyScalar(dt), this.radius);
-      this.position.x = next.x;
-      this.position.z = next.z;
-      this.heading = Math.atan2(this.velocity.x, this.velocity.z);
-    }
+    if (!waypoint) return;
+    const direction = new THREE.Vector3(waypoint.x-this.position.x, 0, waypoint.z-this.position.z).normalize();
+    const pace = this.state === "chase" ? 1 : .72;
+    this.move(dt, direction, pace);
+    this.heading = Math.atan2(this.velocity.x, this.velocity.z);
+  }
+
+  move(dt, direction, pace) {
+    direction.addScaledVector(this.manager.separation(this), 1.3).clampLength(0,1);
+    const speed = this.config.speed * pace;
+    this.velocity.x = damp(this.velocity.x, direction.x*speed, 9, dt);
+    this.velocity.z = damp(this.velocity.z, direction.z*speed, 9, dt);
+    const next = this.game.level.collision.moveCircle(this.position, this.velocity.clone().multiplyScalar(dt), this.radius);
+    this.position.x = next.x;
+    this.position.z = next.z;
   }
 
   attack(distance, visible) {
@@ -346,7 +347,7 @@ export class Enemy {
       attackCooldown:this.attackCooldown, burstShots:this.burstShots, burstTimer:this.burstTimer,
       motion:{ stride:this.stride, pace:this.pace, turn:this.turn, heading:this.heading, yaw:this.mesh.rotation.y,
         aimYaw:this.aimYaw, aimPitch:this.aimPitch, attackAge:this.attackAge, attackSide:this.attackSide, hitSide:this.hitSide },
-      pathTimer:this.pathTimer, role:this.role,
+      velocity:this.velocity.toArray(), role:this.role,
       flankTarget:this.flankTarget?.toArray() || null
     };
   }
