@@ -14,6 +14,9 @@ export class ImpactSystem {
 
   emit(materialType, point, intensity = 1) {
     const impact = IMPACTS[materialType] || IMPACTS.concrete;
+    if (point && (materialType === "concrete" || materialType === "metal")) {
+      this.game.smokeAndDebris.plume(point,2,.48,1.2,materialType === "concrete");
+    }
     if (point && this.game.particles) {
       this.game.particles.burst(point, impact.color, Math.ceil(impact.count * Math.min(1.6, intensity)), 2.2 + intensity * 1.4);
     }

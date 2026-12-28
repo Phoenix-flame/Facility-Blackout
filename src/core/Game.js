@@ -1,3 +1,4 @@
+import { SmokeAndDebris } from "../effects/SmokeAndDebris.js";
 import { loadSettings } from "../data/graphicsPresets.js";
 import { FieldKit } from "../progression/FieldKit.js";
 import { STORY } from "../data/story.js";
@@ -148,6 +149,7 @@ export class Game {
     this.particles = new ParticleSystem(this.scene, this);
     this.impacts = new ImpactSystem(this);
     this.explosions = new ExplosionSystem(this);
+    this.smokeAndDebris = new SmokeAndDebris(this);
     this.director = new CombatDirector();
     this.damage = new DamageSystem(this);
     this.projectiles = new ProjectileManager(this.scene, this);
@@ -300,6 +302,7 @@ export class Game {
     this.particles.update(dt);
     this.impacts.decals.update(dt);
     this.explosions.update(dt);
+    this.smokeAndDebris.update(dt);
     if (this.state !== "playing") return;
     this.level.update(dt, time, this.player);
     if (this.state !== "playing") return;
@@ -430,6 +433,7 @@ export class Game {
       enemies:this.enemies.serialize(), terminal:this.terminal.serialize(), stats:this.stats,
       objective:this.currentObjective, flashlightOn:this.flashlightOn,
       randomState:this.random.serialize(), time:this.time.serialize(),
+      debris:this.smokeAndDebris.serialize(),
       director:this.director.serialize(), perception:this.perception.serialize(), damage:this.damage.serialize()
     };
   }
@@ -439,6 +443,7 @@ export class Game {
     this.stats = JSON.parse(JSON.stringify(snapshot.stats));
     this.director.restore(snapshot.director, this.stats);
     this.level.restore(snapshot.level);
+    this.smokeAndDebris.restore(snapshot.debris);
     this.enemies.restore(snapshot.enemies);
     this.player.restore(snapshot.player);
     this.weapons.restore(snapshot.weapons);
@@ -500,7 +505,7 @@ export class Game {
     // before removing actors from the scene graph.
     const resources = new Set();
     this.explosions?.dispose();
-    this.explosions = null;
+    this.smokeAndDebris = this.explosions = null;
     this.scene.traverse(object => {
       if (object.isInstancedMesh || object.isLight && object.shadow) resources.add(object);
       if (!object.isSprite && object.geometry) resources.add(object.geometry);

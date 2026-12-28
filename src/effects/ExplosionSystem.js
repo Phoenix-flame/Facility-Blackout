@@ -169,6 +169,7 @@ export class ExplosionSystem {
   }
 
   spawn(origin, electrical = false) {
+    this.game.smokeAndDebris.blast(origin,electrical);
     let blast = this.pool.find(item => !item.group.visible);
     if (!blast) blast = this.pool.length < maxBlasts ? this.create()
       : this.pool.reduce((oldest, item) => item.age > oldest.age ? item : oldest);
