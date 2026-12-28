@@ -378,7 +378,7 @@ export class Enemy {
     return {
       id:this.id, type: this.type, encounterTag: this.encounterTag,
       position: this.position.toArray(), health: this.health,
-      state: this.state, stateTime:this.stateTime, alerted: this.alerted,
+      state: this.state, stateTime:this.stateTime, alerted: this.alerted, hasContact:this.hasContact,
       lastKnown: this.lastKnown?.toArray() || null,
       lockedYaw:this.lockedYaw, staggerCooldown:this.staggerCooldown,
       attackCooldown:this.attackCooldown, burstShots:this.burstShots, burstTimer:this.burstTimer,

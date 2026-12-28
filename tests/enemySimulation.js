@@ -58,6 +58,7 @@ function simulate(fps) {
     for (let i=0; i<fps && enemy.lockedYaw == null; i++) run(1/fps);
     check(enemy.lockedYaw != null && !hits, type+" skipped its windup");
     squad.restore(JSON.parse(JSON.stringify(squad.serialize())));
+    check(squad.items[0].hasContact, "lost active contact on restore");
     check(squad.items[0].lockedYaw === enemy.lockedYaw, "lost attack direction on restore");
     player.position.z += 2.4;
     run(.4);
@@ -67,6 +68,19 @@ function simulate(fps) {
   reset("sentry",7);
   run(1.7);
   check(shots === 6, "incorrect burst size");
+  // Low health spreads simultaneous attacks and lengthens the cooldown
+  // between bursts while preserving all six shots.
+  player.health = 25;
+  const first = reset("sentry",7);
+  const second = add("sentry",9);
+  for (let i=0; i<fps && second.state !== "attack"; i++) run(1/fps);
+  check(first.state === "attack" && second.state === "attack", "missing sentry attack");
+  check(second.attackCooldown - first.attackCooldown > .29, "simultaneous sentry openers");
+  for (let i=0; i<fps && !shots; i++) run(1/fps);
+  check(shots === 1 && first.attackCooldown > first.config.cooldown/game.difficulty.rate, "missing recovery delay");
+  run(1.3);
+  check(shots === 12, "recovery changed burst size");
+  player.health = 100;
   const sentry = reset("sentry",7);
   for (let i=0; i<fps && !shots; i++) run(1/fps);
   const crate = {active:true, solid:true, box:new THREE.Box3(
