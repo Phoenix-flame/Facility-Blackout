@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added independently switchable screen-space floor reflections, directional contact shadows and temporal anti-aliasing. Existing graphics presets keep their quality tier.
+- Enemy hits leave directional blood or oil spray. Smoke drifts after explosions, and fragments bounce and settle.
+- Shots and explosions tear apart grilles and splinter crates. Checkpoints preserve broken grille segments and debris.
+
 - Added a combat director that staggers attacks across the campaign and adjusts reinforcement timing in the control room and Dead Air. The HUD warns you two seconds before reinforcements arrive.
 - Added live director mode and pressure to the debug panel.
 

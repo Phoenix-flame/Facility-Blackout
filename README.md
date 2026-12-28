@@ -91,15 +91,19 @@ The game saves all three switches independently in Settings. Changing graphics q
 
 - Rendering at 320×180, 426×240, 640×360 (default), or native resolution
 - **ACES Filmic Tone Mapping** is on by default and can be toggled in Settings. It compresses bright highlights after fog and bloom. The renderer uses half-float buffers where supported and falls back to 8-bit buffers elsewhere.
-- Dynamic flashlight shadows and soft directional shadows in all six chapters. Floor shading and soft contact shadows remain visible when dynamic shadows are disabled.
+- Dynamic flashlight shadows and soft directional shadows in all six chapters. Soft shading under actors and props remains visible when dynamic shadows are disabled. **Contact Shadows** traces short rays toward the directional light to darken small gaps along visible surfaces.
 - **Emissive Bloom** adds a soft glow to lamps, pickup indicators, enemy eyes and projectiles. Toggle it independently of fog in Settings.
 - Fresnel rim lighting picks out the silhouettes of enemies and pickups.
 - Volumetric fog drifts through all six chapters and catches light from active lamps, the flashlight and the directional light. On slower GPUs, turn off **Volumetric Fog** or **Dynamic Shadows** in Settings.
 - Planar reflections on moving floodwater and the wet rooftop render at half resolution, capped at 640×360. The extra pass stops when the halls drain.
+- **Screen Space Reflections** picks up visible signs, lights and scenery on metal floors. The normal and roughness textures control distortion and gloss. Reflections fade near the screen edge. Planar reflections take precedence on floodwater and the wet roof.
+- **Temporal AA** combines subpixel samples across frames and rejects stale history after camera cuts, zoom changes, resizing and checkpoint loads. The crosshair, weapon and HUD stay sharp.
 - Animated water caustics follow the flood level and fade as the pumps drain the halls. Footsteps and shots send ripples across the water. Wind bends rooftop rain, and occasional lightning illuminates the skyline.
 - Nearby lamps, muzzle flashes and explosions light the first-person weapon. Chapter-specific grading separates the warm generator hall, blue floodwater, violet vault and rooftop sunset.
 - Bullet holes travel with moving doors. Each chapter keeps up to 64 bullet holes and 12 scorch marks, recycling the oldest when full. Cosmetic marks reset on checkpoint reload.
-- Shots can break room lights and crates. Crates shield you from the blast that shatters them. Checkpoints remember broken lights and remaining crate health.
+- Mutants and crawlers leave blood. Drones and sentries leak oil. Shots can spray nearby walls and doors. Lethal hits leave growing pools on dry floors. Up to 32 blood marks and 24 oil marks remain until the chapter reloads.
+- Look for the orange stripe on breakable grilles. Gunfire and blasts tear out individual slats, exposing pipes. Crates splinter into boards and still shield you from the blast that breaks them. Structural walls and locked doors stay intact.
+- Smoke rises from impacts and explosions and drifts with the wind on the roof. Up to 48 smoke particles and 192 debris pieces share two instanced draws. Fragments bounce and settle without obstructing movement. Checkpoints preserve debris, grille damage, broken lamps and crate health.
 - Arc Pistol, Scatter Cannon, automatic Pulse Carbine, and charge/heat-driven Energy Rifle
 - Crawling Specimens, Facility Guard Drones, Heavy Mutants, and suppressive Security Sentries with exposed weak points
 - Crawlers open their jaws before lunging. Mutants pull back the arm that will strike next. Drones bank into turns, and sentries track targets while their twin guns alternate fire. Each enemy reacts to the direction of a hit and has a distinct collapse.
@@ -202,8 +206,8 @@ Choose **Graphics Quality** in Settings. Presets leave resolution, field of view
 | --- | --- |
 | Low | Baked shading and interactive water, with dynamic shadows, planar captures and screen effects disabled |
 | Medium | Adds dynamic shadows, bloom, ACES and chapter color grading |
-| High | Adds planar reflections, volumetric fog and light shafts |
-| Ultra (default) | Adds screen-space ambient occlusion and parallax mapping |
+| High | Adds planar reflections, contact shadows, temporal AA, volumetric fog and light shafts |
+| Ultra (default) | Adds screen-space reflections, screen-space ambient occlusion and parallax mapping |
 
 Light shafts need volumetric fog. Turn off **Lightning Flashes** to keep Stormbreak’s rain and wind without the sky flashes.
 
@@ -384,6 +388,8 @@ facility-blackout/
 │   ├── campaign.test.mjs
 │   ├── campaignSave.test.mjs
 │   ├── combatDirector.test.mjs
+│   ├── debris.test.mjs
+│   ├── fracture.test.mjs
 │   ├── enemyCombat.test.mjs
 │   ├── enemySimulation.js
 │   ├── fieldKit.test.mjs
@@ -441,7 +447,9 @@ facility-blackout/
     │   ├── ambientOcclusion.js
     │   ├── BreakerStation.js
     │   ├── ChapterScenery.js
+    │   ├── Destruction.js
     │   ├── Door.js
+    │   ├── fracture.js
     │   ├── Level.js
     │   ├── normalMap.js
     │   ├── Pickup.js
@@ -453,6 +461,8 @@ facility-blackout/
     ├── audio/
     │   └── AudioManager.js
     ├── effects/
+    │   ├── debrisMotion.js
+    │   ├── Decals.js
     │   ├── EmissiveBloom.js
     │   ├── ExplosionSystem.js
     │   ├── FresnelRim.js
@@ -460,7 +470,11 @@ facility-blackout/
     │   ├── Lighting.js
     │   ├── ParticleSystem.js
     │   ├── PostProcessing.js
+    │   ├── ScreenRays.js
+    │   ├── ScreenSpaceAO.js
+    │   ├── SmokeAndDebris.js
     │   ├── SubsurfaceScattering.js
+    │   ├── TemporalAA.js
     │   ├── VolumetricFog.js
     │   └── Water.js
     ├── objectives/
