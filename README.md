@@ -65,7 +65,8 @@ One campaign slot is stored in this browser on this site. Starting a new campaig
 - `1`, `2`, `3`, `4` or mouse wheel: switch weapons
 - `Q`: spend one stored shield charge for five seconds of protection
 - `F`: flashlight
-- `M` opens the minimap
+- `M` toggles the minimap
+- `B` toggles enemy debug visuals
 - `J` opens the Field Kit, skills and shift tapes
 - `T`: replay the Echo Vault phrase
 - `P` or `Esc`: pause
@@ -75,6 +76,16 @@ The crosshair widens as you move or sustain carbine fire. Short bursts restore a
 On the desktop HUD, Operative 07's visor cracks at 50 health and turns red at 25. An active shield lights it blue.
 
 The weapon rises and falls with your breathing, lowers when you sprint, and steadies when you aim. Switch off **Camera Bob** in Settings to disable these movements. Footstep sounds and water ripples still follow your steps.
+
+### Minimap and enemy debug
+
+The minimap starts open. The green arrow marks you. Red arrows show enemy facing and dim arrows mark enemies in neighboring inactive zones. North is up.
+
+**Enemy Sight on Map** shades the area each active enemy can see. Amber turns red when that enemy spots you. The **Spotted** count comes directly from the AI. Enemies detect in all directions, so moving behind one still leaves you exposed. Walls, closed doors and intact crates cut off sight. The map approximates the edges of cover and refreshes up to 30 times per second.
+
+**Enemy Debug** starts off and works with the map closed. Press `B` to see active enemies through cover, including their health, distance, state, role and attack timing. Rings show collision radii, short lines indicate facing, and red sectors show committed melee swings. Dashed cyan lines trace navigation paths. Dashed amber lines point to the last known target.
+
+The game saves all three switches independently in Settings. Changing graphics quality preserves all three.
 
 ## Included systems
 
@@ -361,6 +372,7 @@ facility-blackout/
 │   ├── explosions.test.mjs
 │   ├── navigation.test.mjs
 │   ├── normalMap.test.mjs
+│   ├── sight.test.mjs
 │   ├── textureNoise.test.mjs
 │   ├── verticalSlice.test.mjs
 │   └── weapons.test.mjs
@@ -441,7 +453,10 @@ facility-blackout/
     ├── ui/
     │   ├── Briefing.js
     │   ├── FieldConsole.js
+    │   ├── EnemyDebug.js
     │   ├── HUD.js
+    │   ├── Minimap.js
+    │   ├── sight.js
     │   └── Menu.js
     └── shared/
         ├── math.js

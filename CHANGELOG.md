@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Expanded the minimap with enemy facing, sight areas and a live spotted count. Press `M` to toggle the map or disable sight shading in Settings.
+- Added optional enemy debug visuals on `B`, including AI state, health, routes, last known targets and melee attack arcs.
+
 - Added dodgeable melee attacks, coordinated crawler flanks, drone strafing and retreat, and sentry bursts that stop when sight is lost.
 - Enemies now share sightings and search the last known position. Difficulty affects squad communication and search time.
 - Crates block enemy sight and absorb projectiles until they break. Groups steer around props and spread out in close combat.
