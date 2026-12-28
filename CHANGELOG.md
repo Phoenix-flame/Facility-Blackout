@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Animated crawler and mutant legs with bending joints and distance-based strides. Added melee windups, banking drones, rolling sentry treads, independent gun tracking and recoil, directional hit reactions and individual defeat animations.
+- Synchronized first-person movement, footstep sounds and water ripples with ground travel. Added idle breathing and a lowered sprint stance under Camera Bob.
+
 - Added Operation Roll Call with six linked briefings, route maps, radio text and a rescue epilogue. The Last Ward and Dead Air add oxygen deliveries and a defendable transmitter.
 - Added three skill branches, six suit modules, twelve readable crew tapes, a persistent archive and an extended ending.
 - Added a browser campaign save, checkpoint continuation and a manual save option in the pause menu.

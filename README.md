@@ -74,6 +74,8 @@ The crosshair widens as you move or sustain carbine fire. Short bursts restore a
 
 On the desktop HUD, Operative 07's visor cracks at 50 health and turns red at 25. An active shield lights it blue.
 
+The weapon rises and falls with your breathing, lowers when you sprint, and steadies when you aim. Switch off **Camera Bob** in Settings to disable these movements. Footstep sounds and water ripples still follow your steps.
+
 ## Included systems
 
 - Rendering at 320×180, 426×240, 640×360 (default), or native resolution
@@ -89,6 +91,7 @@ On the desktop HUD, Operative 07's visor cracks at 50 health and turns red at 25
 - Shots can break room lights and crates. Crates shield you from the blast that shatters them. Checkpoints remember broken lights and remaining crate health.
 - Arc Pistol, Scatter Cannon, automatic Pulse Carbine, and charge/heat-driven Energy Rifle
 - Crawling Specimens, Facility Guard Drones, Heavy Mutants, and suppressive Security Sentries with exposed weak points
+- Crawlers open their jaws before lunging. Mutants pull back the arm that will strike next. Drones bank into turns, and sentries track targets while their twin guns alternate fire. Each enemy reacts to the direction of a hit and has a distinct collapse.
 - Enemy finite-state behavior, gunfire alerts, line-of-sight checks, cached grid A* paths, separation steering, melee combat, and projectile combat
 - Health, armor absorption, red access key, ammunition, weapons, and medical pickups
 - Reliable automatic pickup collection using a 1.8-meter horizontal radius, independent of player/item height
@@ -372,6 +375,7 @@ facility-blackout/
     │   ├── worldConfig.js
     │   └── zoneConfig.js
     ├── player/
+    │   ├── Gait.js
     │   ├── ReserveShield.js
     │   └── Player.js
     ├── weapons/
@@ -382,7 +386,8 @@ facility-blackout/
     │   ├── characters.js
     │   ├── Enemy.js
     │   ├── EnemyManager.js
-    │   └── modelParts.js
+    │   ├── modelParts.js
+    │   └── motion.js
     ├── level/
     │   ├── ambientOcclusion.js
     │   ├── BreakerStation.js
