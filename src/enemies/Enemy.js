@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { ENEMY_TYPES } from "../data/enemyConfig.js";
 import { TILE } from "../data/worldConfig.js";
+import { attackPose, cycleLength, turnDelta } from "./motion.js";
 import { createCharacter } from "./characters.js";
 import { damp, distance2D } from "../shared/math.js";
 
@@ -15,9 +16,9 @@ export class Enemy {
     const difficulty = this.game.difficulty;
     this.maxHealth = this.config.health * difficulty.health;
     this.health = this.maxHealth;
-    const height = type === "drone" ? 1.35 : type === "sentry" ? 1.05 : .65;
+    this.height = type === "drone" ? 1.35 : type === "sentry" ? 1.05 : .65;
     this.radius = this.config.radius;
-    this.position = new THREE.Vector3(spawn[0] * TILE + TILE / 2, height, spawn[1] * TILE + TILE / 2);
+    this.position = new THREE.Vector3(spawn[0] * TILE + TILE / 2, this.height, spawn[1] * TILE + TILE / 2);
     this.velocity = new THREE.Vector3();
     this.state = "idle";
     this.stateTime = 0;
@@ -38,7 +39,10 @@ export class Enemy {
     this.mesh = this.rig.root;
     this.weakPoint = this.rig.core;
     this.stride = this.id * 2.4;
+    this.pace = this.turn = this.heading = 0;
+    this.hitSide = this.attackSide = 1;
     this.attackAge = Infinity;
+    this.animate(0, 0);
     this.mesh.position.copy(this.position);
     this.game.level.addToZone(this.mesh, [Math.floor(spawn[0]), Math.floor(spawn[1])]);
   }
@@ -74,6 +78,7 @@ export class Enemy {
       });
     }
     if (!this.alive) return this.updateDeath(dt);
+    const startX = this.position.x, startZ = this.position.z;
     this.stateTime += dt;
     this.attackCooldown -= dt;
     this.attackAge += dt;
@@ -106,12 +111,12 @@ export class Enemy {
       case "attack": this.attack(distance, visible); break;
       case "hurt": if (this.stateTime > .22) this.setState(this.alerted ? "chase" : "idle"); break;
     }
-    this.animate(dt, time);
+    this.animate(dt, time, Math.hypot(this.position.x - startX, this.position.z - startZ));
     this.mesh.position.copy(this.position);
   }
 
   idle(dt, time) {
-    this.mesh.rotation.y += Math.sin(time * .7 + this.position.x) * dt * .2;
+    this.heading += Math.sin(time * .7 + this.position.x) * dt * .2;
     if (this.stateTime > 2.5 && this.game.random.next() < dt * .08) this.setState("patrol");
     if (this.state === "patrol") {
       this.lastKnown = this.position.clone().add(new THREE.Vector3(this.game.random.range(-3, 3), 0, this.game.random.range(-3, 3)));
@@ -146,7 +151,7 @@ export class Enemy {
       const next = this.game.level.collision.moveCircle(this.position, this.velocity.clone().multiplyScalar(dt), this.radius);
       this.position.x = next.x;
       this.position.z = next.z;
-      this.mesh.rotation.y = Math.atan2(this.velocity.x, this.velocity.z);
+      this.heading = Math.atan2(this.velocity.x, this.velocity.z);
     }
     if (distance <= this.config.attackRange && this.game.level.hasLineOfSight(this.position, this.game.player.position)) this.setState("attack");
   }
@@ -154,11 +159,12 @@ export class Enemy {
   attack(distance, visible) {
     const player = this.game.player;
     if (!visible || distance > this.config.attackRange * 1.3) { this.setState("chase"); return; }
-    this.mesh.rotation.y = Math.atan2(player.position.x - this.position.x, player.position.z - this.position.z);
+    this.heading = Math.atan2(player.position.x - this.position.x, player.position.z - this.position.z);
     if (this.type === "sentry") return this.suppress(player);
     if (this.attackCooldown > 0) return;
     this.attackCooldown = this.config.cooldown / this.game.difficulty.rate;
     this.attackAge = 0;
+    this.attackSide *= -1;
     if (this.config.ranged) this.fireProjectile(player, .08, 8.5);
     else this.game.damage.player(this.config.damage * this.game.difficulty.damage,{eventId:this.game.damage.createId(`melee-${this.id}`),source:this.position,point:player.position,intensity:1.2});
     this.game.audio.tone("enemy", this.position);
@@ -195,6 +201,10 @@ export class Enemy {
 
   receiveDamage(amount, source, direction = null, hit = {}) {
     if (!this.alive) return;
+    const yaw = this.mesh.rotation.y;
+    const dx = direction?.x ?? this.position.x - source.x;
+    const dz = direction?.z ?? this.position.z - source.z;
+    this.hitSide = Math.sign(dx * Math.cos(yaw) - dz * Math.sin(yaw)) || 1;
     this.health -= amount;
     this.alert(source);
     this.setState("hurt");
@@ -242,18 +252,33 @@ export class Enemy {
     this.mesh.scale.setScalar(Math.max(0, 1 - this.stateTime / 2.4));
   }
 
-  animate(dt, time) {
-    const moving = ["chase", "search", "investigate"].includes(this.state);
-    const pace = moving ? Math.min(1, this.velocity.length() / this.config.speed) : 0;
+  animate(dt, time, travel = 0) {
+    const yaw = this.mesh.rotation.y;
+    const delta = turnDelta(yaw, this.heading);
+    const rotation = delta * (1 - Math.exp(-(this.type === "heavy" ? 9 : 15) * dt));
+    this.mesh.rotation.y += rotation;
+    this.turn = damp(this.turn, Math.max(-1, Math.min(1, rotation / Math.max(dt*4, .001))), 10, dt);
+    const speed = this.config.speed;
+    const distance = Math.min(travel, speed * dt);
+    this.pace = damp(this.pace, Math.min(1, distance / Math.max(.001, dt * speed)), 16, dt);
+    this.stride += distance * 2 * Math.PI / cycleLength[this.type];
     const breath = Math.sin(time * 2 + this.id);
-    this.stride += dt * pace * (this.type === "crawler" ? 16 : 7);
-    this.mesh.rotation.x = this.state === "hurt" ? -.15 * Math.max(0, 1 - this.stateTime / .22) : 0;
-    if (this.type === "drone") this.position.y = 1.35 + Math.sin(time * 3 + this.position.x) * .18;
-    const recovery = this.type === "sentry" ? .13 : this.type === "heavy" ? .47 : .28;
-    const strike = Math.max(0, 1 - this.attackAge / recovery) ** 2;
-    const windup = this.state === "attack" && this.attackCooldown > 0
-      ? Math.max(0, 1 - this.attackCooldown / .28) : 0;
-    this.rig.pose({ time, pace, stride:this.stride, breath, windup, strike, burstShots:this.burstShots });
+    const floor = this.game.level.floorHeight(this.position.x, this.position.z);
+    const hover = this.type === "drone" ? Math.sin(time * 3 + this.id) * .145 : 0;
+    this.position.y = floor + this.height + hover;
+    let until = Infinity;
+    if (this.state === "attack" && !this.burstShots) until = Math.max(0, this.attackCooldown);
+    // Let melee enemies telegraph the first blow while closing the last metre.
+    if (this.state === "chase" && !this.config.ranged) {
+      const gap = distance2D(this.position, this.game.player.position) - this.config.attackRange;
+      until = Math.max(.04, gap / speed, this.attackCooldown);
+    }
+    const hurt = this.state === "hurt" ? Math.sin(Math.PI * Math.min(1, this.stateTime/.22) ** .55) : 0;
+    this.rig.pose({
+      time, dt, pace:this.pace, stride:this.stride, breath, turn:this.turn,
+      hurt, hitSide:this.hitSide, attackSide:this.attackSide, burstShots:this.burstShots,
+      ...attackPose(this.type, until, this.attackAge)
+    });
   }
 
   serialize() {
@@ -263,6 +288,8 @@ export class Enemy {
       state: this.state, stateTime:this.stateTime, alerted: this.alerted,
       lastKnown: this.lastKnown?.toArray() || null,
       attackCooldown:this.attackCooldown, burstShots:this.burstShots, burstTimer:this.burstTimer,
+      motion:{ stride:this.stride, pace:this.pace, turn:this.turn, heading:this.heading, yaw:this.mesh.rotation.y,
+        attackAge:this.attackAge, attackSide:this.attackSide, hitSide:this.hitSide },
       pathTimer:this.pathTimer, role:this.role,
       flankTarget:this.flankTarget?.toArray() || null
     };

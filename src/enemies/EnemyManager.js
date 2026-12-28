@@ -230,6 +230,18 @@ export class EnemyManager {
       enemy.pathTimer = state.pathTimer || 0;
       enemy.role = state.role || (enemy.type === "sentry" ? "suppressor" : "assault");
       enemy.flankTarget = state.flankTarget ? new THREE.Vector3().fromArray(state.flankTarget) : null;
+      const motion = state.motion;
+      if (motion) {
+        enemy.stride = motion.stride;
+        enemy.pace = motion.pace;
+        enemy.turn = motion.turn;
+        enemy.heading = motion.heading;
+        enemy.mesh.rotation.y = motion.yaw;
+        enemy.attackAge = motion.attackAge ?? Infinity;
+        enemy.attackSide = motion.attackSide;
+        enemy.hitSide = motion.hitSide;
+        enemy.animate(0, this.game.stats.time);
+      }
       enemy.mesh.position.copy(enemy.position);
       this.items.push(enemy);
     }

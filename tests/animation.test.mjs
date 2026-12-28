@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { attackPose, cycleLength, footStep, turnDelta } from "../src/enemies/motion.js";
+
+test("feet stay planted for the stance phase and lift in alternating groups", () => {
+  for (const length of [cycleLength.heavy,cycleLength.crawler]) {
+    const foot = phase => footStep(phase*2*Math.PI,length,1,0);
+    for (let i=0;i<56;i++) {
+      const phase = i/100;
+      assert.equal(foot(phase).lift,0);
+      assert.ok(Math.abs(foot(phase).forward+phase*length-foot(0).forward)<1e-8);
+    }
+    assert.ok(foot(.78).lift>.99);
+    assert.equal(footStep(.78*2*Math.PI,length,1,.5).lift,0);
+    assert.deepEqual(foot(0),foot(1));
+    assert.equal(footStep(.78*2*Math.PI,length,0,0).lift,0);
+  }
+});
+
+test("turns cross the angle wrap by the short route", () => {
+  assert.ok(Math.abs(turnDelta(Math.PI-.05,-Math.PI+.05)-.1)<1e-8);
+});
+
+test("anticipation releases into a full strike at contact and then settles", () => {
+  for (const type of ["heavy","crawler","sentry","drone"]) {
+    assert.equal(attackPose(type, .16, Infinity).windup > .5,true);
+    assert.equal(attackPose(type, 0, Infinity).strike,1);
+    assert.deepEqual(attackPose(type, Infinity, 0), {strike:1,windup:0,flash:1});
+    assert.deepEqual(attackPose(type, Infinity, 1), {strike:0,windup:0,flash:0});
+  }
+});

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { joint, modelParts } from "./modelParts.js";
+import { cycleLength, footStep } from "./motion.js";
+import { joint, legChain, modelParts } from "./modelParts.js";
 
 const sides = [-1, 1];
 const black = 0x121b23, iron = 0x394550, steel = 0x899aa0, ivory = 0xe9d7a2;
@@ -38,28 +39,35 @@ function crawler(root, {build, glow, tissue}) {
     });
     jaws.push(jaw);
     for (let i=-1; i<=1; i++) {
-      const hip = joint(root,s*.26,-.1,i*.26);
-      const reach = i === 0 ? .7 : .49;
-      const knee = [s*(reach-.12),i===0 ? .29 : .2,i*.2];
-      build(hip, p => {
-        p.link(ridge,[0,0,0],knee,.099,.07);
-        p.shell(chitin,...knee,.115,.115,.11);
-        p.link(chitin,knee,[s*reach,-.38,i*.38],.088,.045);
-        p.link(ivory,[s*reach,-.38,i*.38],[s*(reach-.06),-.55,i*.42],.053,0);
+      const leg = legChain(root, .465, .76, [s, .75, i*.28]);
+      build(leg.upper, p => {
+        p.link(ridge,[0,0,0],[0,-.465,0],.099,.07);
+        p.shell(chitin,0,-.465,0,.115,.115,.11);
       });
-      legs.push({hip,s,i});
+      build(leg.lower, p => {
+        p.link(chitin,[0,0,0],[0,-.76,0],.086,.043);
+        p.link(ivory,[0,-.75,0],[0,-.91,0],.054,0);
+      });
+      legs.push({ ...leg, s, i, offset:((s<0) !== (i===0)) ? .5 : 0 });
     }
   }
   return {
-    pose({pace, stride, breath, windup, strike}) {
-      thorax.position.y = .024*breath + .03*pace*Math.cos(stride*2) - .07*windup;
-      thorax.position.z = strike*.21 - .08*windup;
-      thorax.rotation.x = -.12 - strike*.22;
-      jaws.forEach((jaw,i) => { jaw.rotation.y = sides[i]*(.18 + .09*breath + .43*windup - .46*strike); });
-      for (const {hip,s,i} of legs) {
-        const phase = stride + (i===0 ? Math.PI : 0) + (s<0 ? Math.PI : 0);
-        hip.rotation.y = s * .43 * Math.sin(phase) * pace;
-        hip.rotation.z = s * .34 * Math.max(0, Math.cos(phase)) * pace;
+    pose({pace, stride, breath, windup, strike, turn, hurt, hitSide}) {
+      const sway = Math.sin(stride)*pace;
+      const rise = .027*breath + .043*pace*Math.cos(stride*2) - .10*windup + .12*strike;
+      const surge = strike*.29 - .14*windup - .09*hurt;
+      thorax.position.set(.04*sway, rise, surge);
+      thorax.rotation.set(-.12 - strike*.28 + .2*windup - .25*hurt,
+        .07*sway + .18*turn, -.09*sway - .16*turn - .32*hurt*hitSide);
+      jaws.forEach((jaw,i) => {
+        jaw.rotation.y = sides[i]*(.18 + .09*breath + .65*windup - .49*strike + .24*hurt);
+        jaw.rotation.x = .18*windup - .13*strike;
+      });
+      // Front/rear legs support the opposite middle leg in a tripod gait.
+      for (const {upper,solve,s,i,offset} of legs) {
+        const {forward,lift} = footStep(stride, cycleLength.crawler, pace, offset);
+        upper.position.set(s*.25+.04*sway, rise-.085, i*.26 + surge);
+        solve(s*(i===0 ? .98 : .72) + s*.065*lift, -.51+.2*lift, i*.65+forward);
       }
     }
   };
@@ -121,29 +129,43 @@ function heavy(root, {build, glow, tissue}) {
       p.shell(scarlet,0,-.52,.185,.268,.24,.25);
       for (let i=-1;i<=1;i++) p.shell(ivory,i*.123,-.53,.357,.076,.094,.069);
     });
-    const leg = joint(root,s*.247,.075,0);
-    build(leg,p=>{
-      p.link(harness,[0,0,0],[s*.053,-.52,0],.229,.158,7);
-      p.shell(iron,s*.04,-.343,.11,.19,.195,.165);
-      p.box(black,s*.05,-.585,.05,.357,.275,.49);
-      p.box(iron,s*.05,-.57,.215,.37,.15,.201);
+    const leg = legChain(root, .385, .365, [s*.12,0,1]);
+    build(leg.upper, p=>{
+      p.link(harness,[0,0,0],[0,-.385,0],.218,.16,7);
+      p.shell(iron,0,-.375,.055,.18,.17,.155);
+    });
+    build(leg.lower, p=>{
+      p.link(black,[0,0,0],[0,-.365,0],.151,.146,7);
+      p.link(iron,[0,-.09,0],[0,-.2,0],.168,.165,7);
+    });
+    build(leg.foot,p=>{
+      p.box(black,0,0,.05,.357,.275,.49);
+      p.box(iron,0,.014,.215,.37,.15,.201);
     });
     return {arm,fist,leg,s};
   });
   return {
-    pose({pace,stride,breath,windup,strike}) {
-      trunk.position.y = .24 + breath*.021 + pace*.032*Math.cos(stride*2);
-      trunk.rotation.x = .085 + strike*.31;
-      trunk.rotation.y = .11*Math.sin(stride)*pace + .23*windup - .25*strike;
-      mask.rotation.x = -.11 + .045*breath;
+    pose({pace,stride,breath,windup,strike,turn,hurt,hitSide,attackSide}) {
+      const swing = Math.cos(stride-.19)*pace;
+      const shift = Math.sin(stride)*pace;
+      const bob = .038*pace*Math.cos(2*stride-.38) + .065*windup + .052*strike;
+      const lean = .058*shift + .09*turn + .11*hitSide*hurt;
+      const twist = attackSide*(.42*windup - .48*strike);
+      trunk.position.set(lean, .24 + breath*.021 - bob, .14*strike - .085*windup);
+      trunk.rotation.set(.085 + .13*pace + strike*.27 - hurt*.28,
+        .19*swing + twist + .23*hurt*hitSide, -.065*shift - turn*.12 - .2*hurt*hitSide);
+      mask.rotation.set(-.11 + .045*breath - .11*pace - .16*strike, -.7*trunk.rotation.y + .22*turn, .05*shift);
       for (const {arm,fist,leg,s} of limbs) {
-        const swing = s*Math.sin(stride)*pace;
-        const punch = s===1 ? strike : 0;
-        arm.rotation.x = -.19 + swing*.53 - punch*1.65 + s*windup*.48;
-        arm.rotation.z = s*(.08 + breath*.04 + .14*strike);
-        fist.rotation.x = -.27 + punch*.45 - windup*.69;
-        leg.rotation.x = -swing*.52;
-        leg.position.y = .075 + .095*pace*Math.max(0,s*Math.cos(stride));
+        const {forward,lift} = footStep(stride, cycleLength.heavy, pace, s>0 ? 0 : .5);
+        leg.upper.position.set(s*.247+lean*.7,.11-bob,-.035);
+        leg.solve(s*.295,-.5125+.155*lift,forward);
+        leg.foot.rotation.x = lift*.28*Math.sin(stride*2);
+        const punch = s===attackSide ? strike : 0;
+        const pull = s===attackSide ? windup : 0;
+        const guard = s===attackSide ? 0 : windup+strike;
+        arm.rotation.set(-.21 + s*swing*.50 - punch*1.72 + pull*.81 - guard*.38 - .38*hurt,
+          -s*(punch*.26 + guard*.13), s*(.08 + breath*.04 + .45*pull + .3*hurt));
+        fist.rotation.x = -.35 + punch*.48 - pull*.98 - guard*.69 + .13*s*swing;
       }
     }
   };

@@ -108,3 +108,25 @@ export function modelParts(skinColor) {
 
   return { build, tissue, glow:(parent, draw) => build(parent, draw, lights) };
 }
+
+// Two rigid links with a knee constrained to bend toward a pole. The endpoint
+// is in root space, so translating the pelvis doesn't move a planted foot.
+export function legChain(root, upperLength, lowerLength, pole) {
+  const upper = joint(root), lower = joint(root), foot = joint(root);
+  const axis = new THREE.Vector3(), bend = new THREE.Vector3();
+  const down = new THREE.Vector3(0,-1,0);
+  const guide = new THREE.Vector3(...pole);
+  function solve(x,y,z) {
+    foot.position.set(x,y,z);
+    axis.subVectors(foot.position, upper.position);
+    const distance = Math.max(.001, axis.length());
+    axis.divideScalar(distance);
+    const along = (upperLength ** 2 - lowerLength ** 2 + distance ** 2) / (2 * distance);
+    const height = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
+    bend.copy(guide).addScaledVector(axis, -guide.dot(axis)).normalize();
+    lower.position.copy(upper.position).addScaledVector(axis, along).addScaledVector(bend, height);
+    upper.quaternion.setFromUnitVectors(down, axis.subVectors(lower.position, upper.position).normalize());
+    lower.quaternion.setFromUnitVectors(down, axis.subVectors(foot.position, lower.position).normalize());
+  }
+  return { upper, lower, foot, solve };
+}
