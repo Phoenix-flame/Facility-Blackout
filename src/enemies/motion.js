@@ -25,10 +25,15 @@ export function footStep(stride, length, pace, offset) {
 
 export const heavyRecovery = .55;
 
+// Give every attack its visible windup, even after a long chase or an interruption.
+export function windupTime(type) {
+  return type === "heavy" ? .46 : .28;
+}
+
 export function attackPose(type, until, age) {
   const heavy = type === "heavy";
   const recovery = heavy ? heavyRecovery : type === "sentry" ? .13 : .32;
-  const wind = heavy ? .46 : .28;
+  const wind = windupTime(type);
   const release = heavy ? .14 : .085;
   const loading = 1 - smooth(release, wind, until);
   const reach = 1 - smooth(0, release, until);

@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { ENEMY_TYPES } from "../data/enemyConfig.js";
 import { TILE } from "../data/worldConfig.js";
-import { attackPose, cycleLength, droneFall, heavyRecovery, smooth, turnDelta } from "./motion.js";
+import { attackPose, cycleLength, droneFall, heavyRecovery, smooth, turnDelta, windupTime } from "./motion.js";
+import { leadTime, meleeConnects, wantsAttack } from "./combat.js";
 import { createCharacter } from "./characters.js";
 import { damp, distance2D } from "../shared/math.js";
 
@@ -23,6 +24,8 @@ export class Enemy {
     this.state = "idle";
     this.stateTime = 0;
     this.attackCooldown = this.game.random.next();
+    this.lockedYaw = null;
+    this.staggerCooldown = 0;
     this.burstShots = 0;
     this.burstTimer = 0;
     this.path = [];
@@ -50,6 +53,13 @@ export class Enemy {
 
   setState(state) {
     if (this.state === state) return;
+    if (this.state === "attack") {
+      this.lockedYaw = null;
+      this.burstShots = 0;
+    }
+    if (state === "attack") {
+      this.attackCooldown = Math.max(this.attackCooldown, windupTime(this.type));
+    }
     this.state = state;
     this.stateTime = 0;
   }
@@ -81,6 +91,7 @@ export class Enemy {
     if (!this.alive) return this.updateDeath(dt);
     const startX = this.position.x, startZ = this.position.z;
     this.stateTime += dt;
+    this.staggerCooldown -= dt;
     this.attackCooldown -= dt;
     this.attackAge += dt;
     this.burstTimer -= dt;
@@ -91,7 +102,7 @@ export class Enemy {
     if (visible) {
       this.lastKnown = player.position.clone();
       this.alerted = true;
-      if (!['hurt', 'attack'].includes(this.state)) this.setState(distance <= this.config.attackRange ? "attack" : "chase");
+      if (this.state !== "hurt") this.setState(wantsAttack(this, distance) ? "attack" : "chase");
     } else if (this.alerted && this.state === "chase") {
       if (this.lastKnown && distance2D(this.position, this.lastKnown) > 1) this.setState("search");
       else this.setState("search");
@@ -154,20 +165,29 @@ export class Enemy {
       this.position.z = next.z;
       this.heading = Math.atan2(this.velocity.x, this.velocity.z);
     }
-    if (distance <= this.config.attackRange && this.game.level.hasLineOfSight(this.position, this.game.player.position)) this.setState("attack");
   }
 
   attack(distance, visible) {
+    if (!visible) { this.setState("search"); return; }
     const player = this.game.player;
-    if (!visible || distance > this.config.attackRange * 1.3) { this.setState("chase"); return; }
-    this.heading = Math.atan2(player.position.x - this.position.x, player.position.z - this.position.z);
+    const bearing = Math.atan2(player.position.x - this.position.x, player.position.z - this.position.z);
+    // Commit the last part of the swing. A sidestep or a backstep can bait a miss.
+    if (!this.config.ranged && this.lockedYaw == null && this.attackCooldown <= windupTime(this.type)*.75) {
+      this.lockedYaw = bearing;
+    }
+    this.heading = this.lockedYaw ?? bearing;
     if (this.type === "sentry") return this.suppress(player);
     if (this.attackCooldown > 0) return;
     this.attackCooldown = this.config.cooldown / this.game.difficulty.rate;
     this.attackAge = 0;
     this.attackSide *= -1;
     if (this.config.ranged) this.fireProjectile(player, .08, 8.5);
-    else this.game.damage.player(this.config.damage * this.game.difficulty.damage,{eventId:this.game.damage.createId(`melee-${this.id}`),source:this.position,point:player.position,intensity:1.2});
+    else if (meleeConnects(this, distance, bearing)) {
+      this.game.damage.player(this.config.damage * this.game.difficulty.damage, {
+        eventId:this.game.damage.createId(`melee-${this.id}`), source:this.position, point:player.position, intensity:1.2
+      });
+    }
+    this.lockedYaw = null;
     this.game.audio.tone("enemy", this.position);
   }
 
@@ -189,7 +209,9 @@ export class Enemy {
   fireProjectile(player, spread, speed) {
     const origin = this.position.clone();
     origin.y += this.type === "sentry" ? .12 : 0;
-    const target = player.position.clone().addScaledVector(player.velocity, .08 * this.game.difficulty.accuracy);
+    const lead = leadTime(distance2D(origin, player.position), speed, this.game.difficulty.accuracy);
+    const target = player.position.clone().addScaledVector(player.velocity, lead);
+    if (!this.game.level.hasLineOfSight(origin, target)) target.copy(player.position);
     const direction = target.sub(origin).normalize();
     direction.x += this.game.random.range(-.5, .5) * spread / this.game.difficulty.accuracy;
     direction.z += this.game.random.range(-.5, .5) * spread / this.game.difficulty.accuracy;
@@ -208,13 +230,20 @@ export class Enemy {
     this.hitSide = Math.sign(dx * Math.cos(yaw) - dz * Math.sin(yaw)) || 1;
     this.health -= amount;
     this.alert(source);
-    this.setState("hurt");
+    // Armor resists repeated stun from automatic fire. Core hits and blasts interrupt it.
+    if (this.staggerCooldown <= 0 || hit.weakPoint || hit.knockback) {
+      this.setState("hurt");
+      this.staggerCooldown = this.type === "heavy" || this.type === "sentry" ? 1.35 : .65;
+    }
     if (hit.knockback && this.type !== "sentry") {
       const push = this.position.clone().sub(source);
       push.y = 0;
       push.setLength(hit.knockback * (this.type === "heavy" ? .45 : 1.2));
       this.position.copy(this.game.level.collision.moveCircle(this.position, push, this.radius));
-    } else if (direction) this.position.addScaledVector(direction, .12);
+    } else if (direction && this.type !== "sentry") {
+      const push = direction.clone().multiplyScalar(this.type === "heavy" ? .04 : .12);
+      this.position.copy(this.game.level.collision.moveCircle(this.position, push, this.radius));
+    }
     this.mesh.traverse(object => { if (object.material?.emissive) object.material.emissive.set(0xffffff); });
     this.hitFlashTimer = .09;
     if (this.health <= 0) this.die(hit);
@@ -285,11 +314,6 @@ export class Enemy {
     this.position.y = floor + this.height + hover;
     let until = Infinity;
     if (this.state === "attack" && !this.burstShots) until = Math.max(0, this.attackCooldown);
-    // Let melee enemies telegraph the first blow while closing the last metre.
-    if (this.state === "chase" && !this.config.ranged) {
-      const gap = distance2D(this.position, this.game.player.position) - this.config.attackRange;
-      until = Math.max(.04, gap / speed, this.attackCooldown);
-    }
     const hurt = this.state === "hurt" ? Math.sin(Math.PI * Math.min(1, this.stateTime/.22) ** .55) : 0;
     if (this.config.ranged) {
       const tracking = this.state === "attack" || this.state === "chase";
@@ -318,6 +342,7 @@ export class Enemy {
       position: this.position.toArray(), health: this.health,
       state: this.state, stateTime:this.stateTime, alerted: this.alerted,
       lastKnown: this.lastKnown?.toArray() || null,
+      lockedYaw:this.lockedYaw, staggerCooldown:this.staggerCooldown,
       attackCooldown:this.attackCooldown, burstShots:this.burstShots, burstTimer:this.burstTimer,
       motion:{ stride:this.stride, pace:this.pace, turn:this.turn, heading:this.heading, yaw:this.mesh.rotation.y,
         aimYaw:this.aimYaw, aimPitch:this.aimPitch, attackAge:this.attackAge, attackSide:this.attackSide, hitSide:this.hitSide },

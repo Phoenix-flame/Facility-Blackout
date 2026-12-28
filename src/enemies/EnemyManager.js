@@ -225,6 +225,8 @@ export class EnemyManager {
       enemy.alerted = !!state.alerted;
       enemy.lastKnown = state.lastKnown ? new THREE.Vector3().fromArray(state.lastKnown) : null;
       enemy.attackCooldown = state.attackCooldown || 0;
+      enemy.lockedYaw = state.lockedYaw ?? null;
+      enemy.staggerCooldown = state.staggerCooldown ?? 0;
       enemy.burstShots = state.burstShots || 0;
       enemy.burstTimer = state.burstTimer || 0;
       enemy.pathTimer = state.pathTimer || 0;
