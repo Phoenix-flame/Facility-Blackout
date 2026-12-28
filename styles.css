@@ -109,3 +109,5 @@
 #tape-list .missing { color:#93a69c; cursor:default; list-style:none }
 #tape-list p { font:16px/1.5 system-ui,sans-serif; margin:8px 0 16px; color:#d5e6da }
 @media(max-width:760px) { #tape-list { grid-template-columns:1fr } }
+.menu-actions button[hidden] { display:none }
+#continue-save { color:var(--acid); border-color:var(--acid) }

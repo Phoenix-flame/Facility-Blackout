@@ -47,8 +47,9 @@ export class Game {
     this.input = new InputManager(this.renderer.domElement);
     this.input.onLockChange = locked => this.onPointerLock(locked);
     this.hud = new HUD(this);
-    this.menu = new Menu(this);
     this.checkpoints = new CheckpointManager(this);
+    this.menu = new Menu(this);
+    this.menu.syncCampaign();
     this.applySettings();
     document.querySelector("#difficulty-label").textContent = this.difficultyName.toUpperCase();
     this.loop = this.loop.bind(this);
@@ -92,9 +93,25 @@ export class Game {
     if (!this.debugMode && !this.settings.showFps) this.hud.debug.classList.add("hidden");
   }
 
+  continueCampaign() {
+    const save = this.checkpoints.read();
+    if (!save) return this.menu.syncCampaign();
+    if (save.travel) {
+      this.menu.showTransition(CAMPAIGN[save.travel.chapter], { ...save.travel, difficultyName:save.difficultyName });
+      return;
+    }
+    this.entry = save.entry;
+    this.checkpoints.latest = save.latest;
+    return this.start({ checkpoint:save.latest, difficultyName:save.difficultyName });
+  }
+
   async start(options = {}) {
     if (this.state === "loading") return;
     const checkpoint = options.checkpoint || null;
+    if (options.difficultyName) {
+      this.difficultyName = options.difficultyName;
+      this.difficulty = DIFFICULTIES[this.difficultyName];
+    }
     this.chapter = checkpoint?.snapshot.chapter ?? options.chapter ?? 0;
     this.solo = checkpoint?.snapshot.solo ?? options.solo ?? false;
     this.previous = checkpoint?.snapshot.previous ?? options.previous ?? { score:0, time:0 };
@@ -154,6 +171,7 @@ export class Game {
     if (!checkpoint) {
       this.entry = this.checkpoints.clone({ id:"entry", label:data.name, snapshot:this.createSnapshot() });
       this.checkpoints.latest = this.entry;
+      this.checkpoints.persist();
     }
     // Discard pointer-lock motion and menu clicks accumulated while loading.
     this.input.endFrame();
@@ -211,12 +229,17 @@ export class Game {
     this.audio.tone("win");
     document.exitPointerLock?.();
     this.hud.show(false);
+    this.checkpoints.persist(this.travelOptions());
     this.menu.showTransition(CAMPAIGN[this.chapter + 1]);
   }
 
   nextChapter() {
     if (this.state !== "intermission") return;
-    return this.start({
+    return this.start(this.travelOptions());
+  }
+
+  travelOptions() {
+    return {
       chapter:this.chapter + 1,
       previous:{ score:this.previous.score + this.stats.score, time:this.previous.time + this.stats.time },
       inventory:{
@@ -224,11 +247,12 @@ export class Game {
         health:this.player.health, armor:this.player.armor, charges:this.player.shield.charges,
         weapons:this.weapons.serialize()
       }
-    });
+    };
   }
 
   restartChapter() {
     this.checkpoints.latest = this.entry;
+    this.checkpoints.persist();
     return this.start({ checkpoint:this.entry });
   }
 
@@ -291,6 +315,7 @@ export class Game {
     this.state = "paused";
     this.audio.pauseGameplay();
     document.exitPointerLock?.();
+    document.querySelector("#save-quit").hidden = this.solo;
     this.menu.show("pause-menu");
     document.querySelector("#pointer-prompt").classList.remove("active");
   }
@@ -311,6 +336,10 @@ export class Game {
     document.exitPointerLock?.();
     this.hud.show(false);
     this.canvas.getContext("2d").clearRect(0, 0, 320, 180);
+    this.difficultyName = localStorage.getItem("facility-blackout-difficulty") || "Operative";
+    this.difficulty = DIFFICULTIES[this.difficultyName];
+    document.querySelector("#difficulty-label").textContent = this.difficultyName.toUpperCase();
+    this.menu.syncCampaign();
     this.menu.show("main-menu");
     this.disposeWorld();
   }
@@ -411,6 +440,7 @@ export class Game {
   victory() {
     if (this.state !== "playing") return;
     this.state = "victory";
+    this.checkpoints.clearCampaign();
     this.audio.pauseGameplay();
     document.exitPointerLock?.();
     const accuracy = this.stats.shotsFired ? this.stats.shotsHit / this.stats.shotsFired : 0;

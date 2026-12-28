@@ -38,6 +38,15 @@ export class Menu{
     });
   }
 
+  syncCampaign() {
+    const save = this.game.checkpoints.read();
+    const button = document.querySelector("#continue-save");
+    button.hidden = !save;
+    if (!save) return;
+    const chapter = save.travel?.chapter ?? save.latest.snapshot.chapter;
+    button.textContent = "CONTINUE • " + CAMPAIGN[chapter].name.toUpperCase();
+  }
+
   showTransition(next, launch = null) {
     this.launch = launch;
     const story = STORY[next.id];
@@ -49,7 +58,9 @@ export class Menu{
     document.querySelector("#transmission").textContent = story.dispatch;
     document.querySelector("#briefing").textContent = next.briefing;
     document.querySelector("#bonus").textContent = next.mission ? bonusText(next.mission) : "BONUS • Restore the auxiliary grid";
-    document.querySelector("#leave-briefing").textContent = launch ? "BACK" : "END RUN";
+    document.querySelector("#leave-briefing").textContent = launch ? "BACK" : "MAIN MENU";
+    const replace = launch?.chapter === 0 && !launch.solo && this.game.checkpoints.read();
+    document.querySelector("#transition [data-action=continue]").textContent = replace ? "START NEW RUN • REPLACE SAVE" : "DEPLOY";
     this.show("transition");
     document.querySelector("#transition").scrollTop = 0;
   }
@@ -93,6 +104,12 @@ export class Menu{
         return;
       }
       if (chapter !== undefined) return this.showTransition(CAMPAIGN[chapter], { chapter:Number(chapter), solo:true });
+      if (action === "load-save") return this.game.continueCampaign();
+      if (action === "save-quit") {
+        if (this.game.checkpoints.capture("field", "FIELD SAVE")) this.game.returnToMenu();
+        else button.textContent = "SAVE FAILED • RETRY";
+        return;
+      }
       if (action === "start") this.showTransition(CAMPAIGN[0], { chapter:0 });
       if (action === "continue") {
         if (this.launch) return this.game.start(this.launch);
@@ -100,7 +117,11 @@ export class Menu{
       }
       if (action === "resume") this.game.resume();
       if (action === "restart-level") this.game.restartChapter();
-      if (action === "restart") this.game.start({ chapter:this.game.solo ? this.game.chapter : 0, solo:this.game.solo });
+      if (action === "restart") {
+        const { chapter, solo } = this.game;
+        this.game.returnToMenu();
+        return this.showTransition(CAMPAIGN[solo ? chapter : 0], { chapter:solo ? chapter : 0, solo });
+      }
       if (action === "restart-checkpoint") this.game.restartCheckpoint();
       if (action === "main-menu") {
         if (button.id === "leave-briefing" && this.launch) return this.show(this.launch.solo ? "chapters-panel" : "main-menu");

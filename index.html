@@ -70,6 +70,7 @@
       <div class="scanline-logo"><span>FACILITY</span><h1>BLACKOUT</h1><p>OPERATION // ROLL CALL</p></div>
       <p class="tagline">Twelve people are missing. Your signature says they got out.</p>
       <nav class="menu-actions">
+        <button data-action="load-save" id="continue-save" hidden>CONTINUE CAMPAIGN</button>
         <button data-action="start" class="primary">START CAMPAIGN <kbd>↵</kbd></button>
         <button data-panel="chapters">CHAPTER SELECT</button>
         <button data-action="difficulty">DIFFICULTY <span id="difficulty-label">OPERATIVE</span></button>
@@ -106,7 +107,8 @@
         <button data-action="restart-checkpoint">RESTART CHECKPOINT</button>
         <button data-action="restart-level">RESTART LEVEL</button>
         <button data-panel="settings">SETTINGS</button>
-        <button data-action="main-menu">ABORT MISSION</button>
+        <button id="save-quit" data-action="save-quit">SAVE &amp; MAIN MENU</button>
+        <button data-action="main-menu">QUIT TO LAST SAVE</button>
       </nav>
     </section>
 
