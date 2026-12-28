@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added dodgeable melee attacks, coordinated crawler flanks, drone strafing and retreat, and sentry bursts that stop when sight is lost.
+- Enemies now share sightings and search the last known position. Difficulty affects squad communication and search time.
+- Crates block enemy sight and absorb projectiles until they break. Groups steer around props and spread out in close combat.
+
 - Animated crawler and mutant legs with bending joints and distance-based strides. Added melee windups, banking drones, rolling sentry treads, independent gun tracking and recoil, directional hit reactions and individual defeat animations.
 - Synchronized first-person movement, footstep sounds and water ripples with ground travel. Added idle breathing and a lowered sprint stance under Camera Bob.
 

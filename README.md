@@ -136,9 +136,20 @@ The game loop clamps delta time, then updates input/player movement, weapons, en
 
 ## Enemy AI
 
-Enemies use explicit `idle`, `patrol/search`, `alert`, `chase`, `attack`, `hurt`, and `dead` states. Vision requires range and clear grid line-of-sight. Gunfire alerts nearby enemies. Alert enemies periodically run A* over the collision grid and follow a cached short path, with local separation to reduce overlap.
+Enemies turn toward gunfire and investigate an estimated sound source. A confirmed sighting lets nearby allies share the last position they saw. Break sight behind a wall, a closed door or an intact crate to interrupt a burst and make the squad search. Incoming shots can break crates.
 
-Watch the crawler's pincers and the heavy mutant's punching arm for signs of an incoming melee attack. Guard drones fire from the air. Tracked sentries fire in bursts, and the exposed core between their cannons turns yellow during a burst.
+- **Crawlers** can take a side route while a sentry covers them. Wait for the jaws to open, then sidestep or back away.
+- **Heavy mutants** commit to the direction of their punch during the windup. They resist repeated staggers from automatic fire.
+- **Guard drones** strafe while shooting and back away when crowded. A damaged drone tries to keep a wider gap. Change direction after it fires to dodge a leading shot.
+- **Security sentries** fire six shots per burst. Their exposed core turns yellow during the burst. A core hit can interrupt them.
+
+Higher difficulties shorten reaction time and improve aim. They also affect how quickly enemies share sightings, how far the report travels and how long they scan after investigating.
+
+| Difficulty | Report interval | Report range | Search time |
+| --- | ---: | ---: | ---: |
+| Recruit | 0.70 s | 9 m | 1.8 s |
+| Operative | 0.45 s | 12 m | 2.6 s |
+| Nightmare | 0.32 s | 15 m | 3.8 s |
 
 ## Editing content
 
@@ -211,12 +222,12 @@ Milestones are ordered by dependency: combat feedback comes before larger encoun
 
 #### AI perception and tactics
 
-- Replace instant awareness with sound events carrying a position, radius, intensity, and lifetime.
-- Expand the state flow to `idle → suspicious → investigate → chase/attack → search → idle`.
-- Store and share a last-known player position between nearby alerted enemies.
-- Add cover evaluation, flanking, retreat, suppression, and role-specific preferred distances.
-- Improve separation and navigation reservations so enemies do not overlap or select the same destination.
-- Make difficulty change reaction time, coordination, search persistence, accuracy, and tactical choices—not only health and damage.
+- [x] ~~Investigate gunfire and share confirmed sightings with nearby allies.~~
+- [x] ~~Search the last known position after losing sight.~~
+- [x] ~~Coordinate flanks, suppressive fire and drone retreat.~~
+- [x] ~~Route around props and spread attackers out in close quarters.~~
+- [x] ~~Scale reaction time, coordination, search duration and aim with difficulty.~~
+- Evaluate defensive cover positions for wounded enemies.
 
 #### Vertical-slice content
 
@@ -343,9 +354,12 @@ facility-blackout/
 │   ├── ambientOcclusion.test.mjs
 │   ├── campaign.test.mjs
 │   ├── campaignSave.test.mjs
+│   ├── enemyCombat.test.mjs
+│   ├── enemySimulation.js
 │   ├── fieldKit.test.mjs
 │   ├── graphicsPresets.test.mjs
 │   ├── explosions.test.mjs
+│   ├── navigation.test.mjs
 │   ├── normalMap.test.mjs
 │   ├── textureNoise.test.mjs
 │   ├── verticalSlice.test.mjs
@@ -384,10 +398,12 @@ facility-blackout/
     │   └── WeaponSystem.js
     ├── enemies/
     │   ├── characters.js
+    │   ├── combat.js
     │   ├── Enemy.js
     │   ├── EnemyManager.js
     │   ├── modelParts.js
-    │   └── motion.js
+    │   ├── motion.js
+    │   └── navigation.js
     ├── level/
     │   ├── ambientOcclusion.js
     │   ├── BreakerStation.js
@@ -436,6 +452,12 @@ Run all dependency-free logic tests with Node.js.
 
 ```bash
 node --test tests/*.test.mjs
+```
+
+To run combat scenarios with the game's Three.js modules, open the browser console from the title screen and run the following command. The simulation creates its own actors and checks combat at 20, 30, 60 and 120 FPS.
+
+```js
+(await import("./tests/enemySimulation.js")).runEnemySimulation()
 ```
 
 ## Known limitations
