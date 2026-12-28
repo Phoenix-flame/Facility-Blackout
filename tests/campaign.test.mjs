@@ -29,7 +29,7 @@ function distances(level, origin) {
 
 for (const level of CAMPAIGN.slice(1)) {
   const steps = distances(level, level.player);
-  for (const [x,z] of [...level.mission.stations.map(item => item.cell), level.exit.cell, ...(level.mission.waves?.flat() ?? []), ...level.enemies, ...level.pickups]) {
+  for (const [x,z] of [...level.mission.stations.map(item => item.cell), level.exit.cell, ...(level.mission.waves?.flatMap(wave=>wave.enemies) ?? []), ...level.enemies, ...level.pickups]) {
     assert.ok(steps.has([x,z].join()), `${level.name} unreachable cell ${x},${z}`);
   }
 }

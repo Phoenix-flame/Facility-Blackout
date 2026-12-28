@@ -1,3 +1,5 @@
+import { waveWarning } from "../combat/reinforcements.js";
+
 export class ChapterMission {
   constructor(spec, random) {
     this.spec = spec;
@@ -28,7 +30,7 @@ export class ChapterMission {
     if (this.spec.type === "upload" && id === "T") {
       if (this.completed.length < 2) return "offline";
       if (this.upload) return "inactive";
-      this.upload = { seconds:0, interrupted:false, paused:false };
+      this.upload = { seconds:0, interrupted:false, paused:false, nextWave:0, dueAt:null };
       return "transmitting";
     }
     if (this.spec.type === "rescue") {
@@ -100,7 +102,7 @@ export class ChapterMission {
     if (this.remaining > 0) return [this.remaining / this.spec.seconds, `CORE • ${Math.ceil(this.remaining)}s`];
     if (this.upload && !this.ready) {
       const ratio = this.upload.seconds / this.spec.seconds;
-      return [ratio, (this.upload.paused ? "RETURN TO T" : "SENDING") + " • " + Math.floor(ratio * 100) + "%"];
+      return [ratio, (this.upload.paused ? "RETURN TO T" : "SENDING") + " • " + Math.floor(ratio * 100) + "%" + waveWarning(this.upload,this.upload.seconds)];
     }
     const count = this.completed.length;
     if (this.spec.type === "rescue") {
@@ -122,5 +124,10 @@ export class ChapterMission {
     this.remaining = state.remaining;
     this.carrying = !!state.carrying;
     this.upload = state.upload ? { ...state.upload } : null;
+    // Before adaptive waves the second group always arrived at 50%.
+    if (this.upload && this.upload.nextWave == null) {
+      this.upload.nextWave = this.upload.seconds >= this.spec.seconds/2 ? 2 : 1;
+      this.upload.dueAt = null;
+    }
   }
 }

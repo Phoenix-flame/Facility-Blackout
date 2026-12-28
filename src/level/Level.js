@@ -1,3 +1,4 @@
+import { advanceWaves } from "../combat/reinforcements.js";
 import { FINDS } from "../data/collectibles.js";
 import { applyParallax } from "../effects/Parallax.js";
 import * as THREE from "three";
@@ -505,11 +506,9 @@ export class Level {
     const { mission, game } = this;
     const inside = distance2D(player.position, this.scenery.transmitter.position) <= mission.spec.radius;
     const event = mission.transmit(dt, inside);
+    if (inside && dt > 0) advanceWaves(game, "broadcast", mission.spec.waves, mission.upload, mission.upload.seconds, dt);
     game.hud.setObjectiveProgress(...mission.progress);
-    if (event === "halfway") {
-      game.enemies.spawnGroup(mission.spec.waves[1], "broadcast");
-      game.hud.notify("HALFWAY • SECURITY INBOUND");
-    } else if (event === "sent") {
+    if (event === "sent") {
       this.syncMission();
       game.radio();
       game.audio.tone("breaker");
@@ -541,7 +540,7 @@ export class Level {
     else this.game.audio.tone(this.mission.remaining ? "charge" : "breaker", group.position);
     if (result === "ready") this.game.radio();
     if (result === "transmitting") {
-      this.game.enemies.spawnGroup(this.mission.spec.waves[0], "broadcast");
+      advanceWaves(this.game, "broadcast", this.mission.spec.waves, this.mission.upload, 0);
       this.game.hud.notify("LINK LIVE • HOLD THE RING");
       return;
     }

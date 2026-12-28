@@ -1,3 +1,4 @@
+import { advanceWaves, waveWarning } from "../combat/reinforcements.js";
 import { TERMINAL_DEFENSE } from "../data/missionConfig.js";
 
 export class TerminalDefense {
@@ -10,6 +11,7 @@ export class TerminalDefense {
     this.stage = "idle";
     this.remaining = TERMINAL_DEFENSE.duration;
     this.nextWave = 0;
+    this.dueAt = null;
     this.encounterTag = "terminal-defense";
     this.finalRelocationDone = false;
   }
@@ -27,21 +29,22 @@ export class TerminalDefense {
     this.stage = "defense";
     this.remaining = TERMINAL_DEFENSE.duration;
     this.nextWave = 0;
+    this.dueAt = null;
     this.game.hud.notify("SECURITY OVERRIDE STARTED — HOLD THE CONTROL ROOM");
-    this.spawnReadyWaves();
+    advanceWaves(this.game, this.encounterTag, TERMINAL_DEFENSE.waves, this, 0);
     return true;
   }
 
   update(dt) {
     if (this.stage !== "defense") return;
     this.remaining = Math.max(0, this.remaining - dt);
-    this.spawnReadyWaves();
     const elapsed = TERMINAL_DEFENSE.duration - this.remaining;
+    if (dt > 0) advanceWaves(this.game, this.encounterTag, TERMINAL_DEFENSE.waves, this, elapsed, dt);
     const progress = Math.min(1, elapsed / TERMINAL_DEFENSE.duration);
     let hostiles = this.game.enemies.countAliveByTag(this.encounterTag);
     if (this.remaining > 0) {
       this.game.setObjective(`DEFENSE — Security override ${Math.ceil(this.remaining)}s`);
-      this.game.hud.setObjectiveProgress(progress, `${Math.ceil(this.remaining)}s // ${hostiles} HOSTILES`);
+      this.game.hud.setObjectiveProgress(progress, `${Math.ceil(this.remaining)}s // ${hostiles} HOSTILES${waveWarning(this, elapsed)}`);
     } else if (hostiles > 0) {
       if (!this.finalRelocationDone) {
         this.game.enemies.relocateTaggedToReachableArea(this.encounterTag, TERMINAL_DEFENSE.fallbackCells);
@@ -53,15 +56,6 @@ export class TerminalDefense {
       this.game.hud.setObjectiveProgress(1, "OVERRIDE COMPLETE // AREA NOT SECURE");
     } else {
       this.complete();
-    }
-  }
-
-  spawnReadyWaves() {
-    const elapsed = TERMINAL_DEFENSE.duration - this.remaining;
-    while (this.nextWave < TERMINAL_DEFENSE.waves.length && elapsed >= TERMINAL_DEFENSE.waves[this.nextWave].at) {
-      const wave = TERMINAL_DEFENSE.waves[this.nextWave++];
-      this.game.enemies.spawnGroup(wave.enemies, this.encounterTag);
-      this.game.hud.notify(`DEFENSE WAVE ${this.nextWave}/${TERMINAL_DEFENSE.waves.length}`);
     }
   }
 
@@ -77,13 +71,14 @@ export class TerminalDefense {
   }
 
   serialize() {
-    return { stage: this.stage, remaining: this.remaining, nextWave: this.nextWave, finalRelocationDone:this.finalRelocationDone };
+    return { stage: this.stage, remaining: this.remaining, nextWave: this.nextWave, dueAt:this.dueAt, finalRelocationDone:this.finalRelocationDone };
   }
 
   restore(state = {}) {
     this.stage = state.stage || "idle";
     this.remaining = Number.isFinite(state.remaining) ? state.remaining : TERMINAL_DEFENSE.duration;
     this.nextWave = Number.isFinite(state.nextWave) ? state.nextWave : 0;
+    this.dueAt = state.dueAt ?? null;
     this.finalRelocationDone = !!state.finalRelocationDone;
   }
 }

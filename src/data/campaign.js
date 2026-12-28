@@ -87,7 +87,10 @@ const signal = deck({
     { id:"L", name:"west aerial", cell:[2,8] }, { id:"R", name:"east aerial", cell:[18,8] },
     { id:"T", name:"transmitter", cell:[10,8], color:0x77deff }
   ], seconds:16, radius:6, bonus:"Unbroken signal",
-  waves:[[[7,5,"crawler"],[13,5,"crawler"],[10,14,"drone"]],[[6,10,"drone"],[14,10,"heavy"]]] },
+  waves:[
+    { at:0, enemies:[[7,5,"crawler"],[13,5,"crawler"],[10,14,"drone"]] },
+    { at:8, earliest:6, latest:10, enemies:[[6,10,"drone"],[14,10,"heavy"]] }
+  ] },
   lights:[[10,13,"zone"],[2,9,"zone"],[18,9,"zone"],[7,7,"zone"],[13,7,"zone"],[10,8,"zone"],[10,3,"green"]],
   enemies:[[7,11,"drone"],[13,11,"crawler"],[3,9,"heavy"],[17,8,"sentry"],[4,5,"crawler"],[16,6,"drone"],[10,4,"sentry"]],
   crates:[[2,13],[18,13],[8,9],[12,7],[8,6],[12,10],[4,7],[16,8]],
