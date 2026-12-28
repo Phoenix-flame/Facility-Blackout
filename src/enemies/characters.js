@@ -23,7 +23,7 @@ function crawler(root, {build, glow, tissue}) {
       p.link(ivory, [s*.13,-.11,.6], [s*.1,-.28,.73], .054,0);
     }
   });
-  glow(thorax, p => {
+  const eyes = glow(thorax, p => {
     for (const s of sides) {
       p.shell(0xff621c,s*.115,.045,.67, .079,.07,.045);
       p.shell(amber,s*.231,.016,.594, .047,.047,.038);
@@ -52,22 +52,23 @@ function crawler(root, {build, glow, tissue}) {
     }
   }
   return {
-    pose({pace, stride, breath, windup, strike, turn, hurt, hitSide}) {
+    pose({pace, stride, breath, windup, strike, turn, hurt, hitSide, fall=0, buckle=0}) {
+      eyes.material.color.setScalar(1 - .95*buckle);
       const sway = Math.sin(stride)*pace;
-      const rise = .027*breath + .043*pace*Math.cos(stride*2) - .10*windup + .12*strike;
+      const rise = .027*breath + .043*pace*Math.cos(stride*2) - .10*windup + .12*strike - .29*buckle;
       const surge = strike*.29 - .14*windup - .09*hurt;
       thorax.position.set(.04*sway, rise, surge);
-      thorax.rotation.set(-.12 - strike*.28 + .2*windup - .25*hurt,
+      thorax.rotation.set(-.12 + .22*fall - strike*.28 + .2*windup - .25*hurt,
         .07*sway + .18*turn, -.09*sway - .16*turn - .32*hurt*hitSide);
       jaws.forEach((jaw,i) => {
-        jaw.rotation.y = sides[i]*(.18 + .09*breath + .65*windup - .49*strike + .24*hurt);
+        jaw.rotation.y = sides[i]*(.18 + .09*breath + .65*windup - .49*strike + .24*hurt + .36*fall);
         jaw.rotation.x = .18*windup - .13*strike;
       });
       // Front/rear legs support the opposite middle leg in a tripod gait.
       for (const {upper,solve,s,i,offset} of legs) {
         const {forward,lift} = footStep(stride, cycleLength.crawler, pace, offset);
         upper.position.set(s*.25+.04*sway, rise-.085, i*.26 + surge);
-        solve(s*(i===0 ? .98 : .72) + s*.065*lift, -.51+.2*lift, i*.65+forward);
+        solve(s*(i===0 ? .98 : .72) + s*(.065*lift + .25*fall), -.51+.2*lift, i*(.65+.14*fall)+forward);
       }
     }
   };
@@ -114,7 +115,7 @@ function heavy(root, {build, glow, tissue}) {
     }
     for (let i=-1;i<=1;i++) p.box(steel,i*.056,-.12,.365,.023,.13,.02);
   });
-  glow(mask,p=>{
+  const visor = glow(mask,p=>{
     for (const s of sides) p.box(0xff6a18,s*.11,.05,.318,.183,.042,.022,0,0,s*.155);
   });
 
@@ -145,20 +146,21 @@ function heavy(root, {build, glow, tissue}) {
     return {arm,fist,leg,s};
   });
   return {
-    pose({pace,stride,breath,windup,strike,turn,hurt,hitSide,attackSide}) {
+    pose({pace,stride,breath,windup,strike,turn,hurt,hitSide,attackSide,fall=0,buckle=0}) {
+      visor.material.color.setScalar(1 - .98*fall);
       const swing = Math.cos(stride-.19)*pace;
       const shift = Math.sin(stride)*pace;
-      const bob = .038*pace*Math.cos(2*stride-.38) + .065*windup + .052*strike;
+      const bob = .038*pace*Math.cos(2*stride-.38) + .065*windup + .052*strike + .385*buckle;
       const lean = .058*shift + .09*turn + .11*hitSide*hurt;
       const twist = attackSide*(.42*windup - .48*strike);
-      trunk.position.set(lean, .24 + breath*.021 - bob, .14*strike - .085*windup);
-      trunk.rotation.set(.085 + .13*pace + strike*.27 - hurt*.28,
-        .19*swing + twist + .23*hurt*hitSide, -.065*shift - turn*.12 - .2*hurt*hitSide);
-      mask.rotation.set(-.11 + .045*breath - .11*pace - .16*strike, -.7*trunk.rotation.y + .22*turn, .05*shift);
+      trunk.position.set(lean, .24 + breath*.021 - bob, .14*strike - .085*windup + .16*fall);
+      trunk.rotation.set(.085 + .13*pace + strike*.27 - hurt*.28 + fall*1.04,
+        .19*swing + twist + .23*hurt*hitSide + .065*fall*hitSide, -.065*shift - turn*.12 - .2*hurt*hitSide);
+      mask.rotation.set(-.11 + .045*breath - .11*pace - .16*strike + .31*fall, -.7*trunk.rotation.y + .22*turn, .05*shift);
       for (const {arm,fist,leg,s} of limbs) {
         const {forward,lift} = footStep(stride, cycleLength.heavy, pace, s>0 ? 0 : .5);
         leg.upper.position.set(s*.247+lean*.7,.11-bob,-.035);
-        leg.solve(s*.295,-.5125+.155*lift,forward);
+        leg.solve(s*(.295+.1*buckle),-.5125+.155*lift,forward-.10*buckle);
         leg.foot.rotation.x = lift*.28*Math.sin(stride*2);
         const punch = s===attackSide ? strike : 0;
         const pull = s===attackSide ? windup : 0;
@@ -166,6 +168,10 @@ function heavy(root, {build, glow, tissue}) {
         arm.rotation.set(-.21 + s*swing*.50 - punch*1.72 + pull*.81 - guard*.38 - .38*hurt,
           -s*(punch*.26 + guard*.13), s*(.08 + breath*.04 + .45*pull + .3*hurt));
         fist.rotation.x = -.35 + punch*.48 - pull*.98 - guard*.69 + .13*s*swing;
+        // The knees give way before the arms catch the weight of the torso.
+        arm.rotation.x -= (1.26 - s*hitSide*.095)*fall;
+        arm.rotation.z += s*.39*buckle;
+        fist.rotation.x -= .30*buckle;
       }
     }
   };
@@ -219,9 +225,13 @@ function drone(root, {build,glow}) {
   const emitter = glow(gun,p=>p.link(cyan,[0,0,.205],[0,0,.223],.05));
   const pulse = muzzlePulse(gun,.22,cyan,glow);
   return {
-    pose({time,pace,breath,windup,strike,flash,turn,hurt,hitSide,aimYaw,aimPitch}) {
+    pose({time,pace,breath,windup,strike,flash,turn,hurt,hitSide,aimYaw,aimPitch,age=0,fall=0,buckle=0}) {
       pod.rotation.set(.19*pace - .16*strike - .21*hurt - .42*aimPitch,
-        aimYaw*.65, .065*breath - .39*turn - hurt*hitSide*.42);
+        aimYaw*.65, .065*breath - .39*turn - hurt*hitSide*.42, "YXZ");
+      pod.rotation.z += hitSide*(.45*Math.sin(Math.PI*fall) + .25*fall);
+      pod.rotation.y += hitSide*fall*1.8;
+      pod.rotation.x += .12*buckle;
+      emitter.material.color.setScalar(1 - .95*buckle);
       pod.position.z = -.14*strike - .12*hurt + .055*windup;
       pod.position.y = -.075*windup + .044*strike;
       gun.rotation.set(-aimPitch - pod.rotation.x, aimYaw*.35, 0);
@@ -231,7 +241,8 @@ function drone(root, {build,glow}) {
       for (const { fan, duct, s } of rotors) {
         duct.rotation.x = .18 + .21*pace + .19*strike + s*turn*.23;
         duct.rotation.z = s*(.12 + .06*breath + .08*windup) - pod.rotation.z*.4;
-        fan.rotation.y = s*(time*22 + .26*breath) + turn*.5;
+        const spinDown = (1 - Math.exp(-4.5*age)) / 4.5;
+        fan.rotation.y = s*((time+spinDown)*22 + .26*breath) + turn*.5;
       }
     }
   };
@@ -324,22 +335,26 @@ function sentry(root, {build,glow}) {
       p.link(iron,[0,0,.39],[0,0,.572],.158,.148,8);
       p.link(black,[0,0,.57],[0,0,.594],.106,.102,8);
     });
-    glow(gun,p=>p.ring(0xff7726,0,0,.597,.078,.013));
-    return { gun, pulse:muzzlePulse(gun,.6,amber,glow) };
+    const rim = glow(gun,p=>p.ring(0xff7726,0,0,.597,.078,.013));
+    return { gun, rim, pulse:muzzlePulse(gun,.6,amber,glow) };
   });
   return {
     core,
-    pose({pace,stride,yaw,burstShots,windup,strike,flash,breath,aimPitch,aimYaw,turn,hurt,hitSide}) {
+    pose({pace,stride,yaw,burstShots,windup,strike,flash,breath,aimPitch,aimYaw,turn,hurt,hitSide,fall=0,buckle=0}) {
       roll(stride*cycleLength.sentry/(2*Math.PI),yaw);
       const kick = burstShots%2;
       turret.position.y = .016*breath + .021*pace*Math.sin(stride*3) - .045*strike;
       turret.rotation.set(-.42*aimPitch - .095*strike - hurt*.18,
         aimYaw + sides[kick]*.063*strike + .21*hitSide*hurt, -.085*turn - .15*hurt*hitSide);
+      turret.position.y -= .09*buckle;
+      turret.rotation.y += hitSide*.66*fall;
+      turret.rotation.x += .18*fall;
       core.material.color.setHex(burstShots>0 ? 0xffe053 : 0xff3421);
-      core.material.color.multiplyScalar(1 + .85*windup);
+      core.material.color.multiplyScalar((1 + .85*windup)*(1 - .98*buckle));
+      barrels[0].rim.material.color.setScalar(1 - .97*buckle);
       core.scale.setScalar(1 + .085*windup);
       barrels.forEach(({gun,pulse},i)=>{
-        gun.rotation.x = -.58*aimPitch;
+        gun.rotation.x = -.58*aimPitch + (.73 - .24*i)*fall;
         gun.position.z = .451 - (kick===i ? strike*.249 : 0);
         pulse(kick===i ? flash : 0);
       });

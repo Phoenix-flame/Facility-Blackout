@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { attackPose, cycleLength, footStep, turnDelta } from "../src/enemies/motion.js";
+import { attackPose, beltLength, cycleLength, droneFall, footStep, treadPose, turnDelta } from "../src/enemies/motion.js";
 
 test("feet stay planted for the stance phase and lift in alternating groups", () => {
   for (const length of [cycleLength.heavy,cycleLength.crawler]) {
@@ -30,8 +30,6 @@ test("anticipation releases into a full strike at contact and then settles", () 
   }
 });
 
-import { beltLength, treadPose } from "../src/enemies/motion.js";
-
 test("both treads roll at ground speed and wrap smoothly in reverse", () => {
   const contact = beltLength/2 + .2;
   assert.ok(Math.abs(treadPose(contact,{}).z - treadPose(contact+.1,{}).z - .1) < 1e-8);
@@ -39,4 +37,13 @@ test("both treads roll at ground speed and wrap smoothly in reverse", () => {
     const a = treadPose(phase,{}), b = treadPose(phase+beltLength,{});
     assert.ok(Math.hypot(a.z-b.z, a.y-b.y)<1e-8);
   }
+});
+
+test("falling drones bounce above their landing height and come to rest", () => {
+  const height = .93;
+  const impact = Math.sqrt(2*height/9.81);
+  assert.equal(droneFall(0,height), 0);
+  assert.equal(droneFall(impact,height), height);
+  assert.ok(droneFall(impact+.08,height)<height);
+  assert.equal(droneFall(impact+.3,height), height);
 });

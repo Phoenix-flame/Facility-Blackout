@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { ENEMY_TYPES } from "../data/enemyConfig.js";
 import { TILE } from "../data/worldConfig.js";
-import { attackPose, cycleLength, turnDelta } from "./motion.js";
+import { attackPose, cycleLength, droneFall, heavyRecovery, smooth, turnDelta } from "./motion.js";
 import { createCharacter } from "./characters.js";
 import { damp, distance2D } from "../shared/math.js";
 
@@ -248,9 +248,25 @@ export class Enemy {
       this.mesh.visible = false;
       return;
     }
-    this.mesh.rotation.z = Math.min(Math.PI / 2, this.stateTime * 2.5);
-    this.mesh.position.y = Math.max(.12, this.position.y - this.stateTime * .55);
-    this.mesh.scale.setScalar(Math.max(0, 1 - this.stateTime / 2.4));
+    const age = this.stateTime;
+    const floor = this.game.level.floorHeight(this.position.x, this.position.z);
+    const rest = this.lastPose;
+    const fade = 1 - smooth(0, .34, age);
+    const fall = smooth(.04, this.type === "heavy" ? .69 : .43, age);
+    const buckle = smooth(0, .35, age);
+    this.rig.pose({
+      ...rest, dt, pace:rest.pace*fade, turn:rest.turn*fade, breath:rest.breath*fade,
+      aimPitch:rest.aimPitch*fade, aimYaw:rest.aimYaw*fade,
+      windup:rest.windup*fade, strike:rest.strike*fade, flash:0, burstShots:0,
+      hurt:Math.sin(buckle*Math.PI)*.74, hitSide:this.hitSide,
+      fall, buckle, age
+    });
+    this.mesh.position.copy(this.position);
+    if (this.type === "drone") {
+      this.mesh.position.y -= droneFall(age, Math.max(0, this.position.y - floor - .445));
+    }
+    // Leave the wreck at full scale, then lower it below the floor for cleanup.
+    this.mesh.position.y -= 2 * smooth(1.75, 2.4, age);
   }
 
   animate(dt, time, travel = 0) {
@@ -286,11 +302,14 @@ export class Enemy {
       this.aimYaw = damp(this.aimYaw, Math.max(-1.2, Math.min(1.2, yaw)), 14, dt);
       this.aimPitch = damp(this.aimPitch, Math.max(-.38, Math.min(.54, pitch)), 14, dt);
     }
-    this.rig.pose({
+    this.lastPose = {
       time, dt, yaw:this.mesh.rotation.y, aimYaw:this.aimYaw, aimPitch:this.aimPitch, pace:this.pace, stride:this.stride, breath, turn:this.turn,
-      hurt, hitSide:this.hitSide, attackSide:this.attackSide, burstShots:this.burstShots,
+      hurt, hitSide:this.hitSide, burstShots:this.burstShots,
+      // attackSide records the last contact. Wind up the other arm once recovery ends.
+      attackSide:this.attackAge < heavyRecovery ? this.attackSide : -this.attackSide,
       ...attackPose(this.type, until, this.attackAge)
-    });
+    };
+    this.rig.pose(this.lastPose);
   }
 
   serialize() {

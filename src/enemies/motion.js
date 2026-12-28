@@ -23,9 +23,11 @@ export function footStep(stride, length, pace, offset) {
   return { forward, lift };
 }
 
+export const heavyRecovery = .55;
+
 export function attackPose(type, until, age) {
   const heavy = type === "heavy";
-  const recovery = heavy ? .55 : type === "sentry" ? .13 : .32;
+  const recovery = heavy ? heavyRecovery : type === "sentry" ? .13 : .32;
   const wind = heavy ? .46 : .28;
   const release = heavy ? .14 : .085;
   const loading = 1 - smooth(release, wind, until);
@@ -50,4 +52,14 @@ export function treadPose(distance, pose) {
   pose.y = side * Math.cos(angle)*radius;
   pose.angle = angle + (side < 0 ? Math.PI : 0);
   return pose;
+}
+
+// Free fall followed by one damped bounce. Sample by elapsed game time so
+// the landing doesn't change at lower frame rates or during slow motion.
+export function droneFall(age, height) {
+  const gravity = 9.81;
+  const impact = Math.sqrt(2 * height / gravity);
+  if (age < impact) return .5 * gravity * age * age;
+  const t = age - impact;
+  return height - Math.max(0, gravity * t * (.21 * impact - .5 * t));
 }
