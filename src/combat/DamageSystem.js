@@ -23,6 +23,7 @@ export class DamageSystem {
     if (!enemy?.alive || amount <= 0 || !this.claim(context.eventId)) return false;
     const material = context.weakPoint ? "energy" : enemy.materialType;
     this.game.impacts.emit(material, context.point || enemy.position, context.intensity || 1);
+    this.game.impacts.decals?.splatter(enemy, amount, context);
     enemy.receiveDamage(amount, context.source, context.direction, context);
     return true;
   }

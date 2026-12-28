@@ -298,6 +298,7 @@ export class Game {
     this.enemies.update(dt, time);
     this.projectiles.update(dt);
     this.particles.update(dt);
+    this.impacts.decals.update(dt);
     this.explosions.update(dt);
     if (this.state !== "playing") return;
     this.level.update(dt, time, this.player);

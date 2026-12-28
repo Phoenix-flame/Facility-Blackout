@@ -113,3 +113,16 @@ test("a crate absorbs the blast that breaks it and shields other crates", () => 
   assert.equal(second.health, 54);
   assert.deepEqual(hits, []);
 });
+
+test("a damage event leaves one spray using the target material even on a weak point", () => {
+  const { level, enemy } = fixture();
+  const stains = [];
+  level.game.impacts.decals = {splatter:(target,amount) => stains.push([target.materialType,amount])};
+  for (const materialType of ["armor","flesh"]) {
+    enemy.materialType = materialType;
+    const hit = {eventId:materialType,weakPoint:true};
+    level.game.damage.enemy(enemy,15,hit);
+    level.game.damage.enemy(enemy,15,hit);
+  }
+  assert.deepEqual(stains,[["armor",15],["flesh",15]]);
+});
