@@ -26,7 +26,12 @@
       <div id="interaction"></div>
       <div id="crosshair"><i></i><i></i><i></i><i></i><span id="hit-marker"></span></div>
       <div id="damage-direction">▲</div>
-      <div id="minimap-wrap" class="hidden"><canvas id="minimap" width="180" height="132"></canvas><small>◇ BREAKER &nbsp; ◆ ONLINE</small></div>
+      <div id="minimap-wrap" class="hidden">
+        <div class="map-heading"><span>[M] SECTOR MAP</span><strong id="map-status"></strong></div>
+        <canvas id="minimap" aria-label="Sector map with player, hostiles and objectives"></canvas>
+        <div class="sight-key"><i></i> SIGHT AREA <i></i> SPOTTED</div>
+        <small></small>
+      </div>
       <div id="status-bar">
         <div class="stat health"><small>VITAL</small><strong id="health">100</strong></div>
         <div class="stat armor"><small>ARMOR</small><strong id="armor">0</strong><small id="shield-status">[Q] SHIELD ×0</small></div>
@@ -164,6 +169,8 @@
         <label><input id="bob" type="checkbox" /> CAMERA BOB</label>
         <label><input id="shake" type="checkbox" /> SCREEN SHAKE</label>
         <label><input id="crosshair-setting" type="checkbox" /> CROSSHAIR</label>
+        <label><input id="minimap-setting" type="checkbox" /> MINIMAP [M]</label>
+        <label><input id="enemy-sight" type="checkbox" /> ENEMY SIGHT ON MAP</label>
         <label><input id="fps-setting" type="checkbox" /> SHOW FPS</label>
       </div>
       <button data-action="back" class="primary">APPLY & RETURN</button>

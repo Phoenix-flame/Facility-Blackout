@@ -16,5 +16,7 @@ export const DEFAULT_SETTINGS = {
   bob: true,
   shake: true,
   crosshair: true,
+  minimap: true,
+  enemySight: true,
   showFps: false
 };

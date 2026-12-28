@@ -20,7 +20,7 @@ export class Player{
     const floor = this.game.level.floorHeight(this.position.x,this.position.z);
     this.position.y = damp(this.position.y, PLAYER.height+floor, 15, dt);
     if (this.gait.advance(distance,dt)) this.game.audio.tone("step");
-    this.recoil=damp(this.recoil,0,12,dt);this.shake=damp(this.shake,0,9,dt);this.syncCamera();if(input.consume("KeyF"))this.game.toggleFlashlight();if(input.consume("KeyM"))this.game.hud.toggleMinimap();if(input.consume("Space")||input.consume("KeyE"))this.game.level.interact(this)}
+    this.recoil=damp(this.recoil,0,12,dt);this.shake=damp(this.shake,0,9,dt);this.syncCamera();if(input.consume("KeyF"))this.game.toggleFlashlight();if(input.consume("Space")||input.consume("KeyE"))this.game.level.interact(this)}
   get lastStep() { return this.gait.steps; }
   syncCamera(){const bob=this.game.settings.bob?this.gait.rise:0,shake=this.game.settings.shake?this.shake:0;this.camera.position.copy(this.position);this.camera.position.y+=bob+(Math.random()-.5)*shake*.06;this.camera.rotation.order="YXZ";this.camera.rotation.set(this.pitch+this.recoil*.025+(Math.random()-.5)*shake*.018,this.yaw,(Math.random()-.5)*shake*.012)}
   takeDamage(amount,source,eventId=null){return this.game.damage.player(amount,{source,eventId:eventId||this.game.damage.createId("player"),point:this.position})}

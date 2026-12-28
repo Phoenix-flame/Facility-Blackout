@@ -8,6 +8,7 @@ const toggles = {
   bob:"bob", shake:"shake", shadows:"shadows", volumetricFog:"volumetric-fog",
   lightShafts:"light-shafts", lightning:"lightning", colorGrading:"color-grading",
   ssao:"ssao", parallax:"parallax", reflections:"reflections",
+  minimap:"minimap-setting", enemySight:"enemy-sight",
   bloom:"bloom", aces:"aces", crosshair:"crosshair-setting", showFps:"fps-setting"
 };
 
@@ -168,6 +169,14 @@ export class Menu{
     const settings = this.game.settings;
     document.querySelector("#graphics-preset").value = graphicsPreset(settings);
     document.querySelector("#light-shafts").disabled = !settings.volumetricFog;
+  }
+
+  toggleHud(key) {
+    const checkbox = document.querySelector("#" + toggles[key]);
+    checkbox.checked = !this.game.settings[key];
+    this.game.settings[key] = checkbox.checked;
+    localStorage.setItem("facility-blackout-settings", JSON.stringify(this.game.settings));
+    this.game.hud.syncSettings();
   }
 
   applySettings() {

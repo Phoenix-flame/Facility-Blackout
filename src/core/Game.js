@@ -90,6 +90,7 @@ export class Game {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     document.querySelector("#crosshair").style.display = this.settings.crosshair ? "block" : "none";
+    this.hud.syncSettings();
     if (!this.debugMode && !this.settings.showFps) this.hud.debug.classList.add("hidden");
   }
 
@@ -277,6 +278,7 @@ export class Game {
       this.menu.openConsole();
       return;
     }
+    if (this.input.consume("KeyM")) this.menu.toggleHud("minimap");
     this.stats.time += dt;
     this.updateScheduledGameplay(dt);
     this.level.updateFuses(dt);
