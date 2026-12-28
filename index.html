@@ -115,10 +115,17 @@
         <header><small>OPERATIVE 07 / <span id="kit-chapter"></span></small><h2>FIELD KIT</h2></header>
         <div class="kit-bar"><strong id="kit-points"></strong><button data-action="close-kit">RETURN [J]</button></div>
         <p id="kit-objective"></p>
-        <p class="kit-guide">One point per chapter. Install a skill in the top row to open both upgrades below it.</p>
+        <p class="kit-guide">Earn one point per chapter and per gold module. Install a branch’s first skill to unlock both upgrades.</p>
         <div id="skill-tree"></div>
+        <button id="kit-tapes" data-action="tapes">SHIFT TAPES</button>
         <details><summary>Mission briefing</summary><p id="kit-dispatch"></p></details>
       </div>
+    </section>
+    <section id="tapes-panel" class="screen compact panel">
+      <header><small id="tape-count"></small><h2>SHIFT TAPES</h2></header>
+      <button data-action="close-tapes">RETURN</button>
+      <p class="kit-guide">Find violet tapes on the map [M]. Recover all twelve in one campaign to bring every witness to the inquiry.</p>
+      <div id="tape-list"></div>
     </section>
     <section id="settings-panel" class="screen compact panel">
       <header><small>CONFIGURATION</small><h2>SETTINGS</h2></header>
@@ -163,12 +170,13 @@
       <header><small>CLASSIFIED // EYES ONLY</small><h2>MISSION FILE</h2></header>
       <p>You are Operative 07. The night shift is trapped inside a sealed research facility. A blackout has stopped a lethal purge and released the specimens. Your evacuation report says everyone got out.</p>
       <p>Follow Mara’s radio calls through six chapters. Bring the crew air, recover the original roll and guide a rescue flight to the roof.</p>
+      <button data-action="tapes">SHIFT TAPE ARCHIVE</button>
       <p>Reset auxiliary breakers on R-07 to store shield charges. Press <kbd>Q</kbd> to deploy one.</p>
       <button data-action="back" class="primary">RETURN</button>
     </section>
 
     <section id="loading-screen" class="screen compact"><header><small>INITIALIZING CONTAINMENT MAP</small><h2>LOADING</h2></header><div class="load-track"><i></i></div></section>
-    <section id="result-screen" class="screen compact"><header><small id="result-kicker">MISSION STATUS</small><h2 id="result-title">EXTRACTED</h2></header><div id="mission-rank" class="hidden"><small>CHAPTER RANK</small><strong>D</strong><span>0 / 100</span></div><p id="outcome"></p><p id="campaign-total"></p><div id="result-stats"></div><nav class="menu-actions"><button data-action="restart-checkpoint" id="checkpoint-result-button">RESTART CHECKPOINT</button><button data-action="restart" class="primary">PLAY AGAIN</button><button data-action="main-menu">MAIN MENU</button></nav></section>
+    <section id="result-screen" class="screen compact"><header><small id="result-kicker">MISSION STATUS</small><h2 id="result-title">EXTRACTED</h2></header><div id="mission-rank" class="hidden"><small>CHAPTER RANK</small><strong>D</strong><span>0 / 100</span></div><p id="outcome"></p><p id="campaign-total"></p><div id="result-stats"></div><nav class="menu-actions"><button data-action="tapes">SHIFT TAPES</button><button data-action="restart-checkpoint" id="checkpoint-result-button">RESTART CHECKPOINT</button><button data-action="restart" class="primary">PLAY AGAIN</button><button data-action="main-menu">MAIN MENU</button></nav></section>
     <section id="error-screen" class="screen compact"><header><small>SYSTEM FAILURE</small><h2>UNABLE TO START</h2></header><p id="error-message"></p></section>
     <div id="pointer-prompt">CLICK TO RE-ENGAGE MOUSE CONTROL</div>
   </main>

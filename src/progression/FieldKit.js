@@ -1,3 +1,5 @@
+import { findByType, TAPES } from "../data/collectibles.js";
+
 export const BRANCHES = [
   { title:"Trauma care", color:"#7df1c3", skills:[
     { id:"medic", name:"Triage", effect:"Med kits restore 25% more health." },
@@ -24,12 +26,23 @@ const find = id => nodes.find(skill => skill.id === id);
 export class FieldKit {
   constructor(chapter, state = {}) {
     this.chapter = chapter;
+    this.finds = new Set((state.finds ?? []).filter(id => findByType.has(id)));
     this.learned = new Set();
     for (const id of state.learned ?? []) this.learn(id);
   }
 
   get points() {
-    return this.chapter + 1 - [...this.learned].reduce((sum,id) => sum + find(id).cost, 0);
+    return this.chapter + 1 + this.modules - [...this.learned].reduce((sum,id) => sum + find(id).cost, 0);
+  }
+
+  get modules() { return [...this.finds].filter(id => findByType.get(id).module).length; }
+  get tapeCount() { return this.finds.size - this.modules; }
+  get complete() { return this.tapeCount === TAPES.length; }
+
+  collect(id) {
+    if (!findByType.has(id) || this.finds.has(id)) return false;
+    this.finds.add(id);
+    return true;
   }
 
   has(id) { return this.learned.has(id); }
@@ -53,5 +66,5 @@ export class FieldKit {
     return true;
   }
 
-  serialize() { return { learned:[...this.learned] }; }
+  serialize() { return { learned:[...this.learned], finds:[...this.finds] }; }
 }

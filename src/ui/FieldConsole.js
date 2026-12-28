@@ -1,3 +1,5 @@
+import { TAPES } from "../data/collectibles.js";
+import { CAMPAIGN } from "../data/campaign.js";
 import { BRANCHES } from "../progression/FieldKit.js";
 import { STORY } from "../data/story.js";
 
@@ -7,6 +9,7 @@ export function renderConsole(game) {
   document.querySelector("#kit-objective").textContent = game.currentObjective;
   document.querySelector("#kit-dispatch").textContent = STORY[level.data.id].dispatch;
   document.querySelector("#kit-points").textContent = kit.points + (kit.points === 1 ? " POINT" : " POINTS");
+  document.querySelector("#kit-tapes").textContent = "SHIFT TAPES · " + kit.tapeCount + "/" + TAPES.length;
   const branches = document.querySelector("#skill-tree");
   branches.replaceChildren();
   for (const { title, color, skills } of BRANCHES) {
@@ -29,4 +32,35 @@ export function renderConsole(game) {
     }
     branches.append(branch);
   }
+}
+
+export function renderArchive(game, inRun) {
+  const available = inRun ? game.kit.finds : game.archive;
+  const list = document.querySelector("#tape-list");
+  list.replaceChildren();
+  const recovered = TAPES.filter(tape => available.has(tape.id));
+  const recent = [...available].reverse().find(id => recovered.some(tape => tape.id === id));
+  document.querySelector("#tape-count").textContent = (inRun ? "THIS RUN" : "ALL RUNS") + "  /  " + recovered.length + " OF " + TAPES.length;
+  for (const [index, tape] of TAPES.entries()) {
+    const found = available.has(tape.id);
+    const chapter = CAMPAIGN.find(level => level.id === tape.chapter);
+    const entry = document.createElement("details");
+    const title = document.createElement("summary");
+    title.textContent = String(index+1).padStart(2,"0") + "  /  " + chapter.name + "  •  " + (found ? tape.name : "Missing");
+    entry.append(title);
+    if (found) {
+      const body = document.createElement("p");
+      body.textContent = "“" + tape.text + "”";
+      const heading = document.createElement("strong");
+      heading.textContent = tape.title;
+      entry.append(heading, body);
+      entry.open = tape.id === recent;
+    } else {
+      title.addEventListener("click", event => event.preventDefault());
+      title.classList.add("missing");
+    }
+    list.append(entry);
+  }
+  document.querySelector("#tapes-panel").scrollTop = 0;
+  list.querySelector("details[open]")?.scrollIntoView({ block:"nearest" });
 }

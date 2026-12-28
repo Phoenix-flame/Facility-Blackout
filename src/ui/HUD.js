@@ -25,7 +25,8 @@ export class HUD{
 
   updateKit() {
     const points = this.game.kit.points;
-    document.querySelector("#kit-hint").textContent = "[J] FIELD KIT" + (points ? " • " + points + " PT" : "");
+    const count = this.game.level.pickups.filter(p => p.find && this.game.kit.finds.has(p.type)).length;
+    document.querySelector("#kit-hint").textContent = "[J] FIELD KIT" + (points ? " • " + points + " PT" : "") + " • FINDS " + count + "/3";
   }
 
   setChapter(index, data) {
@@ -87,6 +88,12 @@ export class HUD{
       ctx.fillRect(door.cell[0]*scale, door.cell[1]*scale, scale, scale);
     }
     this.drawBreakers(ctx, scale);
+    for (const pickup of level.pickups) {
+      if (!pickup.active || !pickup.find) continue;
+      const [x,z] = pickup.cell;
+      ctx.fillStyle = pickup.find.module ? "#ffcb43" : "#ec8bff";
+      ctx.fillRect((x+.5)*scale-2,(z+.5)*scale-2,4,4);
+    }
     ctx.fillStyle = "#ff4a41";
     for (const enemy of this.game.enemies.items) {
       if (enemy.alive && level.zoneManager.isPositionVisible(enemy.position)) {

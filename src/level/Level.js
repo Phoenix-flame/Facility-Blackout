@@ -1,3 +1,4 @@
+import { FINDS } from "../data/collectibles.js";
 import { applyParallax } from "../effects/Parallax.js";
 import * as THREE from "three";
 import { dressLevel } from "./SetDressing.js";
@@ -103,6 +104,9 @@ export class Level {
       this.doors.push(door);
     }
     for (const pickup of this.data.pickups) this.pickups.push(new Pickup([pickup[0], pickup[1]], pickup[2], this));
+    for (const item of FINDS) {
+      if (item.chapter === this.data.id) this.pickups.push(new Pickup(item.cell, item.id, this));
+    }
     for (const cell of this.data.crates) this.makeCrate(cell);
     for (const cell of this.data.barrels) this.makeBarrel(cell);
     this.breakers = (this.data.breakers || []).map(spec => new BreakerStation(this, spec));

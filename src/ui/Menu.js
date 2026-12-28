@@ -1,4 +1,4 @@
-import { renderConsole } from "./FieldConsole.js";
+import { renderArchive, renderConsole } from "./FieldConsole.js";
 import { STORY } from "../data/story.js";
 import { GRAPHICS_PRESETS, graphicsPreset } from "../data/graphicsPresets.js";
 import { CAMPAIGN } from "../data/campaign.js";
@@ -62,7 +62,9 @@ export class Menu{
   bind() {
     window.addEventListener("keydown", event => {
       if (event.repeat || this.game.state !== "paused") return;
-      if (this.activeId() === "kit-panel" && ["KeyJ", "Escape"].includes(event.code)) {
+      if (this.activeId() === "tapes-panel" && ["KeyJ","Escape"].includes(event.code)) {
+        this.show(this.archiveReturn);
+      } else if (this.activeId() === "kit-panel" && ["KeyJ", "Escape"].includes(event.code)) {
         if (event.code === "KeyJ") this.game.resume();
         else this.show("pause-menu");
       } else if (event.code === "KeyJ" && this.activeId() === "pause-menu") this.openConsole();
@@ -73,6 +75,12 @@ export class Menu{
       await this.game.audio.init();
       this.game.audio.tone("ui");
       const { action, panel, chapter } = button.dataset;
+      if (action === "tapes") {
+        this.archiveReturn = this.activeId();
+        this.show("tapes-panel");
+        return renderArchive(this.game, this.archiveReturn !== "about-panel");
+      }
+      if (action === "close-tapes") return this.show(this.archiveReturn);
       if (action === "kit") return this.openConsole();
       if (action === "close-kit") return this.game.resume();
       if (button.dataset.skill) {
@@ -156,6 +164,9 @@ export class Menu{
     const outcome = document.querySelector("#outcome");
     outcome.hidden = !victory;
     outcome.textContent = victory ? STORY[game.level.data.id].report : "";
+    if (victory && !game.solo && game.kit.complete) {
+      outcome.textContent += " At the hearing, twelve recordings play in full. Ada’s pencil marks and Vic’s work order force the company to admit it let the badges expire. Inez signs the first permanent contract.";
+    }
     const rank = document.querySelector("#mission-rank");
     rank.classList.toggle("hidden", !victory || !rankReport);
     if (rankReport) {
@@ -172,6 +183,7 @@ export class Menu{
       ["ACCURACY", (stats.shotsFired ? Math.round(stats.shotsHit / stats.shotsFired * 100) : 0) + "%"],
       ["DAMAGE", stats.damageReceived], ["OPTIONAL", stats.optionalCompleted + "/" + stats.optionalTotal]
     ];
+    rows.push(["SHIFT TAPES", game.kit.tapeCount + (game.solo ? "/2" : "/12")], ["MODULES", game.kit.modules + (game.solo ? "/1" : "/6")]);
     if (stats.hasSecret) rows.push(["SECRETS", stats.secretsFound + "/1"]);
     document.querySelector("#result-stats").innerHTML = rows.map(([name,value]) =>
       `<div class="result-stat"><span>${name}</span><b>${value}</b></div>`).join("");

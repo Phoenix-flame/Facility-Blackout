@@ -30,6 +30,8 @@ export class Game {
     this.container = document.querySelector("#render-target");
     this.canvas = document.querySelector("#weapon-canvas");
     this.settings = { ...DEFAULT_SETTINGS, ...this.loadJson("facility-blackout-settings") };
+    const archived = this.loadJson("facility-blackout-tapes");
+    this.archive = new Set(Array.isArray(archived) ? archived : []);
     this.difficultyName = localStorage.getItem("facility-blackout-difficulty") || "Operative";
     this.difficulty = DIFFICULTIES[this.difficultyName];
     this.debugMode = new URLSearchParams(location.search).get("debug") === "true";
