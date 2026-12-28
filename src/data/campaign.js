@@ -75,6 +75,27 @@ const echo = deck({
   pickups:[[10,13,"health-large"],[9,11,"pulse"],[11,11,"cells"],[1,10,"armor-full"],[18,12,"shells"],[8,2,"energy"],[15,7,"health-small"]]
 });
 
+const signal = deck({
+  id:"signal", name:"Dead Air",
+  briefing:"The rescue channel rejects calls from a closed facility. Align aerials L and R, then transmit the signed ward manifest from the circle at T.",
+  palette:{ floor:0x493236, wall:0x72494e, ceiling:0x322433, accent:0xff6165, fog:0x210e1d },
+  ambience:{ frequency:72, lfo:.28, gain:.024, wave:"triangle", noise:1600 }, textureStyle:"armored", lighting:"alert",
+  blocks:[[3,3,7,4],[13,3,17,4],[9,1,9,3],[11,1,11,3],[5,6,6,9],[14,6,15,9],
+    [3,11,6,12],[14,11,17,12],[8,11,9,13],[11,11,12,13]],
+  player:[10,15], exit:{ cell:[10,1] },
+  mission:{ type:"upload", stations:[
+    { id:"L", name:"west aerial", cell:[2,8] }, { id:"R", name:"east aerial", cell:[18,8] },
+    { id:"T", name:"transmitter", cell:[10,8], color:0x77deff }
+  ], seconds:16, radius:6, bonus:"Unbroken signal",
+  waves:[[[7,5,"crawler"],[13,5,"crawler"],[10,14,"drone"]],[[6,10,"drone"],[14,10,"heavy"]]] },
+  lights:[[10,13,"zone"],[2,9,"zone"],[18,9,"zone"],[7,7,"zone"],[13,7,"zone"],[10,8,"zone"],[10,3,"green"]],
+  enemies:[[7,11,"drone"],[13,11,"crawler"],[3,9,"heavy"],[17,8,"sentry"],[4,5,"crawler"],[16,6,"drone"],[10,4,"sentry"]],
+  crates:[[2,13],[18,13],[8,9],[12,7],[8,6],[12,10],[4,7],[16,8]],
+  barrels:[[3,6],[17,10],[12,5]],
+  pickups:[[9,14,"armor-full"],[11,14,"pulse"],[5,10,"shells"],[15,10,"health-small"],
+    [10,9,"health-large"],[9,7,"energy"],[11,9,"pulse"],[10,3,"cells"]]
+});
+
 const storm = deck({
   id:"storm", name:"Stormbreak",
   briefing:"The city is dark. Take the live core from the south mast to the north helipad. Sprint through the centre or circle the roof. If the charge fades, return for a fresh core.",
@@ -91,5 +112,5 @@ const storm = deck({
 
 export const CAMPAIGN = [
   { ...LEVEL_DEFINITION, id:"facility", briefing:"Find the red key, restore terminal power and hold the control room. The elevator is your way out." },
-  flood, ward, echo, storm
+  flood, ward, echo, signal, storm
 ];

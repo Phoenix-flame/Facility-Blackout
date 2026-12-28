@@ -6,8 +6,8 @@ import { calculateMissionRank } from "../src/progression/MissionRank.js";
 import { PLAYER } from "../src/data/playerConfig.js";
 import { TILE } from "../src/data/worldConfig.js";
 
-const [, flood, ward, echo, storm] = CAMPAIGN;
-assert.equal(new Set(CAMPAIGN.map(level => level.id)).size, 5);
+const [, flood, ward, echo, signal, storm] = CAMPAIGN;
+assert.equal(new Set(CAMPAIGN.map(level => level.id)).size, 6);
 
 function distances(level, origin) {
   const blocked = new Set([...level.walls, ...level.crates].map(cell => cell.join()));
@@ -29,7 +29,7 @@ function distances(level, origin) {
 
 for (const level of CAMPAIGN.slice(1)) {
   const steps = distances(level, level.player);
-  for (const [x,z] of [...level.mission.stations.map(item => item.cell), level.exit.cell, ...level.enemies, ...level.pickups]) {
+  for (const [x,z] of [...level.mission.stations.map(item => item.cell), level.exit.cell, ...(level.mission.waves?.flat() ?? []), ...level.enemies, ...level.pickups]) {
     assert.ok(steps.has([x,z].join()), `${level.name} unreachable cell ${x},${z}`);
   }
 }
@@ -100,4 +100,22 @@ for (const [first, second] of ["AB","BA"]) {
   assert.equal(restored.use(second), "ready");
   assert.equal(restored.bonusEarned, true);
   assert.equal(restored.use("O"), "inactive");
+}
+
+for (const leave of [true,false]) {
+  const mission = new ChapterMission(signal.mission);
+  assert.equal(mission.use("T"), "offline");
+  mission.use("R");
+  mission.use("L");
+  assert.equal(mission.use("T"), "transmitting");
+  assert.equal(mission.use("T"), "inactive");
+  assert.equal(mission.transmit(8, true), "halfway");
+  if (leave) mission.transmit(20, false);
+  assert.equal(mission.upload.seconds, 8);
+  const resumed = new ChapterMission(signal.mission);
+  resumed.restore(mission.serialize());
+  assert.equal(resumed.transmit(8, true), "sent");
+  assert.equal(resumed.ready, true);
+  assert.equal(resumed.bonusEarned, !leave);
+  assert.equal(resumed.transmit(1, true), undefined);
 }

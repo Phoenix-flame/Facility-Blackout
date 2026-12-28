@@ -74,7 +74,21 @@ export class ChapterScenery {
     group.add(spin, marker(item.id === "K" ? "CORE" : item.id, color));
     place(group, new THREE.CylinderGeometry(.52, .78, .44, 8), this.steel, 0, .22, 0);
     place(group, new THREE.CylinderGeometry(.57, .57, .07, 8), lamp, 0, .46, 0);
-    if (this.level.data.id === "ward") {
+    if (this.level.data.id === "signal") {
+      if (item.id === "T") {
+        this.transmitter = group;
+        const radius = this.level.mission.spec.radius;
+        const ring = place(group, new THREE.RingGeometry(radius-.18, radius, 64), lamp, 0,.025,0);
+        ring.rotation.x = -Math.PI/2;
+        for (let i=0;i<3;i++) {
+          const hoop = place(spin, new THREE.TorusGeometry(.35+i*.17,.045,5,24), lamp, 0,.32*i-.32,0);
+          hoop.rotation.x = Math.PI/2;
+        }
+      } else {
+        place(spin,new THREE.CylinderGeometry(.055,.085,1.76,8),this.steel,0,0,0);
+        for (let i=0;i<5;i++) place(spin,new THREE.BoxGeometry(1.48-i*.21,.07,.08),lamp,0,i*.26-.42,0);
+      }
+    } else if (this.level.data.id === "ward") {
       if (item.id === "O") {
         place(spin, new THREE.CylinderGeometry(.31,.31,1.3,12), this.steel, 0,0,0);
         for (const y of [-.54,.54]) place(spin, new THREE.CylinderGeometry(.33,.33,.13,12), lamp, 0,y,0);
@@ -233,6 +247,7 @@ export class ChapterScenery {
     for (const station of this.stations) {
       const active = mission.completed.includes(station.item.id);
       station.lamp.color.setHex(active ? 0x65ff99 : station.color);
+      if (station.item.id === "T" && mission.upload && !active) station.lamp.color.setHex(0xffda56);
       if (mission.spec.type === "rescue" && station.item.id === "O") {
         station.spin.visible = !mission.carrying && !mission.ready;
         continue;

@@ -7,6 +7,7 @@ export class ChapterMission {
     this.mistakes = 0;
     this.remaining = 0;
     this.carrying = false;
+    this.upload = null;
   }
 
   get targetCount() { return this.spec.stations.length - (this.spec.type === "rescue" ? 1 : 0); }
@@ -15,6 +16,7 @@ export class ChapterMission {
 
   get bonusEarned() {
     if (!this.ready) return false;
+    if (this.spec.type === "upload") return !this.upload.interrupted;
     if (this.spec.type === "chord") return this.mistakes === 0;
     if (this.spec.type === "relay") return this.spec.seconds - this.remaining <= this.spec.bonusTime;
     return this.elapsed <= this.spec.bonusTime;
@@ -23,6 +25,12 @@ export class ChapterMission {
   use(id) {
     if (this.ready || !this.spec.stations.some(item => item.id === id)) return "inactive";
     if (this.completed.includes(id)) return "inactive";
+    if (this.spec.type === "upload" && id === "T") {
+      if (this.completed.length < 2) return "offline";
+      if (this.upload) return "inactive";
+      this.upload = { seconds:0, interrupted:false, paused:false };
+      return "transmitting";
+    }
     if (this.spec.type === "rescue") {
       if (id === "O") {
         if (this.carrying) return "inactive";
@@ -42,6 +50,26 @@ export class ChapterMission {
     return this.ready ? "ready" : "progress";
   }
 
+  // Leaving the circle pauses progress. Cross the halfway mark only once,
+  // even when a checkpoint is restored during transmission.
+  transmit(dt, inRange) {
+    if (!this.upload || this.ready) return;
+    const link = this.upload;
+    link.paused = !inRange;
+    if (!inRange) {
+      link.interrupted = true;
+      return;
+    }
+    const half = this.spec.seconds / 2;
+    const previous = link.seconds;
+    link.seconds = Math.min(this.spec.seconds, previous + dt);
+    if (link.seconds >= this.spec.seconds) {
+      this.completed.push("T");
+      return "sent";
+    }
+    if (previous < half && link.seconds >= half) return "halfway";
+  }
+
   tick(dt) {
     if (!this.ready) this.elapsed += dt;
     if (this.remaining <= 0) return false;
@@ -54,6 +82,11 @@ export class ChapterMission {
   get objective() {
     if (this.spec.type === "relay") return this.ready ? "Sprint to the north helipad" : "Collect the live core at the south mast";
     if (this.ready) return "Enter the north lift";
+    if (this.spec.type === "upload") {
+      if (this.upload) return "Stay inside the transmitter ring at T";
+      if (this.completed.length === 2) return "Start the broadcast at T";
+      return "Align both aerials • L and R";
+    }
     if (this.spec.type === "rescue") {
       if (!this.carrying) return "Take an oxygen tank from depot O";
       const target = this.completed.length ? (this.completed.includes("A") ? "B" : "A") : "A or B";
@@ -65,6 +98,10 @@ export class ChapterMission {
 
   get progress() {
     if (this.remaining > 0) return [this.remaining / this.spec.seconds, `CORE • ${Math.ceil(this.remaining)}s`];
+    if (this.upload && !this.ready) {
+      const ratio = this.upload.seconds / this.spec.seconds;
+      return [ratio, (this.upload.paused ? "RETURN TO T" : "SENDING") + " • " + Math.floor(ratio * 100) + "%"];
+    }
     const count = this.completed.length;
     if (this.spec.type === "rescue") {
       return [count / 2, `${count * 6} / 12 SAFE   •   ${this.carrying ? "O₂ LOADED" : this.ready ? "LIFT ONLINE" : "[M] MAP"}`];
@@ -74,7 +111,7 @@ export class ChapterMission {
 
   serialize() {
     return { phrase:this.phrase, completed:[...this.completed], elapsed:this.elapsed, mistakes:this.mistakes,
-      remaining:this.remaining, carrying:this.carrying };
+      remaining:this.remaining, carrying:this.carrying, upload:this.upload && { ...this.upload } };
   }
 
   restore(state) {
@@ -84,5 +121,6 @@ export class ChapterMission {
     this.mistakes = state.mistakes;
     this.remaining = state.remaining;
     this.carrying = !!state.carrying;
+    this.upload = state.upload ? { ...state.upload } : null;
   }
 }

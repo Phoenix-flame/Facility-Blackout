@@ -326,6 +326,7 @@ export class Level {
     }
     if (this.mission) {
       this.scenery.update(dt, player);
+      if (this.mission.upload && !this.mission.ready) this.updateTransmission(dt, player);
       const seconds = Math.ceil(this.mission.remaining);
       if (this.mission.tick(dt)) {
         this.game.audio.tone("locked");
@@ -496,12 +497,28 @@ export class Level {
     this.game.hud.setObjectiveProgress(...this.mission.progress);
   }
 
+  updateTransmission(dt, player) {
+    const { mission, game } = this;
+    const inside = distance2D(player.position, this.scenery.transmitter.position) <= mission.spec.radius;
+    const event = mission.transmit(dt, inside);
+    game.hud.setObjectiveProgress(...mission.progress);
+    if (event === "halfway") {
+      game.enemies.spawnGroup(mission.spec.waves[1], "broadcast");
+      game.hud.notify("HALFWAY • SECURITY INBOUND");
+    } else if (event === "sent") {
+      this.syncMission();
+      game.audio.tone("breaker");
+      game.checkpoints.capture("lift", "MANIFEST RECEIVED • LIFT ONLINE");
+    }
+  }
+
   useInstrument(player) {
     const station = this.nearbyInstrument(player);
     if (!station) return;
     const { item, group, spin } = station;
     const result = this.mission.use(item.id);
     if (result === "inactive") return;
+    if (result === "offline") return this.game.hud.notify("ALIGN BOTH AERIALS FIRST");
     if (result === "empty") return this.game.hud.notify("TAKE A TANK FROM O FIRST");
     this.syncMission();
     if (result === "wrong") {
@@ -517,6 +534,14 @@ export class Level {
       this.game.audio.chime(item.note);
     }
     else this.game.audio.tone(this.mission.remaining ? "charge" : "breaker", group.position);
+    if (result === "transmitting") {
+      this.game.enemies.spawnGroup(this.mission.spec.waves[0], "broadcast");
+      this.game.hud.notify("LINK LIVE • HOLD THE RING");
+      return;
+    }
+    if (this.mission.spec.type === "upload" && this.mission.completed.length === 2) {
+      this.game.checkpoints.capture("aerials", "AERIALS ALIGNED");
+    }
     if (result === "loaded") return this.game.hud.notify("OXYGEN LOADED • ONE TANK PER SHELTER");
     if (this.mission.spec.type === "rescue" && result === "progress") {
       this.game.checkpoints.capture("shelter", "SIX SAFE • RETURN TO O");
@@ -548,6 +573,11 @@ export class Level {
       if (!station) return "";
       const { id, name } = station.item;
       if (this.mission.completed.includes(id)) return this.mission.remaining ? "CORE IN TRANSIT" : name + " • ONLINE";
+      if (this.mission.spec.type === "upload") {
+        if (id !== "T") return "[E] ALIGN " + name.toUpperCase();
+        if (this.mission.upload) return "";
+        return this.mission.completed.length === 2 ? "[E] SEND MANIFEST" : "OFFLINE • ALIGN L AND R";
+      }
       if (this.mission.spec.type === "rescue") {
         if (id === "O") return this.mission.carrying ? "TANK LOADED" : this.mission.ready ? "BOTH SHELTERS ONLINE" : "[E] TAKE OXYGEN";
         return this.mission.carrying ? "[E] CONNECT OXYGEN • " + id : "TANK REQUIRED • DEPOT O";
