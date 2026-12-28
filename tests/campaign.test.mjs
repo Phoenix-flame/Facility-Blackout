@@ -6,8 +6,8 @@ import { calculateMissionRank } from "../src/progression/MissionRank.js";
 import { PLAYER } from "../src/data/playerConfig.js";
 import { TILE } from "../src/data/worldConfig.js";
 
-const [, flood, echo, storm] = CAMPAIGN;
-assert.equal(new Set(CAMPAIGN.map(level => level.id)).size, 4);
+const [, flood, ward, echo, storm] = CAMPAIGN;
+assert.equal(new Set(CAMPAIGN.map(level => level.id)).size, 5);
 
 function distances(level, origin) {
   const blocked = new Set([...level.walls, ...level.crates].map(cell => cell.join()));
@@ -85,3 +85,19 @@ assert.equal(calculateMissionRank({
 }).score, 100);
 
 console.log("Campaign routes, objectives, ranking and recovery passed.");
+
+for (const [first, second] of ["AB","BA"]) {
+  const mission = new ChapterMission(ward.mission);
+  assert.equal(mission.use(first), "empty");
+  assert.equal(mission.use("O"), "loaded");
+  assert.equal(mission.use("O"), "inactive");
+  assert.equal(mission.use(first), "progress");
+  assert.equal(mission.use(second), "empty");
+  mission.use("O");
+  const restored = new ChapterMission(ward.mission);
+  restored.restore(mission.serialize());
+  assert.equal(restored.use(first), "inactive");
+  assert.equal(restored.use(second), "ready");
+  assert.equal(restored.bonusEarned, true);
+  assert.equal(restored.use("O"), "inactive");
+}

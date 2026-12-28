@@ -143,6 +143,7 @@ export class Menu{
 }
 
 function bonusText(spec) {
+  if (spec.type === "rescue") return `BONUS • Supply both shelters within ${spec.bonusTime}s`;
   if (spec.type === "chord") return "BONUS • Tune the vault without a wrong note";
   if (spec.type === "relay") return `BONUS • Deliver a core within ${spec.bonusTime}s of pickup`;
   return `BONUS • Drain both halls within ${spec.bonusTime}s`;

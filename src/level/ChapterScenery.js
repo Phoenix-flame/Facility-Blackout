@@ -74,7 +74,21 @@ export class ChapterScenery {
     group.add(spin, marker(item.id === "K" ? "CORE" : item.id, color));
     place(group, new THREE.CylinderGeometry(.52, .78, .44, 8), this.steel, 0, .22, 0);
     place(group, new THREE.CylinderGeometry(.57, .57, .07, 8), lamp, 0, .46, 0);
-    if (this.level.data.id === "flood") {
+    if (this.level.data.id === "ward") {
+      if (item.id === "O") {
+        place(spin, new THREE.CylinderGeometry(.31,.31,1.3,12), this.steel, 0,0,0);
+        for (const y of [-.54,.54]) place(spin, new THREE.CylinderGeometry(.33,.33,.13,12), lamp, 0,y,0);
+        place(spin, new THREE.BoxGeometry(.37,.2,.17), lamp, 0,.72,0);
+      } else {
+        const bank = new THREE.Group();
+        bank.rotation.y = item.id === "A" ? Math.PI/2 : -Math.PI/2;
+        group.add(bank);
+        // Six status lights on each bulkhead, one for each bunk behind it.
+        place(bank, new THREE.BoxGeometry(3,2.8,.26), this.steel, 0,1.4,-5.84);
+        for (let i=0;i<6;i++) place(bank, new THREE.BoxGeometry(.24,.12,.12), lamp, (i-2.5)*.4,2.18,-5.66);
+        for (const [w,h] of [[.98,.26],[.26,.98]]) place(spin,new THREE.BoxGeometry(w,h,.26),lamp,0,0,0);
+      }
+    } else if (this.level.data.id === "flood") {
       place(group, new THREE.CylinderGeometry(.26, .26, 1, 8), this.steel, 0, .94, 0);
       place(spin, new THREE.TorusGeometry(.61, .095, 6, 16), lamp, 0, 0, .3);
       for (let i = 0; i < 3; i++) {
@@ -219,6 +233,10 @@ export class ChapterScenery {
     for (const station of this.stations) {
       const active = mission.completed.includes(station.item.id);
       station.lamp.color.setHex(active ? 0x65ff99 : station.color);
+      if (mission.spec.type === "rescue" && station.item.id === "O") {
+        station.spin.visible = !mission.carrying && !mission.ready;
+        continue;
+      }
       station.spin.visible = !(active && mission.spec.type === "relay");
     }
     this.exitRing.material.color.setHex(mission.ready ? 0x7affb5 : 0xe66348);
@@ -244,7 +262,7 @@ export class ChapterScenery {
           station.pulse = Math.max(0, station.pulse - dt);
           station.spin.scale.setScalar(1 + station.pulse);
         }
-        station.spin.rotation.y += dt * 1.35;
+        if (this.level.data.id !== "ward") station.spin.rotation.y += dt * 1.35;
         station.spin.position.y = 1.4 + Math.sin(this.time * 2.3) * .13;
       }
     }

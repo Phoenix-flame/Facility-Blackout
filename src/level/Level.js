@@ -502,6 +502,7 @@ export class Level {
     const { item, group, spin } = station;
     const result = this.mission.use(item.id);
     if (result === "inactive") return;
+    if (result === "empty") return this.game.hud.notify("TAKE A TANK FROM O FIRST");
     this.syncMission();
     if (result === "wrong") {
       this.game.audio.tone("locked");
@@ -516,6 +517,10 @@ export class Level {
       this.game.audio.chime(item.note);
     }
     else this.game.audio.tone(this.mission.remaining ? "charge" : "breaker", group.position);
+    if (result === "loaded") return this.game.hud.notify("OXYGEN LOADED • ONE TANK PER SHELTER");
+    if (this.mission.spec.type === "rescue" && result === "progress") {
+      this.game.checkpoints.capture("shelter", "SIX SAFE • RETURN TO O");
+    }
     if (this.mission.remaining) this.game.hud.notify("CORE LIVE — HOLD SHIFT TO SPRINT");
     else if (result === "ready") {
       this.game.checkpoints.capture("lift", "NORTH LIFT ONLINE");
@@ -543,6 +548,10 @@ export class Level {
       if (!station) return "";
       const { id, name } = station.item;
       if (this.mission.completed.includes(id)) return this.mission.remaining ? "CORE IN TRANSIT" : name + " • ONLINE";
+      if (this.mission.spec.type === "rescue") {
+        if (id === "O") return this.mission.carrying ? "TANK LOADED" : this.mission.ready ? "BOTH SHELTERS ONLINE" : "[E] TAKE OXYGEN";
+        return this.mission.carrying ? "[E] CONNECT OXYGEN • " + id : "TANK REQUIRED • DEPOT O";
+      }
       const verb = { drain:"Open", chord:"Tune", relay:"Take" }[this.mission.spec.type];
       return `[E] ${verb} ${name} · ${id}`;
     }

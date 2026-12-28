@@ -26,7 +26,7 @@ export class HUD{
   setChapter(index, data) {
     this.root.querySelector("#objective small").textContent = this.game.solo ? "STANDALONE MISSION" : `CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
     this.minimapWrap.querySelector("small").textContent = data.mission
-      ? { drain:"W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
+      ? { rescue:"O  TANK • A / B  WARDS", drain:"W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
       : "◇ BREAKER   ◆ ONLINE";
     this.key.querySelector("small").textContent = data.mission ? "CHAPTER" : "RED KEY";
     this.key.querySelector("span").textContent = data.mission ? "0" + (index + 1) : "◆";

@@ -6,21 +6,32 @@ export class ChapterMission {
     this.elapsed = 0;
     this.mistakes = 0;
     this.remaining = 0;
+    this.carrying = false;
   }
 
-  get ready() { return this.completed.length === this.spec.stations.length; }
-  get water() { return this.spec.type === "drain" ? 1 - this.completed.length / this.spec.stations.length : 0; }
+  get targetCount() { return this.spec.stations.length - (this.spec.type === "rescue" ? 1 : 0); }
+  get ready() { return this.completed.length === this.targetCount; }
+  get water() { return this.spec.type === "drain" ? 1 - this.completed.length / this.targetCount : 0; }
 
   get bonusEarned() {
     if (!this.ready) return false;
-    if (this.spec.type === "drain") return this.elapsed <= this.spec.bonusTime;
     if (this.spec.type === "chord") return this.mistakes === 0;
-    return this.spec.seconds - this.remaining <= this.spec.bonusTime;
+    if (this.spec.type === "relay") return this.spec.seconds - this.remaining <= this.spec.bonusTime;
+    return this.elapsed <= this.spec.bonusTime;
   }
 
   use(id) {
     if (this.ready || !this.spec.stations.some(item => item.id === id)) return "inactive";
     if (this.completed.includes(id)) return "inactive";
+    if (this.spec.type === "rescue") {
+      if (id === "O") {
+        if (this.carrying) return "inactive";
+        this.carrying = true;
+        return "loaded";
+      }
+      if (!this.carrying) return "empty";
+      this.carrying = false;
+    }
     if (this.phrase && this.phrase[this.completed.length] !== id) {
       this.mistakes++;
       this.completed = [];
@@ -43,6 +54,11 @@ export class ChapterMission {
   get objective() {
     if (this.spec.type === "relay") return this.ready ? "Sprint to the north helipad" : "Collect the live core at the south mast";
     if (this.ready) return "Enter the north lift";
+    if (this.spec.type === "rescue") {
+      if (!this.carrying) return "Take an oxygen tank from depot O";
+      const target = this.completed.length ? (this.completed.includes("A") ? "B" : "A") : "A or B";
+      return "Deliver oxygen to shelter " + target;
+    }
     if (this.phrase) return `Tune ${this.phrase.split("").join(" → ")}   [T] Replay tones`;
     return "Open both pump valves in any order";
   }
@@ -50,11 +66,15 @@ export class ChapterMission {
   get progress() {
     if (this.remaining > 0) return [this.remaining / this.spec.seconds, `CORE • ${Math.ceil(this.remaining)}s`];
     const count = this.completed.length;
-    return [count / this.spec.stations.length, this.ready ? "LIFT ONLINE" : `${count} / ${this.spec.stations.length}   •   [M] MAP`];
+    if (this.spec.type === "rescue") {
+      return [count / 2, `${count * 6} / 12 SAFE   •   ${this.carrying ? "O₂ LOADED" : this.ready ? "LIFT ONLINE" : "[M] MAP"}`];
+    }
+    return [count / this.targetCount, this.ready ? "LIFT ONLINE" : `${count} / ${this.targetCount}   •   [M] MAP`];
   }
 
   serialize() {
-    return { phrase:this.phrase, completed:[...this.completed], elapsed:this.elapsed, mistakes:this.mistakes, remaining:this.remaining };
+    return { phrase:this.phrase, completed:[...this.completed], elapsed:this.elapsed, mistakes:this.mistakes,
+      remaining:this.remaining, carrying:this.carrying };
   }
 
   restore(state) {
@@ -63,5 +83,6 @@ export class ChapterMission {
     this.elapsed = state.elapsed;
     this.mistakes = state.mistakes;
     this.remaining = state.remaining;
+    this.carrying = !!state.carrying;
   }
 }

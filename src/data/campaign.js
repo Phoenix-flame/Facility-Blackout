@@ -34,6 +34,27 @@ const flood = deck({
   pickups:[[9,13,"health-large"],[11,13,"shells"],[2,12,"armor-shard"],[17,12,"cells"],[4,7,"pulse"],[16,7,"health-small"],[10,4,"energy"]]
 });
 
+const ward = deck({
+  id:"ward", name:"The Last Ward",
+  briefing:"Twelve people are breathing through two failing scrubbers. Take one oxygen tank at a time from depot O to shelters A and B.",
+  palette:{ floor:0x344c46, wall:0x467766, ceiling:0x264137, accent:0x72ffd0, fog:0x081d19 },
+  ambience:{ frequency:53, lfo:.65, gain:.024, wave:"sine", noise:780 }, textureStyle:"clinical", lighting:"pulse",
+  // Two isolation wards share an oxygen depot. Return through the central aisle.
+  blocks:[[4,2,6,6],[14,2,16,6],[8,3,12,4],[2,8,5,9],[15,8,18,9],
+    [8,7,8,10],[12,7,12,10],[4,12,7,13],[13,12,16,13]],
+  player:[10,15], exit:{ cell:[10,1] },
+  mission:{ type:"rescue", stations:[
+    { id:"O", name:"oxygen tank", cell:[10,10], color:0x77deff },
+    { id:"A", name:"west shelter", cell:[2,4] }, { id:"B", name:"east shelter", cell:[18,4] }
+  ], bonus:"Golden minute", bonusTime:60 },
+  lights:[[10,13,"zone"],[10,9,"zone"],[4,11,"zone"],[16,11,"zone"],[2,5,"zone"],[18,5,"zone"],[10,2,"green"]],
+  enemies:[[6,10,"crawler"],[14,10,"crawler"],[3,7,"drone"],[17,6,"heavy"],[7,4,"crawler"],[13,3,"drone"],[10,5,"sentry"]],
+  crates:[[3,12],[17,12],[7,8],[13,8],[1,6],[19,6],[11,2]],
+  barrels:[[5,10],[15,10]],
+  pickups:[[9,13,"health-large"],[11,13,"armor-shard"],[10,7,"pulse"],[3,5,"shells"],[17,5,"cells"],
+    [2,10,"health-small"],[18,10,"health-small"],[9,2,"weapon-energy"]]
+});
+
 const echo = deck({
   id:"echo", name:"Echo Vault",
   briefing:"The archive answers in chords. Read the three letters in the objective or follow the tones. Tune the resonators in order. A wrong note restarts the phrase.",
@@ -70,5 +91,5 @@ const storm = deck({
 
 export const CAMPAIGN = [
   { ...LEVEL_DEFINITION, id:"facility", briefing:"Find the red key, restore terminal power and hold the control room. The elevator is your way out." },
-  flood, echo, storm
+  flood, ward, echo, storm
 ];
