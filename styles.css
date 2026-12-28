@@ -139,3 +139,9 @@
   #transition { grid-template-columns:minmax(0,1fr) }
   #transition #route { grid-column:1; grid-row:7; margin-top:24px; width:min(340px,100%) }
 }
+
+/* Match the letterboxed WebGL viewport at every render resolution. */
+#enemy-debug {
+  position:absolute; inset:0; margin:auto; pointer-events:none;
+  width:min(100vw,calc(100vh * 16 / 9)); height:min(100vh,calc(100vw * 9 / 16));
+}

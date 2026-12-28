@@ -1,14 +1,16 @@
+import { EnemyDebug } from "./EnemyDebug.js";
 import { Minimap } from "./Minimap.js";
 import { TILE } from "../data/worldConfig.js";
 import { CAMPAIGN } from "../data/campaign.js";
 import { clamp } from "../shared/math.js";
 import { BUILD_VERSION, BUILD_ID } from "../data/buildInfo.js";
 export class HUD{
-  constructor(game){this.game=game;this.portrait=document.querySelector("#portrait");this.root=document.querySelector("#hud");this.shieldStatus=document.querySelector("#shield-status");this.shieldField=document.querySelector("#shield-field");this.health=document.querySelector("#health");this.armor=document.querySelector("#armor");this.mag=document.querySelector("#magazine");this.reserve=document.querySelector("#reserve");this.weapon=document.querySelector("#weapon-name");this.weaponState=document.querySelector("#weapon-state");this.crosshair=document.querySelector("#crosshair");this.marker=document.querySelector("#hit-marker");this.objective=document.querySelector("#objective-text");this.zoneName=document.querySelector("#zone-name");this.objectiveProgress=document.querySelector("#objective-progress");this.interaction=document.querySelector("#interaction");this.notices=document.querySelector("#notification-stack");this.flash=document.querySelector("#damage-flash");this.direction=document.querySelector("#damage-direction");this.key=document.querySelector("#key-slot");this.debug=document.querySelector("#debug-panel");this.minimap=new Minimap(game);this.fps=60;this.flashAmount=0;this.directionAmount=0}
+  constructor(game){this.game=game;this.portrait=document.querySelector("#portrait");this.root=document.querySelector("#hud");this.shieldStatus=document.querySelector("#shield-status");this.shieldField=document.querySelector("#shield-field");this.health=document.querySelector("#health");this.armor=document.querySelector("#armor");this.mag=document.querySelector("#magazine");this.reserve=document.querySelector("#reserve");this.weapon=document.querySelector("#weapon-name");this.weaponState=document.querySelector("#weapon-state");this.crosshair=document.querySelector("#crosshair");this.marker=document.querySelector("#hit-marker");this.objective=document.querySelector("#objective-text");this.zoneName=document.querySelector("#zone-name");this.objectiveProgress=document.querySelector("#objective-progress");this.interaction=document.querySelector("#interaction");this.notices=document.querySelector("#notification-stack");this.flash=document.querySelector("#damage-flash");this.direction=document.querySelector("#damage-direction");this.key=document.querySelector("#key-slot");this.debug=document.querySelector("#debug-panel");this.minimap=new Minimap(game);this.enemyDebug=new EnemyDebug(game);this.fps=60;this.flashAmount=0;this.directionAmount=0}
   show(value){this.root.classList.toggle("hidden",!value)}
-  update(dt){const p=this.game.player,w=this.game.weapons;this.updateShield(p.shield);this.health.textContent=Math.ceil(p.health);this.armor.textContent=Math.ceil(p.armor);this.mag.textContent=w.magazines[w.index];this.reserve.textContent=w.reserve[w.current.ammo]||0;this.weapon.textContent=w.current.name;this.zoneName.textContent=this.game.level.zoneManager.zoneAtPosition(p.position).name;this.updateWeapon(w);this.key.classList.toggle("active",p.keys.has("red"));this.interaction.textContent=this.game.level.interactionLabel(p);this.interaction.style.opacity=this.interaction.textContent?"1":"0";this.flashAmount=Math.max(0,this.flashAmount-dt*2.8);this.flash.style.opacity=this.flashAmount;this.directionAmount=Math.max(0,this.directionAmount-dt*1.4);this.direction.style.opacity=this.directionAmount;this.fps=this.fps*.92+(1/dt)*.08;this.minimap.update(dt);if(this.game.debugMode||this.game.settings.showFps)this.updateDebug()}
+  update(dt){const p=this.game.player,w=this.game.weapons;this.updateShield(p.shield);this.health.textContent=Math.ceil(p.health);this.armor.textContent=Math.ceil(p.armor);this.mag.textContent=w.magazines[w.index];this.reserve.textContent=w.reserve[w.current.ammo]||0;this.weapon.textContent=w.current.name;this.zoneName.textContent=this.game.level.zoneManager.zoneAtPosition(p.position).name;this.updateWeapon(w);this.key.classList.toggle("active",p.keys.has("red"));this.interaction.textContent=this.game.level.interactionLabel(p);this.interaction.style.opacity=this.interaction.textContent?"1":"0";this.flashAmount=Math.max(0,this.flashAmount-dt*2.8);this.flash.style.opacity=this.flashAmount;this.directionAmount=Math.max(0,this.directionAmount-dt*1.4);this.direction.style.opacity=this.directionAmount;this.fps=this.fps*.92+(1/dt)*.08;this.minimap.update(dt);if(this.game.settings.enemyDebug)this.enemyDebug.update();if(this.game.debugMode||this.game.settings.showFps)this.updateDebug()}
   syncSettings() {
     this.minimap.sync();
+    this.enemyDebug.sync();
   }
 
   updateWeapon(w) {
@@ -36,6 +38,7 @@ export class HUD{
 
   setChapter(index, data) {
     this.root.querySelector("#objective small").textContent = this.game.solo ? "STANDALONE MISSION" : `CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
+    this.enemyDebug.sync();
     this.minimap.setChapter(data.mission
       ? { upload:"L / R  •  T SEND", rescue:"O  TANK • A / B  WARDS", drain:"W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
       : "K KEY • T POWER • ◇ GRID");

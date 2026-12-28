@@ -19,6 +19,7 @@
     <canvas id="weapon-canvas" width="320" height="180" aria-hidden="true"></canvas>
     <div id="damage-flash"></div><div id="vignette"></div>
     <section id="hud" class="hidden" aria-live="polite">
+      <canvas id="enemy-debug" aria-hidden="true" hidden></canvas>
       <div id="objective"><small>PRIMARY OBJECTIVE</small><em id="zone-name">GENERATOR &amp; MAINTENANCE</em><span id="kit-hint"></span><span id="objective-text">Find the red access key</span><div id="objective-progress" class="hidden"><i></i><b></b></div></div>
       <div id="shield-field" aria-hidden="true"></div>
       <div id="debug-panel" class="hidden"></div>
@@ -169,16 +170,17 @@
         <label><input id="bob" type="checkbox" /> CAMERA BOB</label>
         <label><input id="shake" type="checkbox" /> SCREEN SHAKE</label>
         <label><input id="crosshair-setting" type="checkbox" /> CROSSHAIR</label>
+        <label><input id="fps-setting" type="checkbox" /> SHOW FPS</label>
         <label><input id="minimap-setting" type="checkbox" /> MINIMAP [M]</label>
         <label><input id="enemy-sight" type="checkbox" /> ENEMY SIGHT ON MAP</label>
-        <label><input id="fps-setting" type="checkbox" /> SHOW FPS</label>
+        <label><input id="enemy-debug-setting" type="checkbox" /> ENEMY DEBUG [B]</label>
       </div>
       <button data-action="back" class="primary">APPLY & RETURN</button>
     </section>
 
     <section id="controls-panel" class="screen compact panel info-panel">
       <header><small>OPERATIVE HANDBOOK</small><h2>CONTROLS</h2></header>
-      <div class="control-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Fire / Charge</span><span><kbd>RMB</kbd> Focus</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE / E</kbd> Interact</span><span><kbd>R</kbd> Reload</span><span><kbd>1 2 3 4</kbd> Weapons</span><span><kbd>Q</kbd> Use shield charge</span><span><kbd>F</kbd> Flashlight</span><span><kbd>M</kbd> Minimap</span><span><kbd>J</kbd> Field kit</span><span><kbd>T</kbd> Replay vault tones</span><span><kbd>P / ESC</kbd> Pause</span></div>
+      <div class="control-grid"><span><kbd>WASD</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LMB</kbd> Fire / Charge</span><span><kbd>RMB</kbd> Focus</span><span><kbd>SHIFT</kbd> Sprint</span><span><kbd>SPACE / E</kbd> Interact</span><span><kbd>R</kbd> Reload</span><span><kbd>1 2 3 4</kbd> Weapons</span><span><kbd>Q</kbd> Use shield charge</span><span><kbd>F</kbd> Flashlight</span><span><kbd>M</kbd> Minimap</span><span><kbd>B</kbd> Enemy debug</span><span><kbd>J</kbd> Field kit</span><span><kbd>T</kbd> Replay vault tones</span><span><kbd>P / ESC</kbd> Pause</span></div>
       <button data-action="back" class="primary">RETURN</button>
     </section>
 

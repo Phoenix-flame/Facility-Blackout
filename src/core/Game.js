@@ -278,6 +278,10 @@ export class Game {
       this.menu.openConsole();
       return;
     }
+    if (this.input.consume("KeyB")) {
+      this.menu.toggleHud("enemyDebug");
+      this.hud.notify(this.settings.enemyDebug ? "ENEMY DEBUG ON" : "ENEMY DEBUG OFF");
+    }
     if (this.input.consume("KeyM")) this.menu.toggleHud("minimap");
     this.stats.time += dt;
     this.updateScheduledGameplay(dt);

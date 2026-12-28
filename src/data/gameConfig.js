@@ -18,5 +18,6 @@ export const DEFAULT_SETTINGS = {
   crosshair: true,
   minimap: true,
   enemySight: true,
+  enemyDebug: false,
   showFps: false
 };

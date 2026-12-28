@@ -8,8 +8,12 @@ export function wantsAttack(enemy, distance) {
   return distance <= attackRange + margin;
 }
 
+export function meleeHalfAngle(type) {
+  return type === "heavy" ? .85 : .68;
+}
+
 export function meleeConnects(enemy, distance, bearing) {
-  const arc = enemy.type === "heavy" ? .85 : .68;
+  const arc = meleeHalfAngle(enemy.type);
   return distance <= enemy.config.attackRange &&
     Math.abs(turnDelta(enemy.lockedYaw, bearing)) <= arc;
 }

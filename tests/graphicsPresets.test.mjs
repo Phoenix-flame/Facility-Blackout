@@ -4,7 +4,8 @@ import { DEFAULT_SETTINGS } from "../src/data/gameConfig.js";
 import { GRAPHICS_PRESETS, graphicsPreset } from "../src/data/graphicsPresets.js";
 
 test("each preset round trips without resetting personal settings", () => {
-  const personal = { resolution:"native", volume:.4, fov:95, lightning:false, shake:false, sensitivity:.9 };
+  const personal = { resolution:"native", volume:.4, fov:95, lightning:false, shake:false, sensitivity:.9,
+    minimap:false, enemySight:false, enemyDebug:true };
   const settings = { ...DEFAULT_SETTINGS, ...personal };
   assert.equal(graphicsPreset(settings), "ultra");
   for (const [name, preset] of Object.entries(GRAPHICS_PRESETS)) {
