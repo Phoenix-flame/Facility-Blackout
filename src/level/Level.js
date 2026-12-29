@@ -573,7 +573,7 @@ export class Level {
   }
 
   interact(player) {
-    if (this.rescue?.prompt(player)) return this.rescue.interact();
+    if (this.rescue?.status !== "guard" && this.rescue?.prompt(player)) return this.rescue.interact();
     if (this.mission) return this.useInstrument(player);
     const station = this.stationInReach(player);
     if (station) return this.restoreCircuit(station, player);

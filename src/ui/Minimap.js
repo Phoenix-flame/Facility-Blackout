@@ -157,7 +157,7 @@ export class Minimap {
       ctx.fillStyle = color;
       ctx.fillText(text, (x+.5)*scale, (z+.5)*scale);
     };
-    if (level.rescue?.target) label(level.rescue.target,level.rescue.status==="waiting" ? "!" : "+","#56faff");
+    if (level.rescue?.target) label(level.rescue.target,level.rescue.symbol,"#56faff");
     if (!level.mission) {
       const key = level.pickups.find(p => p.type === "red-key");
       if (key?.active) label(key.cell,"K","#ff746d");
