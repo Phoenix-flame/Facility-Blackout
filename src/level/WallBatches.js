@@ -5,6 +5,7 @@ import { TILE } from "../data/worldConfig.js";
 // visibility zone. The original boxes remain world-space raycast proxies.
 export function batchWalls(walls) {
   const groups = new Map();
+  const batches = [];
   const span = TILE * 6;
   for (const wall of walls) {
     const {x,z} = wall.position;
@@ -24,7 +25,11 @@ export function batchWalls(walls) {
       parent.remove(wall);
       wall.matrixAutoUpdate = false;
     });
+    // Keep the conservative full bound when compacting the visible subset.
     batch.computeBoundingSphere();
+    batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    batches.push({batch, walls:group, submitted:group.slice()});
     parent.add(batch);
   }
+  return batches;
 }

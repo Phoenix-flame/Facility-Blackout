@@ -117,6 +117,7 @@ export class PostProcessing {
   render() {
     const { game, scene } = this.level;
     const { renderer, camera, settings } = game;
+    this.level.visibility.update();
     const u = this.quad.material.uniforms;
     const { zoneManager, zoneMaterials, scenery, data } = this.level;
     // Leave floodwater and the rooftop film to their planar reflectors.

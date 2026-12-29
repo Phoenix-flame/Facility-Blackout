@@ -1,3 +1,4 @@
+import { Visibility } from "./Visibility.js";
 import { batchWalls } from "./WallBatches.js";
 import { Destruction } from "./Destruction.js";
 import { advanceWaves } from "../combat/reinforcements.js";
@@ -66,10 +67,11 @@ export class Level {
     });
     for (const material of textured) applyParallax(material, game.settings);
     this.destruction = new Destruction(this);
-    batchWalls(this.wallMeshes);
+    this.wallBatches = batchWalls(this.wallMeshes);
     this.details = dressLevel(this);
     this.destruction.build();
     this.lighting = new Lighting(this);
+    this.visibility = new Visibility(this);
     this.effects = new PostProcessing(this);
     this.wallBoxes = this.wallMeshes.map(mesh => new THREE.Box3().setFromObject(mesh));
     this.collision = new CollisionSystem(this);
