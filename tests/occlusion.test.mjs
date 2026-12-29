@@ -20,3 +20,10 @@ test("oblique views keep edge slivers visible at a doorway",()=>{
   assert.ok(!behindWall(walls,eye,point,3));
   assert.ok(!behindWall(walls,eye,{x:4,z:2},3));
 });
+
+test("invalid coordinates skip the tile walk",()=>{
+  const walls = new Set(["2,2"]);
+  const eye = {x:2,z:10};
+  assert.equal(behindWall(walls,eye,{x:22,z:NaN},1),false);
+  assert.equal(behindWall(walls,eye,{x:Infinity,z:10},1),false);
+});

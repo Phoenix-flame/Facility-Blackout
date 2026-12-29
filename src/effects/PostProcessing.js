@@ -126,6 +126,8 @@ export class PostProcessing {
     const { renderer, camera, settings } = game;
     this.level.visibility.update();
     game.particles.prepare(this.level.visibility);
+    game.smokeAndDebris.prepare(this.level.visibility);
+    this.level.lighting.prepareContacts();
     this.level.lighting.budgetLights();
     this.level.lighting.prepareShadows();
     const u = this.quad.material.uniforms;

@@ -80,6 +80,7 @@ export class Lighting {
     level.group.add(ambient, this.directional, this.directional.target, this.muzzle);
 
     const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    this.contactCenter = new THREE.Vector3();
     this.contacts = new THREE.InstancedMesh(flat, new THREE.MeshBasicMaterial({
       map:level.glowMap, color:0x000008, opacity:.84, transparent:true, depthWrite:false
     }), 96);
@@ -149,21 +150,15 @@ export class Lighting {
   contact(position, diameter) {
     if (this.contacts.count >= this.contacts.instanceMatrix.count) return;
     const y = Math.max(this.level.floorHeight(position.x, position.z), this.level.scenery?.water?.position.y || 0);
+    this.contactCenter.set(position.x,y+.022,position.z);
+    if (!this.level.visibility.pointVisible(this.contactCenter,diameter*.66)) return;
     this.matrix.makeScale(diameter, 1, diameter * .85);
-    this.matrix.setPosition(position.x, y + .022, position.z);
+    this.matrix.setPosition(this.contactCenter);
     this.contacts.setMatrixAt(this.contacts.count++, this.matrix);
   }
 
-  update(dt, player) {
-    this.time += dt;
+  prepareContacts() {
     const level = this.level;
-    const point = player.position;
-    const { camera, weapons } = level.game;
-    this.muzzle.intensity = weapons.flash * weapons.current.recoil * 7;
-    if (this.muzzle.intensity) {
-      this.muzzle.color.set(weapons.current.color);
-      this.muzzle.position.set(.1, -.14, -.35).applyQuaternion(camera.quaternion).add(camera.position);
-    }
     this.contacts.count = 0;
     for (const enemy of level.game.enemies.items) {
       if (enemy.alive && level.zoneManager.isPositionVisible(enemy.position)) this.contact(enemy.position, enemy.radius * 4.5);
@@ -177,7 +172,18 @@ export class Lighting {
     for (const barrel of level.barrels) if (barrel.active) this.contact(barrel.mesh.position, 2.15);
     for (const station of level.scenery?.stations || []) this.contact(station.group.position, 3);
     this.contacts.instanceMatrix.needsUpdate = true;
+  }
 
+  update(dt, player) {
+    this.time += dt;
+    const level = this.level;
+    const point = player.position;
+    const { camera, weapons } = level.game;
+    this.muzzle.intensity = weapons.flash * weapons.current.recoil * 7;
+    if (this.muzzle.intensity) {
+      this.muzzle.color.set(weapons.current.color);
+      this.muzzle.position.set(.1, -.14, -.35).applyQuaternion(camera.quaternion).add(camera.position);
+    }
     if (this.dust) {
       // Wrap only distant motes so the nearby ones drift independently of the camera.
       const dust = this.dust.geometry.attributes.position;

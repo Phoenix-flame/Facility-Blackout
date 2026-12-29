@@ -44,6 +44,7 @@ export class SmokeAndDebris {
   constructor(game) {
     this.level = game.level;
     this.pieces = [];
+    this.view = new THREE.Matrix4();
     this.puffs = [];
     this.body = new THREE.Object3D();
     this.color = new THREE.Color();
@@ -76,6 +77,7 @@ export class SmokeAndDebris {
 
   fragment(point, width, thickness, depth, color, velocity) {
     if (this.pieces.length === maxPieces) this.pieces.shift();
+    this.dirty = true;
     this.pieces.push({
       x:point.x,y:point.y,z:point.z,width,thickness,depth,color,
       vx:velocity.x,vy:velocity.y,vz:velocity.z,spin:randomRange(-12,12),
@@ -94,27 +96,12 @@ export class SmokeAndDebris {
   }
 
   update(dt) {
-    const {level,body,debris,smoke,color} = this;
-    const zones = level.zoneManager;
-    // Once everything has settled, the GPU can reuse the same instance data.
-    if (this.dirty || this.zone !== zones.currentId || this.pieces.some(piece=>!piece.settled)) {
-      this.zone = zones.currentId;
-      this.dirty = false;
-      debris.count = 0;
-      for (const piece of this.pieces) {
-        stepDebris(piece,dt,level);
-        if (!zones.isPositionVisible(piece)) continue;
-        body.position.copy(piece);
-        body.rotation.set(piece.tilt,piece.yaw,piece.tilt*.4);
-        body.scale.set(piece.width,piece.thickness,piece.depth);
-        body.updateMatrix();
-        debris.setMatrixAt(debris.count,body.matrix);
-        debris.setColorAt(debris.count++,color.setHex(piece.color));
-      }
-      debris.instanceMatrix.needsUpdate = true;
-      if (debris.count) debris.instanceColor.needsUpdate = true;
+    const {level} = this;
+    for (const piece of this.pieces) {
+      if (piece.settled) continue;
+      stepDebris(piece,dt,level);
+      this.dirty = true;
     }
-    smoke.count = 0;
     for (let i=this.puffs.length-1;i>=0;i--) {
       const puff = this.puffs[i];
       puff.age += dt;
@@ -127,8 +114,39 @@ export class SmokeAndDebris {
       if (!level.isSolidWorld(p.x+dx,p.z+dz)) { p.x+=dx; p.z+=dz; }
       p.y += puff.vy*(1-t)*dt;
       if (!roof) p.y = Math.min(p.y,WALL_HEIGHT-.23);
+    }
+  }
+
+  prepare(visibility) {
+    const {level,body,debris,smoke,color} = this;
+    const zones = level.zoneManager;
+    // Settled pieces can reuse the previous upload until the view changes.
+    if (this.dirty || this.zone !== zones.currentId || this.mirror !== visibility.mirror ||
+        !this.view.equals(visibility.matrix)) {
+      this.view.copy(visibility.matrix);
+      this.mirror = visibility.mirror;
+      this.zone = zones.currentId;
+      this.dirty = false;
+      debris.count = 0;
+      for (const piece of this.pieces) {
+        const radius = Math.max(piece.width,piece.thickness,piece.depth);
+        if (!zones.isPositionVisible(piece) || !visibility.pointVisible(piece,radius)) continue;
+        body.position.copy(piece);
+        body.rotation.set(piece.tilt,piece.yaw,piece.tilt*.4);
+        body.scale.set(piece.width,piece.thickness,piece.depth);
+        body.updateMatrix();
+        debris.setMatrixAt(debris.count,body.matrix);
+        debris.setColorAt(debris.count++,color.setHex(piece.color));
+      }
+      debris.instanceMatrix.needsUpdate = true;
+      if (debris.count) debris.instanceColor.needsUpdate = true;
+    }
+    smoke.count = 0;
+    for (const puff of this.puffs) {
+      const p = puff.position, t = puff.age/puff.duration;
       if (!zones.isPositionVisible(p)) continue;
       const size = puff.size*(.18+1.4*Math.sqrt(t));
+      if (!visibility.pointVisible(p,size*.71)) continue;
       body.matrix.makeScale(size,size,size).setPosition(p);
       smoke.setMatrixAt(smoke.count,body.matrix);
       smoke.setColorAt(smoke.count++,color.setRGB(t,puff.seed,puff.dust ? 1 : .12));

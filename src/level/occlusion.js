@@ -7,8 +7,8 @@ export function behindWall(walls, eye, point, radius) {
   const horizontal = Math.abs(point.x-eye.x) > Math.abs(point.z-eye.z);
   const a = horizontal ? "x" : "z", b = horizontal ? "z" : "x";
   const length = Math.abs(point[a]-eye[a]);
-  if (length <= radius + TILE) return false;
   const delta = point[b]-eye[b];
+  if (!Number.isFinite(length+radius+delta) || length <= radius + TILE) return false;
   const sign = Math.sign(point[a]-eye[a]);
   const near = length-radius, far = length+radius;
   const left = (delta-radius) / (delta<radius ? near : far);
