@@ -1,3 +1,6 @@
+import { consequences, createRun, prepareDeck, routes } from "../progression/Run.js";
+import { CALLS, rescued } from "../objectives/Distress.js";
+import { ending } from "../progression/Ending.js";
 import { drawBriefing } from "./Briefing.js";
 import { renderArchive, renderConsole } from "./FieldConsole.js";
 import { STORY } from "../data/story.js";
@@ -56,7 +59,23 @@ export class Menu{
     this.launch = launch;
     const story = STORY[next.id];
     const index = CAMPAIGN.indexOf(next);
-    drawBriefing(next, launch?.solo);
+    const run = launch?.run ?? (launch ? createRun() : this.game.run);
+    const choices = routes[next.id] ?? [];
+    const select = document.querySelector("#branch");
+    select.replaceChildren(...choices.map(([id,label])=>new Option(label,id)));
+    document.querySelector("#route-choice").hidden = !choices.length;
+    select.onchange = () => {
+      const route = select.value;
+      const preview = {...run,choices:{...run.choices,[next.id]:route}};
+      const {mission} = prepareDeck(next,preview,index);
+      drawBriefing(next,launch?.solo,mission);
+      document.querySelector("#briefing").textContent = choices.find(c=>c[0]===route)?.[2] ?? next.briefing;
+      document.querySelector("#bonus").textContent = mission ? bonusText(mission) : "BONUS • Restore the auxiliary grid";
+    };
+    select.onchange();
+    const last = CAMPAIGN[index-1]?.id;
+    const support = run.responders[last] ? `${CALLS[last].name} • ${run.responders[last].toUpperCase()} / +${10*rescued(run)} entry armor` : "";
+    document.querySelector("#carryover").textContent = [support,consequences(run,next.id)].filter(Boolean).join(" • ");
     const previous = launch ? launch.previous : this.game.travelOptions().previous;
     const reward = document.querySelector("#reward");
     reward.textContent = previous
@@ -67,8 +86,6 @@ export class Menu{
     document.querySelector("#next-name").textContent = next.name.toUpperCase();
     document.querySelector("#source").textContent = story.source.toUpperCase();
     document.querySelector("#transmission").textContent = story.dispatch;
-    document.querySelector("#briefing").textContent = next.briefing;
-    document.querySelector("#bonus").textContent = next.mission ? bonusText(next.mission) : "BONUS • Restore the auxiliary grid";
     document.querySelector("#leave-briefing").textContent = launch ? "BACK" : "MAIN MENU";
     const replace = launch?.chapter === 0 && !launch.solo && this.game.checkpoints.read();
     document.querySelector("#transition [data-action=continue]").textContent = replace ? "START NEW RUN • REPLACE SAVE" : "DEPLOY";
@@ -123,8 +140,9 @@ export class Menu{
       }
       if (action === "start") this.showTransition(CAMPAIGN[0], { chapter:0 });
       if (action === "continue") {
-        if (this.launch) return this.game.start(this.launch);
-        return this.game.nextChapter();
+        const route = document.querySelector("#branch").value;
+        if (this.launch) return this.game.start({...this.launch,route});
+        return this.game.nextChapter(route);
       }
       if (action === "resume") this.game.resume();
       if (action === "restart-level") this.game.restartChapter();
@@ -204,8 +222,10 @@ export class Menu{
     const outcome = document.querySelector("#outcome");
     outcome.hidden = !victory;
     outcome.textContent = victory ? STORY[game.level.data.id].report : "";
-    if (victory && !game.solo && game.kit.complete) {
-      outcome.textContent += " At the hearing, twelve recordings play in full. Ada’s pencil marks and Vic’s work order force the company to admit it let the badges expire. Inez signs the first permanent contract.";
+    if (victory && !game.solo) {
+      const {title,report} = ending(game.run,game.kit.complete);
+      document.querySelector("#result-kicker").textContent = "ROLL CALL / " + title;
+      outcome.textContent = report;
     }
     const rank = document.querySelector("#mission-rank");
     rank.classList.toggle("hidden", !victory || !rankReport);
@@ -225,6 +245,7 @@ export class Menu{
       ["DAMAGE", stats.damageReceived], ["OPTIONAL", stats.optionalCompleted + "/" + stats.optionalTotal]
     ];
     rows.push(["SHIFT TAPES", game.kit.tapeCount + (game.solo ? "/2" : "/12")], ["MODULES", game.kit.modules + (game.solo ? "/1" : "/6")]);
+    if (game.level.rescue) rows.push(["RESPONDERS",rescued(game.run)+(game.solo ? "/1" : "/6")]);
     if (stats.hasSecret) rows.push(["SECRETS", stats.secretsFound + "/1"]);
     document.querySelector("#result-stats").innerHTML = rows.map(([name,value]) =>
       `<div class="result-stat"><span>${name}</span><b>${value}</b></div>`).join("");
@@ -237,5 +258,6 @@ function bonusText(spec) {
   if (spec.type === "rescue") return `BONUS • Supply both shelters within ${spec.bonusTime}s`;
   if (spec.type === "chord") return "BONUS • Tune the vault without a wrong note";
   if (spec.type === "relay") return `BONUS • Deliver a core within ${spec.bonusTime}s of pickup`;
+  if (spec.type === "drain" && spec.stations.length === 1) return "BONUS • Open E within 25s";
   return `BONUS • Drain both halls within ${spec.bonusTime}s`;
 }

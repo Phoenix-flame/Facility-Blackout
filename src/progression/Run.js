@@ -32,5 +32,35 @@ export function chapterSeed(run,chapter) {
 
 export function prepareDeck(data,run,chapter) {
   const pickups = shuffleSupplies(data,chapterSeed(run,chapter));
-  return { ...data,pickups };
+  let {mission,enemies} = data;
+  if (run.choices.flood === "bypass") {
+    if (data.id === "flood") mission = {...mission,stations:mission.stations.filter(s=>s.id==="E"),bonusTime:25};
+    if (data.id === "ward") enemies = [...enemies,[7,11,"crawler"],[13,11,"crawler"]];
+  }
+  if (run.choices.signal === "public") {
+    if (data.id === "signal") mission = {
+      ...mission, seconds:24,
+      stations:[...mission.stations,{id:"P",name:"press relay",cell:[7,2]}],
+      waves:[...mission.waves,{at:17,enemies:[[10,5,"sentry"],[3,8,"drone"],[17,8,"drone"]]}]
+    };
+    if (data.id === "storm") enemies = [...enemies,[6,3,"drone"],[14,3,"drone"]];
+  }
+  return { ...data,pickups,mission,enemies };
+}
+
+export const routes = {
+  flood:[
+    ["drain","Drain both halls","Open W and E. Clear the ward approach."],
+    ["bypass","Emergency bypass","Open E alone. Leave half the water and flush two crawlers into the ward."]
+  ],
+  signal:[
+    ["dispatch","Rescue channel","Align L and R. Hold T for 16s to send the roll privately."],
+    ["public","Public broadcast","Align L, R and P. Hold T for 24s to publish the evidence. Security will reinforce the roof."]
+  ]
+};
+
+export function consequences(run,deck) {
+  if (deck === "ward" && run?.choices.flood === "bypass") return "Backwash carried two crawlers into the ward.";
+  if (deck === "storm" && run?.choices.signal === "public") return "The recording is public. Two more drones guard the pad.";
+  return "";
 }

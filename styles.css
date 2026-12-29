@@ -150,3 +150,8 @@
 #objective #distress:empty { display:none }
 #objective #distress[data-status=lost] { color:#ff846d }
 #objective #distress[data-status=saved] { color:var(--acid) }
+#orders { line-height:1.55 }
+#orders p { margin:5px 0 }
+#route-choice { color:var(--cyan); font-size:12px; font-weight:bold; letter-spacing:.12em }
+#branch { color:var(--ink); background:#091411; border:1px solid var(--cyan); padding:7px; font:inherit }
+#carryover { color:var(--cyan); font-size:13px }

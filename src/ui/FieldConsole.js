@@ -1,3 +1,4 @@
+import { CALLS } from "../objectives/Distress.js";
 import { TAPES } from "../data/collectibles.js";
 import { CAMPAIGN } from "../data/campaign.js";
 import { BRANCHES } from "../progression/FieldKit.js";
@@ -7,7 +8,9 @@ export function renderConsole(game) {
   const { level, kit } = game;
   document.querySelector("#kit-chapter").textContent = level.data.name;
   document.querySelector("#kit-objective").textContent = game.currentObjective;
-  document.querySelector("#kit-dispatch").textContent = STORY[level.data.id].dispatch;
+  const roster = Object.entries(game.run.responders).map(([id,status])=>CALLS[id].name+" • "+status);
+  if (level.rescue) roster.push(level.rescue.call.name+" • "+level.rescue.status);
+  document.querySelector("#kit-dispatch").textContent = roster.length ? "Response team / "+roster.join("   ·   ") : STORY[level.data.id].dispatch;
   document.querySelector("#kit-points").textContent = kit.points + (kit.points === 1 ? " POINT" : " POINTS");
   const available = game.solo ? TAPES.filter(tape => tape.chapter === level.data.id) : TAPES;
   document.querySelector("#kit-tapes").textContent = "SHIFT TAPES · " + kit.tapeCount + "/" + available.length;

@@ -2,7 +2,7 @@ import { CALLS } from "../objectives/Distress.js";
 import { CAMPAIGN } from "../data/campaign.js";
 import { FINDS } from "../data/collectibles.js";
 
-export function drawBriefing(data, solo) {
+export function drawBriefing(data, solo, mission = data.mission) {
   const panel = document.querySelector("#route");
   const accent = "#" + data.zones[0].palette.accent.toString(16).padStart(6,"0");
   panel.style.setProperty("--sector", accent);
@@ -38,8 +38,8 @@ export function drawBriefing(data, solo) {
     ctx.fillStyle = item.module ? "#ffcb43" : "#ec8bff";
     ctx.fillRect(x*unit+5, z*unit+5, 14, 14);
   }
-  if (data.mission) {
-    for (const station of data.mission.stations) mark(station.cell,station.id,"#fff0c7");
+  if (mission) {
+    for (const station of mission.stations) mark(station.cell,station.id,"#fff0c7");
   } else {
     mark(data.pickups.find(p=>p[2]==="red-key"), "K", "#ff6552");
     mark(data.switch.cell,"T","#fff0c7");

@@ -13,8 +13,9 @@ export class ChapterMission {
   }
 
   get targetCount() { return this.spec.stations.length - (this.spec.type === "rescue" ? 1 : 0); }
+  get aligned() { return this.spec.type === "upload" && this.completed.length >= this.targetCount-1; }
   get ready() { return this.completed.length === this.targetCount; }
-  get water() { return this.spec.type === "drain" ? 1 - this.completed.length / this.targetCount : 0; }
+  get water() { return this.spec.type === "drain" ? 1 - this.completed.length / 2 : 0; }
 
   get bonusEarned() {
     if (!this.ready) return false;
@@ -28,7 +29,7 @@ export class ChapterMission {
     if (this.ready || !this.spec.stations.some(item => item.id === id)) return "inactive";
     if (this.completed.includes(id)) return "inactive";
     if (this.spec.type === "upload" && id === "T") {
-      if (this.completed.length < 2) return "offline";
+      if (!this.aligned) return "offline";
       if (this.upload) return "inactive";
       this.upload = { seconds:0, interrupted:false, paused:false, nextWave:0, dueAt:null };
       return "transmitting";
@@ -86,7 +87,8 @@ export class ChapterMission {
     if (this.ready) return "Enter the north lift";
     if (this.spec.type === "upload") {
       if (this.upload) return "Stay inside the transmitter ring at T";
-      if (this.completed.length === 2) return "Start the broadcast at T";
+      if (this.aligned) return "Start the broadcast at T";
+      if (this.targetCount === 4) return "Align L, R and press relay P";
       return "Align both aerials • L and R";
     }
     if (this.spec.type === "rescue") {
@@ -95,7 +97,7 @@ export class ChapterMission {
       return "Deliver oxygen to shelter " + target;
     }
     if (this.phrase) return `Tune ${this.phrase.split("").join(" → ")}   [T] Replay tones`;
-    return "Open both pump valves in any order";
+    return this.targetCount === 1 ? "Bypass • Open the east pump E" : "Open both pump valves in any order";
   }
 
   get progress() {

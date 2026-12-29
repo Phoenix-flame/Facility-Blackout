@@ -533,7 +533,7 @@ export class Level {
     const { item, group, spin } = station;
     const result = this.mission.use(item.id);
     if (result === "inactive") return;
-    if (result === "offline") return this.game.hud.notify("ALIGN BOTH AERIALS FIRST");
+    if (result === "offline") return this.game.hud.notify("ALIGN ALL RELAYS FIRST");
     if (result === "empty") return this.game.hud.notify("TAKE A TANK FROM O FIRST");
     this.syncMission();
     if (result === "wrong") {
@@ -555,7 +555,7 @@ export class Level {
       this.game.hud.notify("LINK LIVE • HOLD THE RING");
       return;
     }
-    if (this.mission.spec.type === "upload" && this.mission.completed.length === 2) {
+    if (this.mission.aligned) {
       this.game.checkpoints.capture("aerials", "AERIALS ALIGNED");
     }
     if (result === "loaded") return this.game.hud.notify("OXYGEN LOADED • ONE TANK PER SHELTER");
@@ -595,7 +595,7 @@ export class Level {
       if (this.mission.spec.type === "upload") {
         if (id !== "T") return "[E] ALIGN " + name.toUpperCase();
         if (this.mission.upload) return "";
-        return this.mission.completed.length === 2 ? "[E] SEND MANIFEST" : "OFFLINE • ALIGN L AND R";
+        return this.mission.aligned ? "[E] SEND MANIFEST" : "OFFLINE • ALIGN ALL RELAYS";
       }
       if (this.mission.spec.type === "rescue") {
         if (id === "O") return this.mission.carrying ? "TANK LOADED" : this.mission.ready ? "BOTH SHELTERS ONLINE" : "[E] TAKE OXYGEN";

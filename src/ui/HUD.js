@@ -40,7 +40,7 @@ export class HUD{
     this.root.querySelector("#objective small").textContent = this.game.solo ? "STANDALONE MISSION" : `CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
     this.enemyDebug.sync();
     this.minimap.setChapter(data.mission
-      ? { upload:"L / R  •  T SEND", rescue:"O  TANK • A / B  WARDS", drain:"W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
+      ? { upload:data.mission?.stations.length===4 ? "L / R / P • T SEND" : "L / R  •  T SEND", rescue:"O  TANK • A / B  WARDS", drain:data.mission?.stations.length===1 ? "E BYPASS" : "W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
       : "K KEY • T POWER • ◇ GRID");
     this.key.querySelector("small").textContent = data.mission ? "CHAPTER" : "RED KEY";
     this.key.querySelector("span").textContent = data.mission ? "0" + (index + 1) : "◆";

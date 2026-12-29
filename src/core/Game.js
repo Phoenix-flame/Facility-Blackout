@@ -136,6 +136,7 @@ export class Game {
     this.solo = checkpoint?.snapshot.solo ?? options.solo ?? false;
     this.previous = checkpoint?.snapshot.previous ?? options.previous ?? { score:0, time:0 };
     this.run = structuredClone(checkpoint?.snapshot.run ?? options.run ?? createRun(this.solo ? "solo" : "campaign"));
+    if (!checkpoint && options.route) this.run.choices[CAMPAIGN[this.chapter].id] = options.route;
     const data = prepareDeck(CAMPAIGN[this.chapter],this.run,this.chapter);
     this.kit = new FieldKit(this.chapter, checkpoint?.snapshot.kit ?? options.inventory?.kit);
     if (!checkpoint) {
@@ -260,9 +261,9 @@ export class Game {
     this.menu.showTransition(CAMPAIGN[this.chapter + 1]);
   }
 
-  nextChapter() {
+  nextChapter(route) {
     if (this.state !== "intermission") return;
-    return this.start(this.travelOptions());
+    return this.start({...this.travelOptions(),route});
   }
 
   travelOptions() {
@@ -412,7 +413,8 @@ export class Game {
   }
 
   radio() {
-    this.hud.notify(STORY[this.level.data.id].radio, 6500);
+    const bypass = this.level.data.id === "flood" && this.run.choices.flood === "bypass";
+    this.hud.notify(bypass ? "MARA / East lift online. Movement in the ward drains, Seven." : STORY[this.level.data.id].radio,6500);
   }
 
   onPowerActivated() { this.terminal.prepare(); }

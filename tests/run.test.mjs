@@ -18,3 +18,48 @@ test("seeded loot stays in reachable supply slots within its original sector",()
   }
   assert.deepEqual(CAMPAIGN,original);
 });
+
+import { ChapterMission } from "../src/objectives/ChapterMission.js";
+import { ending } from "../src/progression/Ending.js";
+import { CALLS } from "../src/objectives/Distress.js";
+
+test("the bypass leaves water and changes the next deck only on that run",()=>{
+  const run = createRun();
+  run.choices.flood = "bypass";
+  const m = new ChapterMission(prepareDeck(CAMPAIGN[1],run,1).mission);
+  assert.equal(m.use("W"),"inactive");
+  assert.equal(m.use("E"),"ready");
+  assert.equal(m.water,.5);
+  assert.equal(prepareDeck(CAMPAIGN[2],run,2).enemies.length,CAMPAIGN[2].enemies.length+2);
+  assert.equal(prepareDeck(CAMPAIGN[2],createRun(),2).enemies.length,CAMPAIGN[2].enemies.length);
+});
+
+test("public broadcast requires the press relay and a longer defense after restore",()=>{
+  const run = createRun();
+  run.choices.signal = "public";
+  const spec = prepareDeck(CAMPAIGN[4],run,4).mission;
+  const m = new ChapterMission(spec);
+  m.use("L"); m.use("R");
+  assert.equal(m.use("T"),"offline");
+  m.use("P");
+  assert.equal(m.use("T"),"transmitting");
+  m.transmit(16,true);
+  const retry = new ChapterMission(spec);
+  retry.restore(m.serialize());
+  assert.equal(retry.ready,false);
+  assert.equal(retry.transmit(8,true),"sent");
+  assert.equal(spec.waves.length,3);
+  assert.equal(prepareDeck(CAMPAIGN[5],run,5).enemies.length,CAMPAIGN[5].enemies.length+2);
+});
+
+test("the rescue tally and broadcast route lead to four endings plus the inquiry",()=>{
+  const titles = new Set();
+  for (const signal of ["dispatch","public"]) for (const status of ["lost","saved"]) {
+    const run = createRun();
+    run.choices.signal = signal;
+    for (const id of Object.keys(CALLS)) run.responders[id] = status;
+    titles.add(ending(run,false).title);
+    assert.ok(ending(run,true).report.includes("twelve tapes"));
+  }
+  assert.equal(titles.size,4);
+});
