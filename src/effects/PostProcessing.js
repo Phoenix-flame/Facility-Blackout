@@ -2,7 +2,7 @@ import { HalfResolution, reconstructLighting } from "./HalfResolution.js";
 import { TemporalAA } from "./TemporalAA.js";
 import { screenRays, contactShadows } from "./ScreenRays.js";
 import { TILE } from "../data/worldConfig.js";
-import { ssaoShader, viewPointShader } from "./ScreenSpaceAO.js";
+import { viewPointShader } from "./ScreenSpaceAO.js";
 import * as THREE from "three";
 import { fogUniforms, updateFog } from "./VolumetricFog.js";
 import { EmissiveBloom, bloomShader } from "./EmissiveBloom.js";
@@ -94,13 +94,11 @@ export class PostProcessing {
         uniform vec3 sunDirection;
         ${reconstructLighting}
         ${viewPointShader}
-        ${ssaoShader}
         ${screenRays}
         ${contactShadows}
         void main() {
           vec3 color = texture2D(sceneColor, screenUV).rgb;
           if (useContactShadows) color *= shortShadow(viewPoint(screenUV));
-          if (useAO) color *= contactVisibility(screenUV);
           if (useLighting) {
             vec4 light = lightAt(screenUV,-viewPoint(screenUV).z);
             color = color * light.a + light.rgb;
@@ -149,8 +147,8 @@ export class PostProcessing {
     const { width, height } = renderer.domElement;
     u.grade.value = settings.colorGrading;
     u.useFog.value = settings.volumetricFog;
-    u.useLighting.value = u.useFog.value || u.useSSR.value;
     u.useAO.value = settings.ssao;
+    u.useLighting.value = u.useFog.value || u.useSSR.value || u.useAO.value;
     u.useContactShadows.value = settings.contactShadows;
     u.useBloom.value = settings.bloom;
     this.target.setSize(width, height);

@@ -22,7 +22,8 @@ export class RenderTargets {
 
   trim(settings) {
     for (const [name,target] of this.slots) {
-      if ((name.startsWith("taa") && !settings.taa) || (name==="bloom" && !settings.bloom)) {
+      if ((name.startsWith("taa") && !settings.taa) || (name==="bloom" && !settings.bloom) ||
+          (name==="lighting" && !settings.volumetricFog && !settings.ssao && !settings.ssr)) {
         target.setSize(1,1);
       }
     }

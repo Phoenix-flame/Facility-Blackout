@@ -1,5 +1,5 @@
 import { screenRays, reflections } from "./ScreenRays.js";
-import { viewPointShader } from "./ScreenSpaceAO.js";
+import { viewPointShader, ssaoShader } from "./ScreenSpaceAO.js";
 import { lampBudget } from "./Lighting.js";
 import * as THREE from "three";
 import { fogShader } from "./VolumetricFog.js";
@@ -48,12 +48,14 @@ export class HalfResolution {
         uniform bool useFog;
         ${fogShader}
         ${viewPointShader}
+        ${ssaoShader}
         ${screenRays}
         ${reflections}
         void main() {
           vec2 size = vec2(textureSize(sceneDepth,0));
           vec2 uv = (floor(screenUV*size)+.5)/size;
           vec4 layer = useSSR ? reflectedFloor(viewPoint(uv)) : vec4(0.,0.,0.,1.);
+          if (useAO) layer *= contactVisibility(uv);
           if (useFog) {
             vec4 fog = fogLight(uv);
             layer = layer*fog.a + vec4(fog.rgb,0.);
