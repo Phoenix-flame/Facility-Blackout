@@ -201,18 +201,13 @@ export class ExplosionSystem {
   }
 
   animate(blast, dt) {
-    const { group, fire, smoke, debris, pieces, uniforms, electrical } = blast;
+    const { group, pieces, uniforms, electrical } = blast;
     const level = this.game.level;
     const origin = group.position;
     blast.age += dt;
     const age = uniforms.age.value = blast.age * (electrical ? 1.6 : 1);
     group.visible = age < 5;
-    fire.visible = age < 1;
-    smoke.visible = age < 2.1;
-    debris.visible = blast.age < 1.5;
-    if (!debris.visible) return;
-    const body = this.transform;
-    debris.count = 0;
+    if (blast.age >= 1.5) return;
     for (const piece of pieces) {
       const { offset, velocity, life, metal } = piece;
       if (blast.age >= life) continue;
@@ -232,22 +227,41 @@ export class ExplosionSystem {
         offset.addScaledVector(velocity, -dt);
         velocity.multiplyScalar(-.35);
       }
-      body.position.copy(offset);
-      const fade = Math.min(1, (life - blast.age) * 5);
-      if (metal) {
-        body.rotation.set(blast.age * 14, life * velocity.x, blast.age * 8);
-        body.scale.set(.09,.17,.045).multiplyScalar(fade);
-        this.color.setHex(0x302a26);
-      } else {
-        body.quaternion.setFromUnitVectors(up, this.direction.copy(velocity).normalize());
-        body.scale.set(.035, .04 + velocity.length() * .035, .035).multiplyScalar(fade);
-        this.color.copy(uniforms.tint.value).multiplyScalar(5 * fade);
-      }
-      body.updateMatrix();
-      debris.setMatrixAt(debris.count, body.matrix);
-      debris.setColorAt(debris.count++, this.color);
     }
-    debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true;
+  }
+
+  prepare(visibility) {
+    // The pool uses group.visible for lifetime. Cull only its render children
+    // so offscreen blasts keep their light, trajectories and expiry time.
+    const body = this.transform;
+    for (const {group,fire,smoke,debris,pieces,uniforms,age} of this.pool) {
+      if (!group.visible || !group.parent.visible) continue;
+      const time = uniforms.age.value;
+      // Include expansion and drift from the cloud vertex shader.
+      const cloudVisible = time < 2.1 && visibility.pointVisible(group.position,6*uniforms.size.value);
+      fire.visible = time < 1 && cloudVisible;
+      smoke.visible = time > .08 && cloudVisible;
+      debris.count = 0;
+      if (age >= 1.5) continue;
+      for (const {offset,velocity,life,metal} of pieces) {
+        if (age >= life || !visibility.pointVisible(body.position.addVectors(group.position,offset),.4)) continue;
+        body.position.copy(offset);
+        const fade = Math.min(1, (life - age) * 5);
+        if (metal) {
+          body.rotation.set(age * 14, life * velocity.x, age * 8);
+          body.scale.set(.09,.17,.045).multiplyScalar(fade);
+          this.color.setHex(0x302a26);
+        } else {
+          body.quaternion.setFromUnitVectors(up, this.direction.copy(velocity).normalize());
+          body.scale.set(.035, .04 + velocity.length() * .035, .035).multiplyScalar(fade);
+          this.color.copy(uniforms.tint.value).multiplyScalar(5 * fade);
+        }
+        body.updateMatrix();
+        debris.setMatrixAt(debris.count, body.matrix);
+        debris.setColorAt(debris.count++, this.color);
+      }
+      if (debris.count) debris.instanceMatrix.needsUpdate = debris.instanceColor.needsUpdate = true;
+    }
   }
 
   update(dt) {
