@@ -123,6 +123,7 @@ export class PostProcessing {
     const { game, scene } = this.level;
     const { renderer, camera, settings } = game;
     this.level.visibility.update();
+    game.particles.prepare(this.level.visibility);
     this.level.lighting.prepareShadows();
     const u = this.quad.material.uniforms;
     const { zoneManager, zoneMaterials, scenery, data } = this.level;

@@ -66,10 +66,13 @@ export class Visibility {
   }
 
   inView(mesh,radius) {
-    const {position} = mesh;
-    if (!this.level.zoneManager.isZoneVisible(mesh.userData.zoneId)) return false;
+    return this.level.zoneManager.isZoneVisible(mesh.userData.zoneId) &&
+      this.pointVisible(mesh.position,radius+this.shadowBorder);
+  }
+
+  pointVisible(position,radius) {
     this.sphere.center.copy(position);
-    this.sphere.radius = radius + this.shadowBorder;
+    this.sphere.radius = radius;
     if (!this.frustum.intersectsSphere(this.sphere)) {
       if (this.mirror == null) return false;
       this.sphere.center.y = 2*this.mirror - position.y;
