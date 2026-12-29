@@ -1,3 +1,4 @@
+import { createRun, chapterSeed, prepareDeck } from "../progression/Run.js";
 import { RenderTargets } from "../effects/RenderTargets.js";
 import { AdaptiveQuality } from "../effects/AdaptiveQuality.js";
 import { RenderStats } from "../effects/RenderStats.js";
@@ -133,11 +134,12 @@ export class Game {
     this.chapter = checkpoint?.snapshot.chapter ?? options.chapter ?? 0;
     this.solo = checkpoint?.snapshot.solo ?? options.solo ?? false;
     this.previous = checkpoint?.snapshot.previous ?? options.previous ?? { score:0, time:0 };
-    const data = CAMPAIGN[this.chapter];
+    this.run = structuredClone(checkpoint?.snapshot.run ?? options.run ?? createRun(this.solo ? "solo" : "campaign"));
+    const data = prepareDeck(CAMPAIGN[this.chapter],this.run,this.chapter);
     this.kit = new FieldKit(this.chapter, checkpoint?.snapshot.kit ?? options.inventory?.kit);
     if (!checkpoint) {
       this.checkpoints.reset();
-      this.random = new DeterministicRandom(Date.now());
+      this.random = new DeterministicRandom(chapterSeed(this.run,this.chapter));
       this.time = new GameTime();
     }
     this.state = "loading";
@@ -262,7 +264,7 @@ export class Game {
 
   travelOptions() {
     return {
-      chapter:this.chapter + 1,
+      chapter:this.chapter + 1, run:this.run,
       previous:{
         score:this.previous.score + this.stats.score, time:this.previous.time + this.stats.time,
         bonuses:(this.previous.bonuses ?? 0) + this.stats.optionalCompleted
@@ -456,7 +458,7 @@ export class Game {
 
   createSnapshot() {
     return {
-      chapter:this.chapter, solo:this.solo, previous:this.previous, kit:this.kit.serialize(),
+      chapter:this.chapter, run:this.run, solo:this.solo, previous:this.previous, kit:this.kit.serialize(),
       player:this.player.serialize(), weapons:this.weapons.serialize(), level:this.level.serialize(),
       enemies:this.enemies.serialize(), terminal:this.terminal.serialize(), stats:this.stats,
       objective:this.currentObjective, flashlightOn:this.flashlightOn,
