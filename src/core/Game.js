@@ -1,3 +1,4 @@
+import { applyDailyRules, dailyKit } from "../progression/Daily.js";
 import { rescued } from "../objectives/Distress.js";
 import { combatSettings, createRun, chapterSeed, prepareDeck } from "../progression/Run.js";
 import { RenderTargets } from "../effects/RenderTargets.js";
@@ -137,6 +138,7 @@ export class Game {
     this.run = structuredClone(checkpoint?.snapshot.run ?? options.run ?? createRun(this.solo ? "solo" : "campaign"));
     if (!checkpoint && options.route) this.run.choices[CAMPAIGN[this.chapter].id] = options.route;
     this.difficulty = combatSettings(DIFFICULTIES[this.difficultyName],this.run);
+    if (this.run.mode === "daily") applyDailyRules(this.difficulty,this.run);
     const data = prepareDeck(CAMPAIGN[this.chapter],this.run,this.chapter);
     this.kit = new FieldKit(this.chapter, checkpoint?.snapshot.kit ?? options.inventory?.kit);
     if (!checkpoint) {
@@ -201,6 +203,7 @@ export class Game {
     }
     if (data.mission) this.level.syncMission();
     if (!checkpoint && this.chapter >= 3 && !this.weapons.owned[3]) this.weapons.unlock(3, 70);
+    if (!checkpoint && this.run.mode === "daily") dailyKit(this);
     if (!checkpoint) {
       this.entry = this.checkpoints.clone({ id:"entry", label:data.name, snapshot:this.createSnapshot() });
       this.checkpoints.latest = this.entry;
@@ -514,12 +517,13 @@ export class Game {
     document.exitPointerLock?.();
     const accuracy = this.stats.shotsFired ? this.stats.shotsHit / this.stats.shotsFired : 0;
     this.stats.score += 2500 + Math.max(0, 2000 - Math.floor(this.stats.time * 5)) + Math.floor(this.player.health * 10) + Math.floor(accuracy * 1000);
-    const mode = this.solo ? this.level.data.id : this.run.mode;
+    const mode = this.run.mode === "daily" ? "daily-"+this.run.date : this.solo ? this.level.data.id : this.run.mode;
     const scoreKey = `facility-blackout-best-${mode}-${this.difficultyName}`;
     const bestScore = Math.max(Number(localStorage.getItem(scoreKey) || 0), this.previous.score + this.stats.score);
     localStorage.setItem(scoreKey, bestScore);
     const rankReport = calculateMissionRank(this.stats);
-    const rankKey = `facility-blackout-rank-${mode==="plus" ? "plus-" : ""}${this.level.data.id}-${this.difficultyName}`;
+    const category = this.run.mode==="daily" || mode==="plus" ? mode+"-" : "";
+    const rankKey = `facility-blackout-rank-${category}${this.level.data.id}-${this.difficultyName}`;
     const previousRank = localStorage.getItem(rankKey);
     if (!previousRank || isBetterRank(rankReport.rank, previousRank)) localStorage.setItem(rankKey, rankReport.rank);
     this.audio.tone("win");

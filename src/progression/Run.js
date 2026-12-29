@@ -32,6 +32,12 @@ export function chapterSeed(run,chapter) {
 
 export function prepareDeck(data,run,chapter) {
   const pickups = shuffleSupplies(data,chapterSeed(run,chapter));
+  if (run.mode === "daily" && run.condition === 0) {
+    for (const row of pickups) {
+      if (row[2]==="health-large") row[2]="health-small";
+      if (row[2]==="armor-full") row[2]="armor-shard";
+    }
+  }
   let {mission,enemies} = data;
   if (run.choices.flood === "bypass") {
     if (data.id === "flood") mission = {...mission,stations:mission.stations.filter(s=>s.id==="E"),bonusTime:25};

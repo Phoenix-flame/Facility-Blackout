@@ -1,3 +1,4 @@
+import { dailyBrief, dailyOperation } from "../progression/Daily.js";
 import { consequences, createRun, prepareDeck, routes } from "../progression/Run.js";
 import { CALLS, rescued } from "../objectives/Distress.js";
 import { ending } from "../progression/Ending.js";
@@ -47,6 +48,10 @@ export class Menu{
   }
 
   operations() {
+    const {chapter,run} = dailyOperation();
+    const best = localStorage.getItem("facility-blackout-best-daily-"+run.date+"-Operative");
+    document.querySelector("#daily-rules").textContent = CAMPAIGN[chapter].name+" / "+dailyBrief(run);
+    document.querySelector("#daily-status").textContent = run.date+" UTC  /  OPERATIVE  /  BEST "+(best ?? "—");
     const loadout = this.game.checkpoints.loadout();
     document.querySelector("[data-action=plus]").disabled = !loadout;
     document.querySelector("#plus-status").textContent = loadout
@@ -76,7 +81,8 @@ export class Menu{
     const story = STORY[next.id];
     const index = CAMPAIGN.indexOf(next);
     const run = launch?.run ?? (launch ? createRun() : this.game.run);
-    const choices = routes[next.id] ?? [];
+    const daily = run.mode === "daily";
+    const choices = daily ? [] : routes[next.id] ?? [];
     const select = document.querySelector("#branch");
     select.replaceChildren(...choices.map(([id,label])=>new Option(label,id)));
     document.querySelector("#route-choice").hidden = !choices.length;
@@ -100,8 +106,8 @@ export class Menu{
     const heading = launch ? (launch.solo ? "STANDALONE" : "ROLL CALL") : CAMPAIGN[index-1].name + " CLEARED";
     document.querySelector("#cleared").textContent = (run.mode==="plus" ? "NEW GAME+ / " : "") + heading.toUpperCase() + "  /  " + (index + 1) + " OF " + CAMPAIGN.length;
     document.querySelector("#next-name").textContent = next.name.toUpperCase();
-    document.querySelector("#source").textContent = story.source.toUpperCase();
-    document.querySelector("#transmission").textContent = story.dispatch;
+    document.querySelector("#source").textContent = daily ? "DAILY / "+run.date+" UTC • OPERATIVE" : story.source.toUpperCase();
+    document.querySelector("#transmission").textContent = daily ? dailyBrief(run) : story.dispatch;
     document.querySelector("#leave-briefing").textContent = launch ? "BACK" : "MAIN MENU";
     const replace = launch?.chapter === 0 && !launch.solo && this.game.checkpoints.read();
     document.querySelector("#transition [data-action=continue]").textContent = replace ? "START NEW RUN • REPLACE SAVE" : "DEPLOY";
@@ -148,6 +154,10 @@ export class Menu{
         return;
       }
       if (chapter !== undefined) return this.showTransition(CAMPAIGN[chapter], { chapter:Number(chapter), solo:true });
+      if (action === "daily") {
+        const daily = dailyOperation();
+        return this.showTransition(CAMPAIGN[daily.chapter],daily);
+      }
       if (action === "operations") return this.operations();
       if (action === "plus") return this.startPlus();
       if (action === "load-save") return this.game.continueCampaign();
@@ -166,13 +176,14 @@ export class Menu{
       if (action === "restart-level") this.game.restartChapter();
       if (action === "restart") {
         const { chapter, solo } = this.game;
+        if (this.game.run.mode === "daily") return this.game.restartChapter();
         this.game.returnToMenu();
         if (this.game.run.mode === "plus") return this.startPlus();
         return this.showTransition(CAMPAIGN[solo ? chapter : 0], { chapter:solo ? chapter : 0, solo });
       }
       if (action === "restart-checkpoint") this.game.restartCheckpoint();
       if (action === "main-menu") {
-        if (button.id === "leave-briefing" && this.launch?.run?.mode === "plus" && !this.launch.previous) return this.operations();
+        if (button.id === "leave-briefing" && ["plus","daily"].includes(this.launch?.run?.mode) && !this.launch.previous) return this.operations();
         if (button.id === "leave-briefing" && this.launch) return this.show(this.launch.solo ? "chapters-panel" : "main-menu");
         this.game.returnToMenu();
       }
@@ -246,6 +257,10 @@ export class Menu{
       const {title,report} = ending(game.run,game.kit.complete);
       document.querySelector("#result-kicker").textContent = "ROLL CALL / " + title;
       outcome.textContent = report + (game.loadoutSaved ? "   •   New Game+ ready in Special Operations." : "   •   Could not save the loadout. Check browser storage.");
+    }
+    if (game.run.mode==="daily") {
+      const best = localStorage.getItem("facility-blackout-best-daily-"+game.run.date+"-Operative");
+      document.querySelector("#result-kicker").textContent = "DAILY / "+game.run.date+" UTC • BEST "+(best ?? "—");
     }
     const rank = document.querySelector("#mission-rank");
     rank.classList.toggle("hidden", !victory || !rankReport);
