@@ -1,13 +1,16 @@
 // Reuse the opaque depth capture. A fixed spiral keeps contact shading stable
 // while moving and avoids a noise texture or a second blur pass.
-export const ssaoShader = `
-  uniform bool useAO;
+export const viewPointShader = `
   vec3 viewPoint(vec2 uv) {
     float depth = texture2D(sceneDepth, uv).r;
     vec4 p = inverseProjection * vec4(uv * 2. - 1., depth * 2. - 1., 1.);
     return p.xyz / p.w;
   }
 
+`;
+
+export const ssaoShader = `
+  uniform bool useAO;
   float contactVisibility(vec2 uv) {
     vec3 origin = viewPoint(uv);
     vec3 n = cross(dFdx(origin), dFdy(origin));

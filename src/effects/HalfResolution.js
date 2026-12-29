@@ -1,3 +1,5 @@
+import { screenRays, reflections } from "./ScreenRays.js";
+import { viewPointShader } from "./ScreenSpaceAO.js";
 import { lampBudget } from "./Lighting.js";
 import * as THREE from "three";
 import { fogShader } from "./VolumetricFog.js";
@@ -42,11 +44,21 @@ export class HalfResolution {
       fragmentShader:`
         #include <packing>
         varying vec2 screenUV;
+        uniform sampler2D sceneColor;
+        uniform bool useFog;
         ${fogShader}
+        ${viewPointShader}
+        ${screenRays}
+        ${reflections}
         void main() {
           vec2 size = vec2(textureSize(sceneDepth,0));
           vec2 uv = (floor(screenUV*size)+.5)/size;
-          gl_FragColor = fogLight(uv);
+          vec4 layer = useSSR ? reflectedFloor(viewPoint(uv)) : vec4(0.,0.,0.,1.);
+          if (useFog) {
+            vec4 fog = fogLight(uv);
+            layer = layer*fog.a + vec4(fog.rgb,0.);
+          }
+          gl_FragColor = layer;
         }
       `
     }));
