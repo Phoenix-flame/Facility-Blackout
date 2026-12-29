@@ -49,11 +49,10 @@ const resolveShader = `
 `;
 
 export class TemporalAA {
-  constructor(format, quad, camera, displayShader) {
-    const target = () => new THREE.WebGLRenderTarget(1,1,{...format,depthBuffer:false});
-    this.current = target();
-    this.previous = target();
-    this.next = target();
+  constructor(targets, quad, camera, displayShader) {
+    this.current = targets.get("taaCurrent");
+    this.previous = targets.get("taaA");
+    this.next = targets.get("taaB");
     this.projection = new THREE.Matrix4();
     this.previousVP = new THREE.Matrix4();
     this.eye = new THREE.Vector3();
@@ -115,7 +114,6 @@ export class TemporalAA {
   }
 
   dispose() {
-    for (const target of [this.current,this.previous,this.next]) target.dispose();
     this.resolve.material.dispose();
     this.display.material.dispose();
   }

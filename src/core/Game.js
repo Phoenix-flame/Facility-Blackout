@@ -1,3 +1,4 @@
+import { RenderTargets } from "../effects/RenderTargets.js";
 import { RenderStats } from "../effects/RenderStats.js";
 import { SmokeAndDebris } from "../effects/SmokeAndDebris.js";
 import { loadSettings } from "../data/graphicsPresets.js";
@@ -73,6 +74,7 @@ export class Game {
     this.camera = new THREE.PerspectiveCamera(this.settings.fov, 16 / 9, .05, 130);
     this.renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
     this.renderStats = new RenderStats(this.renderer);
+    this.targets = new RenderTargets(this.renderer);
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMappingExposure = 1.65;
@@ -81,6 +83,7 @@ export class Game {
   }
 
   applySettings() {
+    this.targets.trim(this.settings);
     this.level?.effects.invalidate();
     const dimensions = this.settings.resolution === "native"
       ? [Math.max(640, innerWidth), Math.max(360, innerHeight)]
@@ -137,7 +140,7 @@ export class Game {
     await this.audio.init();
     try { this.input.requestLock(); }
     catch (error) { this.showError(error); return; }
-    this.disposeWorld();
+    this.disposeWorld(true);
     await new Promise(resolve => setTimeout(resolve, 250));
     this.lowCostLights = [];
     this.scene = new THREE.Scene();
@@ -499,7 +502,8 @@ export class Game {
     setTimeout(() => this.menu.showResult(false, this.stats), 450);
   }
 
-  disposeWorld() {
+  disposeWorld(reuseTargets = false) {
+    if (!reuseTargets) this.targets.dispose();
     this.audio.pauseGameplay();
     this.audio.listener = null;
     this.camera.zoom = 1;

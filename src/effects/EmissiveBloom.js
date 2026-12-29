@@ -3,11 +3,10 @@ import * as THREE from "three";
 // Store inverse emission strength in the opaque scene's alpha channel. Depth
 // testing masks occluded lights without drawing the world a second time.
 export class EmissiveBloom {
-  constructor(format) {
+  constructor(targets) {
     this.sources = new WeakSet();
     this.writeMask = { value:false };
-    this.target = new THREE.WebGLRenderTarget(1, 1, {
-      ...format, depthBuffer:false,
+    this.target = targets.get("bloom",{
       generateMipmaps:true, minFilter:THREE.LinearMipmapLinearFilter
     });
     this.extract = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
@@ -80,7 +79,6 @@ export class EmissiveBloom {
   }
 
   dispose() {
-    this.target.dispose();
     this.extract.geometry.dispose();
     this.extract.material.dispose();
   }

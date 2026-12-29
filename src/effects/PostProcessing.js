@@ -44,17 +44,10 @@ const displayShader = `
 export class PostProcessing {
   constructor(level) {
     this.level = level;
-    // Keep highlights above 1.0 until the final composite on HDR-capable GPUs.
-    const { extensions } = level.game.renderer;
-    const format = extensions.has("EXT_color_buffer_float") || extensions.has("EXT_color_buffer_half_float")
-      ? { type:THREE.HalfFloatType, colorSpace:THREE.LinearSRGBColorSpace }
-      : { type:THREE.UnsignedByteType, colorSpace:THREE.SRGBColorSpace };
-    this.bloom = new EmissiveBloom(format);
+    const { targets } = level.game;
+    this.bloom = new EmissiveBloom(targets);
     this.bloom.register(level.group);
-    this.target = new THREE.WebGLRenderTarget(1, 1, {
-      ...format,
-      depthTexture:new THREE.DepthTexture(1, 1)
-    });
+    this.target = targets.get("scene",{depthBuffer:true});
     const [shadows, lights, saturation] = grades[level.data.id] ?? grades.facility;
     const uniforms = {
       grade:{ value:false },
@@ -111,7 +104,7 @@ export class PostProcessing {
       `
     }));
     this.quad.frustumCulled = false;
-    this.temporal = new TemporalAA(format, this.quad, level.game.camera, displayShader);
+    this.temporal = new TemporalAA(targets, this.quad, level.game.camera, displayShader);
   }
 
   invalidate() {
@@ -172,7 +165,6 @@ export class PostProcessing {
   dispose() {
     this.temporal.dispose();
     this.bloom.dispose();
-    this.target.dispose();
     this.quad.geometry.dispose();
     this.quad.material.dispose();
   }
