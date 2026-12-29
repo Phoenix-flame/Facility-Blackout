@@ -46,14 +46,34 @@ function reflectivePlane(level, elevation, fragmentShader) {
   const target = mesh.getRenderTarget();
   if (!level.game.renderer.extensions.has("EXT_color_buffer_float")) target.texture.type = THREE.UnsignedByteType;
   const capture = mesh.onBeforeRender;
+  const eye = new THREE.Vector3(), rotation = new THREE.Quaternion();
+  let lastTime = -Infinity, lastHeight, lastZoom, revision;
   mesh.material.uniforms.reflectScene = { value:true };
   mesh.onBeforeRender = (renderer, scene, camera) => {
     mesh.material.uniforms.reflectScene.value = level.game.settings.reflections;
-    if (!level.game.settings.reflections) return;
+    if (!level.game.settings.reflections) {
+      lastTime = -Infinity;
+      return;
+    }
     const { width, height } = renderer.domElement;
     const scale = Math.min(.5, 640 / width, 360 / height);
-    target.setSize(Math.max(1, Math.round(width * scale)), Math.max(1, Math.round(height * scale)));
+    const w = Math.max(1,Math.round(width*scale)), h = Math.max(1,Math.round(height*scale));
+    const time = level.lighting.time;
+    // The texture and its projection matrix must stay paired. Reuse both
+    // between captures while the wave shader keeps moving at display rate.
+    if (time-lastTime < 1/30-1e-6 && revision === level.visibility.revision &&
+        target.width === w && target.height === h && lastZoom === camera.zoom &&
+        Math.abs(lastHeight-mesh.position.y)<.01 && eye.distanceToSquared(camera.position)<.0225 &&
+        rotation.angleTo(camera.quaternion)<.035 && !level.game.weapons.flash &&
+        !level.scenery.flash && level.game.explosions.light.intensity<1) return;
+    target.setSize(w,h);
     capture.call(mesh, renderer, scene, camera);
+    eye.copy(camera.position);
+    rotation.copy(camera.quaternion);
+    lastTime = time;
+    lastHeight = mesh.position.y;
+    lastZoom = camera.zoom;
+    revision = level.visibility.revision;
   };
   mesh.material.addEventListener("dispose", () => target.dispose());
   return mesh;
