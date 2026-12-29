@@ -56,9 +56,10 @@ export class Menu{
     document.querySelector("#daily-rules").textContent = CAMPAIGN[chapter].name+" / "+dailyBrief(run);
     document.querySelector("#daily-status").textContent = run.date+" UTC  /  OPERATIVE  /  BEST "+(best ?? "—");
     const loadout = this.game.checkpoints.loadout();
+    const skills = loadout?.kit.inherited.length;
     document.querySelector("[data-action=plus]").disabled = !loadout;
     document.querySelector("#plus-status").textContent = loadout
-      ? `${loadout.weapons.owned.filter(Boolean).length} WEAPONS / ${loadout.kit.inherited.length} SKILLS • DEPLOY REPLACES CAMPAIGN SAVE`
+      ? `${loadout.weapons.owned.filter(Boolean).length} WEAPONS / ${skills} SKILL${skills===1 ? "" : "S"} • DEPLOY REPLACES CAMPAIGN SAVE`
       : "COMPLETE THE CAMPAIGN TO UNLOCK";
     this.show("operations-panel");
   }
@@ -106,7 +107,7 @@ export class Menu{
     reward.textContent = previous
       ? `+1 SKILL POINT  /  ${previous.score} PTS  /  ${previous.bonuses} BONUS OBJECTIVES`
       : `[J] FIELD KIT  /  ${index + 1} STARTING PT  /  [M] MAP`;
-    const heading = launch ? (launch.solo ? "STANDALONE" : "ROLL CALL") : CAMPAIGN[index-1].name + " CLEARED";
+    const heading = launch ? (daily ? "DAILY CHALLENGE" : launch.solo ? "STANDALONE" : "ROLL CALL") : CAMPAIGN[index-1].name + " CLEARED";
     document.querySelector("#cleared").textContent = (run.mode==="plus" ? "NEW GAME+ / " : "") + heading.toUpperCase() + "  /  " + (index + 1) + " OF " + CAMPAIGN.length;
     document.querySelector("#next-name").textContent = next.name.toUpperCase();
     document.querySelector("#source").textContent = daily ? "DAILY / "+run.date+" UTC • OPERATIVE" : story.source.toUpperCase();
@@ -257,10 +258,18 @@ export class Menu{
     const outcome = document.querySelector("#outcome");
     outcome.hidden = !victory;
     outcome.textContent = victory ? STORY[game.level.data.id].report : "";
+    if (victory && game.run.choices.flood==="bypass" && game.level.data.id==="flood") {
+      outcome.textContent = "The east pump clears the lift. Backwash from the west hall carries two crawlers into the ward.";
+    }
+    if (victory && game.run.choices.signal==="public" && game.level.data.id==="signal") {
+      outcome.textContent = "Rescue Six is airborne. The press relay is broadcasting the original roll across the river.";
+    }
     if (victory && !game.solo) {
       const {title,report} = ending(game.run,game.kit.complete);
       document.querySelector("#result-kicker").textContent = "ROLL CALL / " + title;
-      outcome.textContent = report + (game.loadoutSaved ? "   •   New Game+ ready in Special Operations." : "   •   Could not save the loadout. Check browser storage.");
+      const missing = Object.entries(game.run.responders).filter(([,status])=>status==="lost").map(([id])=>CALLS[id].name);
+      const names = missing.length ? " Missing • "+missing.join(", ")+". " : "";
+      outcome.textContent = report + names + (game.loadoutSaved ? "   •   New Game+ ready in Special Operations." : "   •   Could not save the loadout. Check browser storage.");
     }
     if (game.run.mode==="daily") {
       const best = localStorage.getItem("facility-blackout-best-daily-"+game.run.date+"-Operative");
@@ -295,7 +304,10 @@ export class Menu{
       ["DAMAGE", stats.damageReceived], survival ? ["WAVES",game.level.mission.cleared] : ["OPTIONAL", stats.optionalCompleted + "/" + stats.optionalTotal]
     ];
     rows.push(["SHIFT TAPES", game.kit.tapeCount + (game.solo ? "/2" : "/12")], ["MODULES", game.kit.modules + (game.solo ? "/1" : "/6")]);
-    if (game.level.rescue) rows.push(["RESPONDERS",rescued(game.run)+(game.solo ? "/1" : "/6")]);
+    if (game.level.rescue) {
+      const current = !victory && game.level.rescue.status==="saved" ? 1 : 0;
+      rows.push(["RESPONDERS",(rescued(game.run)+current)+(game.solo ? "/1" : "/6")]);
+    }
     if (stats.hasSecret) rows.push(["SECRETS", stats.secretsFound + "/1"]);
     document.querySelector("#result-stats").innerHTML = rows.map(([name,value]) =>
       `<div class="result-stat"><span>${name}</span><b>${value}</b></div>`).join("");

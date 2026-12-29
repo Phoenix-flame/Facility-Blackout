@@ -11,7 +11,11 @@ export function renderConsole(game) {
   document.querySelector("#kit-objective").textContent = game.currentObjective;
   const roster = Object.entries(game.run.responders).map(([id,status])=>CALLS[id].name+" • "+status);
   if (level.rescue) roster.push(level.rescue.call.name+" • "+level.rescue.status);
-  document.querySelector("#kit-dispatch").textContent = game.run.mode==="survival" ? "Resupply after each wave. Extract after three or keep fighting." : game.run.mode==="daily" ? dailyBrief(game.run) : STORY[level.data.id].dispatch;
+  let dispatch = STORY[level.data.id].dispatch;
+  if (game.run.mode==="survival") dispatch = "Resupply after each wave. Extract after three or keep fighting.";
+  if (game.run.mode==="daily") dispatch = dailyBrief(game.run);
+  if (level.rescue?.target) dispatch += " Find ! and press E. Reach + within 45 seconds. Pick up * first if marked. Leaving the deck ends the rescue.";
+  document.querySelector("#kit-dispatch").textContent = dispatch;
   document.querySelector("#kit-roster").textContent = roster.length ? "Response team / "+roster.join("   ·   ") : "";
   document.querySelector("#kit-points").textContent = kit.points + (kit.points === 1 ? " POINT" : " POINTS");
   const available = game.solo ? TAPES.filter(tape => tape.chapter === level.data.id) : TAPES;

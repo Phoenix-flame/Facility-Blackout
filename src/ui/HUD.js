@@ -7,7 +7,7 @@ import { BUILD_VERSION, BUILD_ID } from "../data/buildInfo.js";
 export class HUD{
   constructor(game){this.game=game;this.portrait=document.querySelector("#portrait");this.root=document.querySelector("#hud");this.shieldStatus=document.querySelector("#shield-status");this.shieldField=document.querySelector("#shield-field");this.health=document.querySelector("#health");this.armor=document.querySelector("#armor");this.mag=document.querySelector("#magazine");this.reserve=document.querySelector("#reserve");this.weapon=document.querySelector("#weapon-name");this.weaponState=document.querySelector("#weapon-state");this.crosshair=document.querySelector("#crosshair");this.marker=document.querySelector("#hit-marker");this.objective=document.querySelector("#objective-text");this.distress=document.querySelector("#distress");this.zoneName=document.querySelector("#zone-name");this.objectiveProgress=document.querySelector("#objective-progress");this.interaction=document.querySelector("#interaction");this.notices=document.querySelector("#notification-stack");this.flash=document.querySelector("#damage-flash");this.direction=document.querySelector("#damage-direction");this.key=document.querySelector("#key-slot");this.debug=document.querySelector("#debug-panel");this.minimap=new Minimap(game);this.enemyDebug=new EnemyDebug(game);this.nextDebug=0;this.flashAmount=0;this.directionAmount=0}
   show(value){this.root.classList.toggle("hidden",!value)}
-  update(dt){const p=this.game.player,w=this.game.weapons;this.updateShield(p.shield);this.health.textContent=Math.ceil(p.health);this.armor.textContent=Math.ceil(p.armor);this.mag.textContent=w.magazines[w.index];this.reserve.textContent=w.reserve[w.current.ammo]||0;this.weapon.textContent=w.current.name;this.zoneName.textContent=this.game.level.zoneManager.zoneAtPosition(p.position).name;this.updateWeapon(w);this.key.classList.toggle("active",p.keys.has("red"));this.interaction.textContent=this.game.level.interactionLabel(p);this.interaction.style.opacity=this.interaction.textContent?"1":"0";this.flashAmount=Math.max(0,this.flashAmount-dt*2.8);this.flash.style.opacity=this.flashAmount;this.directionAmount=Math.max(0,this.directionAmount-dt*1.4);this.direction.style.opacity=this.directionAmount;this.minimap.update(dt);if(this.game.settings.enemyDebug)this.enemyDebug.update();if(this.game.debugMode||this.game.settings.showFps)this.updateDebug()}
+  update(dt){const p=this.game.player,w=this.game.weapons;this.updateShield(p.shield);this.updateDistress();this.health.textContent=Math.ceil(p.health);this.armor.textContent=Math.ceil(p.armor);this.mag.textContent=w.magazines[w.index];this.reserve.textContent=w.reserve[w.current.ammo]||0;this.weapon.textContent=w.current.name;this.zoneName.textContent=this.game.level.zoneManager.zoneAtPosition(p.position).name;this.updateWeapon(w);this.key.classList.toggle("active",p.keys.has("red"));this.interaction.textContent=this.game.level.interactionLabel(p);this.interaction.style.opacity=this.interaction.textContent?"1":"0";this.flashAmount=Math.max(0,this.flashAmount-dt*2.8);this.flash.style.opacity=this.flashAmount;this.directionAmount=Math.max(0,this.directionAmount-dt*1.4);this.direction.style.opacity=this.directionAmount;this.minimap.update(dt);if(this.game.settings.enemyDebug)this.enemyDebug.update();if(this.game.debugMode||this.game.settings.showFps)this.updateDebug()}
   syncSettings() {
     this.minimap.sync();
     this.enemyDebug.sync();
@@ -37,23 +37,40 @@ export class HUD{
   }
 
   setChapter(index, data) {
-    this.root.querySelector("#objective small").textContent = this.game.run.mode==="survival" ? "SURVIVAL • LAST WARD" : this.game.run.mode==="daily" ? "DAILY • "+this.game.run.date : this.game.solo ? "STANDALONE MISSION" : `${this.game.run.mode==="plus" ? "NG+ • " : ""}CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
+    const {mode,date} = this.game.run;
+    const chapter = `CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
+    const headings = {
+      survival:"SURVIVAL • LAST WARD", daily:"DAILY • "+date,
+      solo:"STANDALONE MISSION", plus:"NG+ • "+chapter
+    };
+    this.root.querySelector("#objective small").textContent = headings[mode] ?? chapter;
     this.enemyDebug.sync();
-    this.minimap.setChapter(data.mission
-      ? { survival:"CLEAR 3 WAVES", upload:data.mission?.stations.length===4 ? "L / R / P • T SEND" : "L / R  •  T SEND", rescue:"O  TANK • A / B  WARDS", drain:data.mission?.stations.length===1 ? "E BYPASS" : "W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
-      : "K KEY • T POWER • ◇ GRID");
+    const count = data.mission?.stations.length;
+    const legends = {
+      survival:"CLEAR 3 WAVES",
+      upload:count===4 ? "L / R / P • T SEND" : "L / R • T SEND",
+      rescue:"O TANK • A / B WARDS",
+      drain:count===1 ? "E BYPASS" : "W / E PUMPS",
+      chord:"A / B / C RESONATORS", relay:"K CORE"
+    };
+    this.minimap.setChapter(data.mission ? legends[data.mission.type]+"    ↑ EXIT" : "K KEY • T POWER • ◇ GRID");
     this.key.querySelector("small").textContent = data.mission ? "CHAPTER" : "RED KEY";
     this.key.querySelector("span").textContent = data.mission ? "0" + (index + 1) : "◆";
     this.key.classList.toggle("chapter", !!data.mission);
   }
 
-  updateShield(shield) {
-    const rescue = this.game.level.rescue;
-    const label = rescue?.label ?? "";
+  updateDistress() {
+    const {level,player} = this.game;
+    const {rescue,exitActive,exitMesh} = level;
+    const leaving = rescue?.target && exitActive && player.position.distanceToSquared(exitMesh.position)<64;
+    const label = leaving ? "EXIT NOW • LOSE "+rescue.call.name.toUpperCase() : rescue?.label ?? "";
     if (this.distress.textContent !== label) {
       this.distress.textContent = label;
-      this.distress.dataset.status = rescue?.status ?? "";
+      this.distress.dataset.status = leaving ? "lost" : rescue?.status ?? "";
     }
+  }
+
+  updateShield(shield) {
     const active = shield.remaining > 0;
     const health = this.game.player.health;
     this.portrait.classList.toggle("damaged", health <= 50);

@@ -41,10 +41,11 @@ export function prepareDeck(data,run,chapter) {
   if (run.mode==="survival") {
     return {...data,pickups,enemies:[],mission:{type:"survival",stations:[]}};
   }
+  // Story reinforcements occupy guaranteed spawn slots on Recruit too.
   let {mission,enemies} = data;
   if (run.choices.flood === "bypass") {
     if (data.id === "flood") mission = {...mission,stations:mission.stations.filter(s=>s.id==="E"),bonusTime:25};
-    if (data.id === "ward") enemies = [...enemies,[7,11,"crawler"],[13,11,"crawler"]];
+    if (data.id === "ward") enemies = [[7,11,"crawler"],[13,11,"crawler"],...enemies];
   }
   if (run.choices.signal === "public") {
     if (data.id === "signal") mission = {
@@ -52,7 +53,7 @@ export function prepareDeck(data,run,chapter) {
       stations:[...mission.stations,{id:"P",name:"press relay",cell:[7,2]}],
       waves:[...mission.waves,{at:17,enemies:[[10,5,"sentry"],[3,8,"drone"],[17,8,"drone"]]}]
     };
-    if (data.id === "storm") enemies = [...enemies,[6,3,"drone"],[14,3,"drone"]];
+    if (data.id === "storm") enemies = [[6,3,"drone"],[14,3,"drone"],...enemies];
   }
   return { ...data,pickups,mission,enemies };
 }

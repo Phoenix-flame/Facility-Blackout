@@ -135,7 +135,7 @@ export class Game {
     this.chapter = checkpoint?.snapshot.chapter ?? options.chapter ?? 0;
     this.solo = checkpoint?.snapshot.solo ?? options.solo ?? false;
     this.previous = checkpoint?.snapshot.previous ?? options.previous ?? { score:0, time:0 };
-    this.run = structuredClone(checkpoint?.snapshot.run ?? options.run ?? createRun(this.solo ? "solo" : "campaign"));
+    this.run = this.checkpoints.clone(checkpoint?.snapshot.run ?? options.run ?? createRun(this.solo ? "solo" : "campaign"));
     if (!checkpoint && options.route) this.run.choices[CAMPAIGN[this.chapter].id] = options.route;
     this.difficulty = combatSettings(DIFFICULTIES[this.difficultyName],this.run);
     if (this.run.mode === "daily") applyDailyRules(this.difficulty,this.run);
@@ -428,7 +428,7 @@ export class Game {
 
   radio() {
     const bypass = this.level.data.id === "flood" && this.run.choices.flood === "bypass";
-    this.hud.notify(bypass ? "MARA / East lift online. Movement in the ward drains, Seven." : STORY[this.level.data.id].radio,6500);
+    this.hud.notify(bypass ? "MARA / East pump online. Movement in the ward drains, Seven." : STORY[this.level.data.id].radio,6500);
   }
 
   onPowerActivated() { this.terminal.prepare(); }
@@ -514,17 +514,15 @@ export class Game {
   victory() {
     if (this.state !== "playing") return;
     this.state = "victory";
+    this.audio.pauseGameplay();
+    document.exitPointerLock?.();
+    this.audio.tone("win");
+    this.hud.show(false);
     if (this.run.mode === "survival") {
-      this.audio.pauseGameplay();
-      document.exitPointerLock?.();
-      this.audio.tone("win");
-      this.hud.show(false);
       return this.menu.showResult(true,this.stats);
     }
     this.loadoutSaved = this.checkpoints.saveLoadout();
     this.checkpoints.clearCampaign();
-    this.audio.pauseGameplay();
-    document.exitPointerLock?.();
     const accuracy = this.stats.shotsFired ? this.stats.shotsHit / this.stats.shotsFired : 0;
     this.stats.score += 2500 + Math.max(0, 2000 - Math.floor(this.stats.time * 5)) + Math.floor(this.player.health * 10) + Math.floor(accuracy * 1000);
     const mode = this.run.mode === "daily" ? "daily-"+this.run.date : this.solo ? this.level.data.id : this.run.mode;
@@ -536,8 +534,6 @@ export class Game {
     const rankKey = `facility-blackout-rank-${category}${this.level.data.id}-${this.difficultyName}`;
     const previousRank = localStorage.getItem(rankKey);
     if (!previousRank || isBetterRank(rankReport.rank, previousRank)) localStorage.setItem(rankKey, rankReport.rank);
-    this.audio.tone("win");
-    this.hud.show(false);
     this.menu.showResult(true, this.stats, rankReport);
   }
 
