@@ -9,6 +9,7 @@ export function fogUniforms(level) {
     density:{ value:level.data.id === "storm" ? .008 : .013 },
     waterHeight:{ value:0 },
     elapsed:{ value:0 },
+    fogSteps:{ value:12 },
     lampCount:{ value:0 },
     lampPositions:{ value:Array.from({length:lampBudget},() => new THREE.Vector3()) },
     lampColors:{ value:Array.from({length:lampBudget},() => new THREE.Color()) },
@@ -29,6 +30,7 @@ export function updateFog(u, level) {
   const { game, lighting, scenery } = level;
   const { flashlight } = game;
   u.elapsed.value = lighting.time;
+  u.fogSteps.value = game.adaptive.fogSteps;
   u.waterHeight.value = scenery?.water?.position.y ?? 0;
   let count = 0;
   for (const lamp of game.lowCostLights) {
@@ -61,7 +63,7 @@ export const fogShader = `
   uniform bool shadows, shafts;
   uniform vec3 sunDirection;
   uniform float density, elapsed, waterHeight;
-  uniform int lampCount;
+  uniform int lampCount, fogSteps;
   uniform vec3 lampPositions[MAX_LAMPS], lampColors[MAX_LAMPS];
 
   float sunlight(vec3 p) {
@@ -103,14 +105,13 @@ export const fogShader = `
     if (waterHeight > 0. && ray.y < 0.)
       distanceToScene = min(distanceToScene, (waterHeight - cameraPosition.y) / ray.y);
 
-    const int steps = 12;
-    float stride = distanceToScene / float(steps);
+    float stride = distanceToScene / float(fogSteps);
     // A stable substep offset breaks up bands without temporal flicker.
     float jitter = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584))));
     float forwardScatter = shafts ? 1. + 9. * pow(max(dot(ray, sunDirection), 0.), 8.) : 1.;
     float transmittance = 1.;
     vec3 scatter = vec3(0.);
-    for (int i = 0; i < steps; i++) {
+    for (int i = 0; i < fogSteps; i++) {
       vec3 p = cameraPosition + ray * ((float(i) + jitter) * stride);
       float drift = sin(p.x * .73 + p.z * .42 + elapsed * .27)
                   * sin(p.y * 1.65 - p.z * .61 + elapsed * .19);

@@ -47,3 +47,13 @@ test("scale stays bounded, preserves aspect and returns to selected size on rese
   q.reset();
   assert.deepEqual(q.dimensions(426,240),[426,240]);
 });
+
+test("adaptive lighting still scales at minimum resolution and restores full sampling",()=>{
+  const q = new AdaptiveQuality();
+  run(q,30,30);
+  assert.equal(q.fogSteps,8);
+  assert.equal(q.reflectionHz,20);
+  run(q,32,60);
+  assert.equal(q.fogSteps,12);
+  assert.equal(q.reflectionHz,30);
+});

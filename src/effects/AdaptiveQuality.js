@@ -40,6 +40,10 @@ export class AdaptiveQuality {
     return true;
   }
 
+  // Keep the user's effects enabled even when the canvas hits its floor.
+  get fogSteps() { return 12 - this.level; }
+  get reflectionHz() { return this.level >= 3 ? 20 : 30; }
+
   dimensions(width,height) {
     const scale = Math.min(1,Math.max(scales[this.level],320/width,180/height));
     return [Math.round(width*scale), Math.round(height*scale)];

@@ -61,7 +61,7 @@ function reflectivePlane(level, elevation, fragmentShader) {
     const time = level.lighting.time;
     // The texture and its projection matrix must stay paired. Reuse both
     // between captures while the wave shader keeps moving at display rate.
-    if (time-lastTime < 1/30-1e-6 && revision === level.visibility.revision &&
+    if (time-lastTime < 1/level.game.adaptive.reflectionHz-1e-6 && revision === level.visibility.revision &&
         target.width === w && target.height === h && lastZoom === camera.zoom &&
         Math.abs(lastHeight-mesh.position.y)<.01 && eye.distanceToSquared(camera.position)<.0225 &&
         rotation.angleTo(camera.quaternion)<.035 && !level.game.weapons.flash &&
