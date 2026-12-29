@@ -5,6 +5,7 @@ import { subsurfaceScattering } from "../effects/SubsurfaceScattering.js";
 const up = new THREE.Vector3(0, 1, 0);
 const cube = new THREE.BoxGeometry();
 const shell = new THREE.DodecahedronGeometry(1);
+const coarse = new THREE.IcosahedronGeometry(1);
 const muscle = new THREE.IcosahedronGeometry(1, 1);
 
 export function joint(parent, x = 0, y = 0, z = 0) {
@@ -17,7 +18,8 @@ export function joint(parent, x = 0, y = 0, z = 0) {
 // Bake the rigid details on a joint into one flat-shaded, vertex-colored mesh.
 // Only parts that move independently or need a different shader get a draw call.
 class Parts {
-  constructor() {
+  constructor(distant) {
+    this.distant = distant;
     this.points = [];
     this.colors = [];
   }
@@ -40,20 +42,20 @@ class Parts {
   }
 
   shell(color, x,y,z, rx,ry,rz) {
-    this.add(shell, color, new THREE.Vector3(x,y,z), new THREE.Vector3(rx,ry,rz), new THREE.Quaternion());
+    this.add(this.distant ? coarse : shell, color, new THREE.Vector3(x,y,z), new THREE.Vector3(rx,ry,rz), new THREE.Quaternion());
   }
 
   // A tapered section between two endpoints, also used for claws and pistons.
   link(color, from, to, start, end = start, sides = 6) {
     const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
     const axis = b.clone().sub(a);
-    const tube = new THREE.CylinderGeometry(end, start, axis.length(), sides);
+    const tube = new THREE.CylinderGeometry(end, start, axis.length(), this.distant ? 4 : sides);
     this.add(tube, color, a.lerp(b, .5), new THREE.Vector3(1,1,1),
       new THREE.Quaternion().setFromUnitVectors(up, axis.normalize()));
   }
 
   ring(color, x,y,z, radius, thickness, horizontal = false) {
-    this.add(new THREE.TorusGeometry(radius, thickness, 5, 16), color,
+    this.add(new THREE.TorusGeometry(radius, thickness, this.distant ? 3 : 5, this.distant ? 8 : 16), color,
       new THREE.Vector3(x,y,z), new THREE.Vector3(1,1,1),
       new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0), horizontal ? Math.PI/2 : 0));
   }
@@ -64,7 +66,11 @@ function tissueShader(shader) {
   fresnelRim(shader);
 }
 
-export function modelParts(skinColor) {
+export function modelParts(skinColor, cache = []) {
+  // A given archetype builds rigid joints in a fixed order. Only geometry
+  // is shared. Every actor keeps its own transforms, glow and hit reactions.
+  let index = 0;
+  const details = [];
   const armor = new THREE.MeshStandardMaterial({
     vertexColors:true, roughness:.58, metalness:.24, emissive:0x080c10
   });
@@ -82,14 +88,21 @@ export function modelParts(skinColor) {
     return part;
   }
 
-  function build(parent, draw, material = armor) {
-    const batch = new Parts();
+  function bake(draw,distant) {
+    const batch = new Parts(distant);
     draw(batch);
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(batch.points, 3));
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(batch.colors, 3));
     geometry.computeVertexNormals();
-    return mesh(parent, geometry, material);
+    return geometry;
+  }
+
+  function build(parent, draw, material = armor) {
+    const pair = cache[index++] ??= [bake(draw,false),bake(draw,true)];
+    const part = mesh(parent,pair[0],material);
+    details.push({part,pair});
+    return part;
   }
 
   // Keep the tissue centered on its own origin for the thickness estimate.
@@ -101,12 +114,18 @@ export function modelParts(skinColor) {
       skin.onBeforeCompile = tissueShader;
     }
     const part = mesh(parent, muscle, skin);
+    const pair = cache[index++] ??= [muscle,coarse];
+    details.push({part,pair});
     part.position.set(x,y,z);
     part.scale.set(rx,ry,rz);
     return part;
   }
 
-  return { build, tissue, glow:(parent, draw) => build(parent, draw, lights) };
+  function setDetail(distant) {
+    for (const {part,pair} of details) part.geometry = pair[+distant];
+  }
+
+  return { build, tissue, setDetail, glow:(parent, draw) => build(parent, draw, lights) };
 }
 
 // Two rigid links with a knee constrained to bend toward a pole. The endpoint

@@ -9,6 +9,7 @@ export class EnemyManager {
   constructor(game, spawns = []) {
     this.game = game;
     this.items = [];
+    this.geometryCache = {};
     this.enemyIdCounter = 0;
     this.reservations = new Map();
     this.coordinationTimer = 0;

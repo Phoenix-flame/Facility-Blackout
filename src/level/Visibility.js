@@ -52,6 +52,14 @@ export class Visibility {
     }
     for (const enemy of game.enemies.items) {
       this.show(enemy.mesh, (enemy.alive || enemy.stateTime < 2.4) && this.inView(enemy.mesh,2.4));
+      if (!enemy.mesh.visible) continue;
+      // Hysteresis prevents detail flicker. Aiming extends the near range.
+      const distance = this.eye.distanceTo(enemy.position)/camera.zoom;
+      const distant = distance > (enemy.distant ? 23 : 27);
+      if (distant !== enemy.distant) {
+        enemy.rig.setDetail(distant);
+        enemy.distant = distant;
+      }
     }
     for (const item of pickups) this.show(item.mesh,item.active && this.inView(item.mesh,.9));
     for (const crate of crates) this.show(crate.mesh,crate.active && this.inView(crate.mesh,1.65));

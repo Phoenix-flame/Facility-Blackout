@@ -53,6 +53,18 @@ function simulate(fps) {
     }
   }
 
+  for (const type of ["crawler","heavy","sentry","drone"]) {
+    const actor = reset(type,6);
+    const count = distant => {
+      actor.rig.setDetail(distant);
+      let vertices = 0;
+      actor.mesh.traverse(part=>{ if (part.geometry) vertices += part.geometry.attributes.position.count; });
+      return vertices;
+    };
+    const near = count(false);
+    check(count(true)<near && count(false)===near,type+" detail switch");
+  }
+
   for (const type of ["crawler","heavy"]) {
     const enemy = reset(type,1.2);
     for (let i=0; i<fps && enemy.lockedYaw == null; i++) run(1/fps);

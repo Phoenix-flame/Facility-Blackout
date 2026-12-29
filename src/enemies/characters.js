@@ -362,9 +362,10 @@ function sentry(root, {build,glow}) {
   };
 }
 
-export function createCharacter(type, config) {
+export function createCharacter(type, config, cache) {
   const root = new THREE.Group();
   root.name = config.name;
   const build = {crawler,heavy,drone,sentry}[type];
-  return {root, ...build(root,modelParts(config.color))};
+  const parts = modelParts(config.color,cache);
+  return {root, setDetail:parts.setDetail, ...build(root,parts)};
 }

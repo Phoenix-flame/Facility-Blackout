@@ -43,7 +43,7 @@ export class Enemy {
     this.strafeTimer = 0;
     this.reservedCell = null;
     this.materialType = ["drone", "sentry"].includes(type) ? "armor" : "flesh";
-    this.rig = createCharacter(type, this.config);
+    this.rig = createCharacter(type, this.config, manager.geometryCache[type] ??= []);
     this.mesh = this.rig.root;
     this.weakPoint = this.rig.core;
     this.stride = this.id * 2.4;

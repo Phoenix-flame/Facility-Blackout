@@ -516,6 +516,11 @@ export class Game {
     // Chapter meshes share geometry and materials. Release each resource once,
     // before removing actors from the scene graph.
     const resources = new Set();
+    if (this.enemies) {
+      for (const parts of Object.values(this.enemies.geometryCache)) {
+        for (const pair of parts) for (const geometry of pair) resources.add(geometry);
+      }
+    }
     this.explosions?.dispose();
     this.smokeAndDebris = this.explosions = null;
     this.scene.traverse(object => {
