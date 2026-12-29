@@ -31,7 +31,8 @@ export function updateFog(u, level) {
   u.waterHeight.value = scenery?.water?.position.y ?? 0;
   let count = 0;
   for (const lamp of game.lowCostLights) {
-    if (!lamp.visible || lamp.intensity <= 0) continue;
+    if (!lamp.visible || lamp.intensity <= 0 || !lamp.layers.test(game.camera.layers) ||
+        !level.visibility.pointVisible(lamp.position,4.5)) continue;
     u.lampPositions.value[count].setFromMatrixPosition(lamp.matrixWorld);
     u.lampColors.value[count].copy(lamp.color).multiplyScalar(lamp.intensity * .32);
     count++;

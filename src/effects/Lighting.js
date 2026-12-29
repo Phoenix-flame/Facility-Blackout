@@ -67,6 +67,7 @@ export class Lighting {
   constructor(level) {
     this.level = level;
     this.time = 0;
+    this.lamps = [];
     this.matrix = new THREE.Matrix4();
     this.shadowCamera = new THREE.Matrix4();
     this.lastShadow = -Infinity;
@@ -101,6 +102,25 @@ export class Lighting {
       this.dust.frustumCulled = false;
       level.group.add(this.dust);
     }
+  }
+
+  budgetLights() {
+    const { game, visibility } = this.level;
+    const { camera, lowCostLights } = game;
+    // Keep the number of shader lights stable within a zone. The range
+    // sphere includes lamps outside the frame that still light the floor.
+    const lamps = this.lamps;
+    lamps.length = 0;
+    for (const lamp of lowCostLights) {
+      if (!lamp.visible) continue;
+      const inRange = visibility.pointVisible(lamp.position,lamp.distance);
+      const distance = lamp.position.distanceToSquared(camera.position);
+      lamp.userData.priority = distance * (lamp.layers.test(camera.layers) ? .85 : 1)
+        + (inRange ? 0 : 10000) + (lamp.userData.broken ? 20000 : 0);
+      lamps.push(lamp);
+    }
+    lamps.sort((a,b)=>a.userData.priority-b.userData.priority);
+    for (let i=0;i<lamps.length;i++) lamps[i].layers.set(i<5 ? 0 : 1);
   }
 
   prepareShadows() {
