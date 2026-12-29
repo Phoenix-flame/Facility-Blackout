@@ -34,12 +34,13 @@ const resolveShader = `
 
     // Reject stale silhouettes and flashes even where the depth tests agree.
     vec2 size = vec2(textureSize(currentFrame,0));
-    vec3 lo = current, hi = current;
-    for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
-      vec3 tap = texture2D(currentFrame,uv + vec2(i,j)/size).rgb;
-      lo = min(lo,tap);
-      hi = max(hi,tap);
-    }
+    // Five-sample cross. The current pixel is already in a register.
+    vec3 a = textureOffset(currentFrame,uv,ivec2( 1, 0)).rgb;
+    vec3 b = textureOffset(currentFrame,uv,ivec2(-1, 0)).rgb;
+    vec3 c = textureOffset(currentFrame,uv,ivec2( 0, 1)).rgb;
+    vec3 d = textureOffset(currentFrame,uv,ivec2( 0,-1)).rgb;
+    vec3 lo = min(current,min(min(a,b),min(c,d)));
+    vec3 hi = max(current,max(max(a,b),max(c,d)));
     vec3 clipped = clamp(old.rgb,lo,hi);
     float motion = length((oldUV-uv)*size);
     float weight = mix(.87,.34,smoothstep(.35,12.,motion));
