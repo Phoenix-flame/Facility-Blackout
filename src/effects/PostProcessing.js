@@ -1,9 +1,10 @@
+import { HalfResolution, reconstructLighting } from "./HalfResolution.js";
 import { TemporalAA } from "./TemporalAA.js";
 import { screenRays } from "./ScreenRays.js";
 import { TILE } from "../data/worldConfig.js";
 import { ssaoShader } from "./ScreenSpaceAO.js";
 import * as THREE from "three";
-import { fogShader, fogUniforms, updateFog } from "./VolumetricFog.js";
+import { fogUniforms, updateFog } from "./VolumetricFog.js";
 import { EmissiveBloom, bloomShader } from "./EmissiveBloom.js";
 
 // Shadow and highlight multipliers in linear display space, then saturation.
@@ -57,6 +58,8 @@ export class PostProcessing {
       saturation:{ value:saturation },
       sceneColor:{ value:this.target.texture },
       useFog:{ value:true },
+      useLighting:{value:false},
+      lightingMap:{value:null},
       useAO:{ value:false },
       useSSR:{ value:false },
       useContactShadows:{ value:false },
@@ -70,7 +73,7 @@ export class PostProcessing {
     };
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       depthTest:false, depthWrite:false,
-      uniforms, defines:{ MAX_LAMPS:Math.max(1, level.game.lowCostLights.length) },
+      uniforms,
       vertexShader:`
         varying vec2 screenUV;
         void main() {
@@ -86,7 +89,10 @@ export class PostProcessing {
         uniform float saturation;
         varying vec2 screenUV;
         uniform sampler2D sceneColor;
-        ${fogShader}
+        uniform sampler2D sceneDepth;
+        uniform mat4 inverseProjection;
+        uniform vec3 sunDirection;
+        ${reconstructLighting}
         ${ssaoShader}
         ${screenRays}
         void main() {
@@ -94,7 +100,10 @@ export class PostProcessing {
           if (useSSR) color = reflectedFloor(color, viewPoint(screenUV));
           if (useContactShadows) color *= shortShadow(viewPoint(screenUV));
           if (useAO) color *= contactVisibility(screenUV);
-          if (useFog) color = applyFog(color);
+          if (useLighting) {
+            vec4 light = lightAt(screenUV,-viewPoint(screenUV).z);
+            color = color * light.a + light.rgb;
+          }
           if (useBloom) color += bloom(screenUV);
           gl_FragColor = vec4(color, 1.);
           if (!temporal) {
@@ -104,6 +113,7 @@ export class PostProcessing {
       `
     }));
     this.quad.frustumCulled = false;
+    this.half = new HalfResolution(targets,this.quad);
     this.temporal = new TemporalAA(targets, this.quad, level.game.camera, displayShader);
   }
 
@@ -138,6 +148,7 @@ export class PostProcessing {
     const { width, height } = renderer.domElement;
     u.grade.value = settings.colorGrading;
     u.useFog.value = settings.volumetricFog;
+    u.useLighting.value = u.useFog.value;
     u.useAO.value = settings.ssao;
     u.useContactShadows.value = settings.contactShadows;
     u.useBloom.value = settings.bloom;
@@ -150,6 +161,7 @@ export class PostProcessing {
       this.bloom.writeMask.value = false;
       u.bloomMap.value = settings.bloom ? this.bloom.render(renderer, camera, this.target) : null;
       if (u.useFog.value || u.useContactShadows.value) updateFog(u, this.level);
+      if (u.useLighting.value) this.half.render(renderer,camera,width,height);
       if (settings.taa) this.temporal.finish(renderer,camera,this.quad);
       else {
         renderer.setRenderTarget(null);
@@ -163,6 +175,7 @@ export class PostProcessing {
   }
 
   dispose() {
+    this.half.dispose();
     this.temporal.dispose();
     this.bloom.dispose();
     this.quad.geometry.dispose();

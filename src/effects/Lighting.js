@@ -1,3 +1,4 @@
+export const lampBudget = 5;
 import * as THREE from "three";
 import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
 
@@ -120,7 +121,7 @@ export class Lighting {
       lamps.push(lamp);
     }
     lamps.sort((a,b)=>a.userData.priority-b.userData.priority);
-    for (let i=0;i<lamps.length;i++) lamps[i].layers.set(i<5 ? 0 : 1);
+    for (let i=0;i<lamps.length;i++) lamps[i].layers.set(i<lampBudget ? 0 : 1);
   }
 
   prepareShadows() {

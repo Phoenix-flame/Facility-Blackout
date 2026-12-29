@@ -1,7 +1,8 @@
+import { lampBudget } from "./Lighting.js";
 import * as THREE from "three";
 
 export function fogUniforms(level) {
-  const { camera, lowCostLights } = level.game;
+  const { camera } = level.game;
   return {
     inverseProjection:{ value:camera.projectionMatrixInverse },
     fogTint:{ value:level.scene.fog.color },
@@ -9,8 +10,8 @@ export function fogUniforms(level) {
     waterHeight:{ value:0 },
     elapsed:{ value:0 },
     lampCount:{ value:0 },
-    lampPositions:{ value:lowCostLights.map(() => new THREE.Vector3()) },
-    lampColors:{ value:lowCostLights.map(() => new THREE.Color()) },
+    lampPositions:{ value:Array.from({length:lampBudget},() => new THREE.Vector3()) },
+    lampColors:{ value:Array.from({length:lampBudget},() => new THREE.Color()) },
     beamOrigin:{ value:new THREE.Vector3() },
     beamDirection:{ value:new THREE.Vector3() },
     beamColor:{ value:new THREE.Color() },
@@ -92,9 +93,9 @@ export const fogShader = `
     return light + beamColor * cone / (1. + .18 * dot(beam, beam));
   }
 
-  vec3 applyFog(vec3 color) {
-    float depth = texture2D(sceneDepth, screenUV).r;
-    vec4 view = inverseProjection * vec4(screenUV * 2. - 1., depth * 2. - 1., 1.);
+  vec4 fogLight(vec2 uv) {
+    float depth = texture2D(sceneDepth, uv).r;
+    vec4 view = inverseProjection * vec4(uv * 2. - 1., depth * 2. - 1., 1.);
     vec3 ray = (view.xyz / view.w) * mat3(viewMatrix);
     float distanceToScene = min(length(ray), 36.);
     ray = normalize(ray);
@@ -119,6 +120,6 @@ export const fogShader = `
       scatter += lighting(p, forwardScatter) * (transmittance * opacity);
       transmittance *= 1. - opacity;
     }
-    return color * transmittance + scatter;
+    return vec4(scatter, transmittance);
   }
 `;
