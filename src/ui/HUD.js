@@ -73,7 +73,7 @@ export class HUD{
     for (const enemy of enemies.items) states[enemy.state] = (states[enemy.state] || 0) + 1;
     this.debug.textContent = [
       `BUILD ${BUILD_VERSION} ${BUILD_ID}`,
-      `FPS ${Math.round(1000/(r.frameMs || 16.67))} • FRAME ${r.frameMs.toFixed(1)} ms • ${width}×${height}`,
+      `FPS ${Math.round(1000/(r.frameMs || 16.67))} • FRAME ${r.frameMs.toFixed(1)} ms • ${width}×${height}${this.game.settings.adaptiveQuality ? " AUTO" : ""}`,
       `SUBMIT ${r.submitMs.toFixed(1)} ms • GPU ${r.gpuMs == null ? "—" : r.gpuMs.toFixed(1)+" ms"}`,
       `DRAWS ${r.calls} • TRIANGLES ${r.triangles}`,
       `DIRECTOR ${director.mode.toUpperCase()} • PRESSURE ${Math.round(director.pressure*100)}%`,

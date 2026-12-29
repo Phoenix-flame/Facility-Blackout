@@ -19,5 +19,6 @@ export const DEFAULT_SETTINGS = {
   minimap: true,
   enemySight: true,
   enemyDebug: false,
+  adaptiveQuality: false,
   showFps: false
 };

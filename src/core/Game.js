@@ -1,4 +1,5 @@
 import { RenderTargets } from "../effects/RenderTargets.js";
+import { AdaptiveQuality } from "../effects/AdaptiveQuality.js";
 import { RenderStats } from "../effects/RenderStats.js";
 import { SmokeAndDebris } from "../effects/SmokeAndDebris.js";
 import { loadSettings } from "../data/graphicsPresets.js";
@@ -73,6 +74,7 @@ export class Game {
     this.scene.fog = new THREE.FogExp2(0x07100d, .022);
     this.camera = new THREE.PerspectiveCamera(this.settings.fov, 16 / 9, .05, 130);
     this.renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
+    this.adaptive = new AdaptiveQuality();
     this.renderStats = new RenderStats(this.renderer);
     this.targets = new RenderTargets(this.renderer);
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -84,23 +86,28 @@ export class Game {
 
   applySettings() {
     this.targets.trim(this.settings);
-    this.level?.effects.invalidate();
-    const dimensions = this.settings.resolution === "native"
+    this.adaptive.reset();
+    this.renderSize = this.settings.resolution === "native"
       ? [Math.max(640, innerWidth), Math.max(360, innerHeight)]
       : this.settings.resolution.split("x").map(Number);
-    const [width, height] = dimensions;
     this.renderer.toneMapping = this.settings.aces ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
     this.renderer.shadowMap.enabled = this.settings.shadows;
     if (this.flashlight) this.flashlight.castShadow = this.settings.shadows;
     if (this.level) this.level.lighting.directional.castShadow = this.settings.shadows;
-    this.renderer.setPixelRatio(1);
-    this.renderer.setSize(width, height, false);
     this.camera.fov = this.settings.fov;
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    this.resizeScene();
     document.querySelector("#crosshair").style.display = this.settings.crosshair ? "block" : "none";
     this.hud.syncSettings();
     if (!this.debugMode && !this.settings.showFps) this.hud.debug.classList.add("hidden");
+  }
+
+  resizeScene() {
+    const [width,height] = this.adaptive.dimensions(...this.renderSize);
+    const canvas = this.renderer.domElement;
+    if (canvas.width !== width || canvas.height !== height) this.renderer.setSize(width,height,false);
+    this.camera.aspect = this.renderSize[0]/this.renderSize[1];
+    this.camera.updateProjectionMatrix();
+    this.level?.effects.invalidate();
   }
 
   continueCampaign() {
@@ -188,6 +195,7 @@ export class Game {
     }
     // Discard pointer-lock motion and menu clicks accumulated while loading.
     this.input.endFrame();
+    this.adaptive.warmup();
     this.state = "playing";
     this.audio.resumeGameplay();
     this.menu.hideAll();
@@ -323,6 +331,8 @@ export class Game {
     const time = (this.stats?.time || 0) + dt;
     try {
       if (dt > 0) this.update(dt, time);
+      if (this.settings.adaptiveQuality && this.state === "playing" && !document.hidden &&
+          this.adaptive.sample(seconds)) this.resizeScene();
       this.renderStats.begin(seconds, this.state === "playing" && (this.debugMode || this.settings.showFps));
       try {
         if (this.level) this.level.effects.render();
@@ -354,6 +364,7 @@ export class Game {
   resume() {
     if (this.state !== "paused") return;
     this.input.endFrame();
+    this.adaptive.warmup();
     this.state = "playing";
     this.audio.resumeGameplay();
     this.menu.hideAll();
