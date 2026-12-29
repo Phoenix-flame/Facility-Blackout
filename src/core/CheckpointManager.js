@@ -1,6 +1,7 @@
 import { CAMPAIGN } from "../data/campaign.js";
 import { DIFFICULTIES } from "../data/gameConfig.js";
 
+const legacy = "facility-blackout-completed-v1";
 const slot = "facility-blackout-roll-call-v1";
 
 export class CheckpointManager {
@@ -44,6 +45,27 @@ export class CheckpointManager {
     } catch {
       return null;
     }
+  }
+
+  saveLoadout() {
+    if (this.game.solo) return false;
+    const {weapons,player,kit} = this.game;
+    const inventory = {
+      weapons:{...weapons.serialize(),heat:0,overheated:false,autoReloadDelay:0},
+      armor:player.armor, charges:player.shield.charges,
+      kit:{inherited:[...kit.learned]}
+    };
+    try {
+      this.storage.setItem(legacy,JSON.stringify(inventory));
+      return true;
+    } catch { return false; }
+  }
+
+  loadout() {
+    try {
+      const inventory = JSON.parse(this.storage.getItem(legacy));
+      return Array.isArray(inventory?.weapons?.owned) && Array.isArray(inventory.kit?.inherited) ? inventory : null;
+    } catch { return null; }
   }
 
   clearCampaign() {

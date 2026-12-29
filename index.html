@@ -78,6 +78,7 @@
       <nav class="menu-actions">
         <button data-action="load-save" id="continue-save" hidden>CONTINUE CAMPAIGN</button>
         <button data-action="start" class="primary">START CAMPAIGN <kbd>↵</kbd></button>
+        <button data-action="operations">SPECIAL OPERATIONS</button>
         <button data-panel="chapters">CHAPTER SELECT</button>
         <button data-action="difficulty">DIFFICULTY <span id="difficulty-label">OPERATIVE</span></button>
         <button data-panel="settings">SETTINGS</button>
@@ -87,6 +88,16 @@
       <footer><span>BUILD 0.13.1 // ROLL CALL</span><span>ORIGINAL WEBGL PROTOTYPE</span></footer>
     </section>
 
+    <section id="operations-panel" class="screen compact panel">
+      <header><small>ROLL CALL / SPECIAL OPERATIONS</small><h2>OPERATIONS</h2></header>
+      <nav id="operations">
+        <button data-action="plus" disabled>
+          <strong>NEW GAME+</strong><span>Carry weapons, armor, shield charges and installed skills into a new campaign. Enemies have 35% more health, strike 20% harder and react faster.</span>
+          <small id="plus-status">COMPLETE THE CAMPAIGN TO UNLOCK</small>
+        </button>
+      </nav>
+      <button data-action="main-menu">MAIN MENU</button>
+    </section>
     <section id="chapters-panel" class="screen compact panel">
       <header><small>STANDALONE MISSIONS</small><h2>CHAPTERS</h2></header>
       <nav id="chapters" aria-label="Choose a chapter"></nav>
@@ -137,7 +148,7 @@
         <p class="kit-guide">Earn one point per chapter and per gold module. Install a branch’s first skill to unlock both upgrades.</p>
         <div id="skill-tree"></div>
         <button id="kit-tapes" data-action="tapes">SHIFT TAPES</button>
-        <details><summary>Mission briefing</summary><p id="kit-dispatch"></p></details>
+        <details><summary>Mission briefing</summary><p id="kit-dispatch"></p><p id="kit-roster" class="kit-guide"></p></details>
       </div>
     </section>
     <section id="tapes-panel" class="screen compact panel">

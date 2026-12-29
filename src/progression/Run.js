@@ -64,3 +64,15 @@ export function consequences(run,deck) {
   if (deck === "storm" && run?.choices.signal === "public") return "The recording is public. Two more drones guard the pad.";
   return "";
 }
+
+export function combatSettings(base,run) {
+  const result = {...base};
+  if (run.mode === "plus") {
+    result.health *= 1.35;
+    result.damage *= 1.2;
+    result.rate *= 1.15;
+    result.reaction *= .8;
+    result.count = 1;
+  }
+  return result;
+}

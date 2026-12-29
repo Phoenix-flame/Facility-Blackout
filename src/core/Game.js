@@ -1,5 +1,5 @@
 import { rescued } from "../objectives/Distress.js";
-import { createRun, chapterSeed, prepareDeck } from "../progression/Run.js";
+import { combatSettings, createRun, chapterSeed, prepareDeck } from "../progression/Run.js";
 import { RenderTargets } from "../effects/RenderTargets.js";
 import { AdaptiveQuality } from "../effects/AdaptiveQuality.js";
 import { RenderStats } from "../effects/RenderStats.js";
@@ -130,13 +130,13 @@ export class Game {
     const checkpoint = options.checkpoint || null;
     if (options.difficultyName) {
       this.difficultyName = options.difficultyName;
-      this.difficulty = DIFFICULTIES[this.difficultyName];
     }
     this.chapter = checkpoint?.snapshot.chapter ?? options.chapter ?? 0;
     this.solo = checkpoint?.snapshot.solo ?? options.solo ?? false;
     this.previous = checkpoint?.snapshot.previous ?? options.previous ?? { score:0, time:0 };
     this.run = structuredClone(checkpoint?.snapshot.run ?? options.run ?? createRun(this.solo ? "solo" : "campaign"));
     if (!checkpoint && options.route) this.run.choices[CAMPAIGN[this.chapter].id] = options.route;
+    this.difficulty = combatSettings(DIFFICULTIES[this.difficultyName],this.run);
     const data = prepareDeck(CAMPAIGN[this.chapter],this.run,this.chapter);
     this.kit = new FieldKit(this.chapter, checkpoint?.snapshot.kit ?? options.inventory?.kit);
     if (!checkpoint) {
@@ -191,6 +191,14 @@ export class Game {
     this.hud.setObjectiveProgress(null);
     if (checkpoint) this.restoreSnapshot(checkpoint.snapshot);
     else if (data.mission) this.equipChapter(options.inventory);
+    else if (this.run.mode === "plus") {
+      const {weapons,armor,charges} = options.inventory;
+      this.weapons.restore(weapons);
+      this.weapons.addAmmo("cells",36);
+      this.player.health = this.player.maxHealth;
+      this.player.armor = armor;
+      this.player.shield.charges = charges;
+    }
     if (data.mission) this.level.syncMission();
     if (!checkpoint && this.chapter >= 3 && !this.weapons.owned[3]) this.weapons.unlock(3, 70);
     if (!checkpoint) {
@@ -500,17 +508,18 @@ export class Game {
   victory() {
     if (this.state !== "playing") return;
     this.state = "victory";
+    this.loadoutSaved = this.checkpoints.saveLoadout();
     this.checkpoints.clearCampaign();
     this.audio.pauseGameplay();
     document.exitPointerLock?.();
     const accuracy = this.stats.shotsFired ? this.stats.shotsHit / this.stats.shotsFired : 0;
     this.stats.score += 2500 + Math.max(0, 2000 - Math.floor(this.stats.time * 5)) + Math.floor(this.player.health * 10) + Math.floor(accuracy * 1000);
-    const mode = this.solo ? this.level.data.id : "campaign";
+    const mode = this.solo ? this.level.data.id : this.run.mode;
     const scoreKey = `facility-blackout-best-${mode}-${this.difficultyName}`;
     const bestScore = Math.max(Number(localStorage.getItem(scoreKey) || 0), this.previous.score + this.stats.score);
     localStorage.setItem(scoreKey, bestScore);
     const rankReport = calculateMissionRank(this.stats);
-    const rankKey = `facility-blackout-rank-${this.level.data.id}-${this.difficultyName}`;
+    const rankKey = `facility-blackout-rank-${mode==="plus" ? "plus-" : ""}${this.level.data.id}-${this.difficultyName}`;
     const previousRank = localStorage.getItem(rankKey);
     if (!previousRank || isBetterRank(rankReport.rank, previousRank)) localStorage.setItem(rankKey, rankReport.rank);
     this.audio.tone("win");

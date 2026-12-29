@@ -46,13 +46,29 @@ export class Menu{
     });
   }
 
+  operations() {
+    const loadout = this.game.checkpoints.loadout();
+    document.querySelector("[data-action=plus]").disabled = !loadout;
+    document.querySelector("#plus-status").textContent = loadout
+      ? `${loadout.weapons.owned.filter(Boolean).length} WEAPONS / ${loadout.kit.inherited.length} SKILLS • DEPLOY REPLACES CAMPAIGN SAVE`
+      : "COMPLETE THE CAMPAIGN TO UNLOCK";
+    this.show("operations-panel");
+  }
+
+  startPlus() {
+    const inventory = this.game.checkpoints.loadout();
+    if (!inventory) return this.operations();
+    this.showTransition(CAMPAIGN[0],{chapter:0,run:createRun("plus"),inventory});
+  }
+
   syncCampaign() {
     const save = this.game.checkpoints.read();
     const button = document.querySelector("#continue-save");
     button.hidden = !save;
     if (!save) return;
     const chapter = save.travel?.chapter ?? save.latest.snapshot.chapter;
-    button.textContent = "CONTINUE • " + CAMPAIGN[chapter].name.toUpperCase();
+    const run = save.travel?.run ?? save.latest?.snapshot.run;
+    button.textContent = (run?.mode==="plus" ? "CONTINUE NG+ • " : "CONTINUE • ") + CAMPAIGN[chapter].name.toUpperCase();
   }
 
   showTransition(next, launch = null) {
@@ -82,7 +98,7 @@ export class Menu{
       ? `+1 SKILL POINT  /  ${previous.score} PTS  /  ${previous.bonuses} BONUS OBJECTIVES`
       : `[J] FIELD KIT  /  ${index + 1} STARTING PT  /  [M] MAP`;
     const heading = launch ? (launch.solo ? "STANDALONE" : "ROLL CALL") : CAMPAIGN[index-1].name + " CLEARED";
-    document.querySelector("#cleared").textContent = heading.toUpperCase() + "  /  " + (index + 1) + " OF " + CAMPAIGN.length;
+    document.querySelector("#cleared").textContent = (run.mode==="plus" ? "NEW GAME+ / " : "") + heading.toUpperCase() + "  /  " + (index + 1) + " OF " + CAMPAIGN.length;
     document.querySelector("#next-name").textContent = next.name.toUpperCase();
     document.querySelector("#source").textContent = story.source.toUpperCase();
     document.querySelector("#transmission").textContent = story.dispatch;
@@ -132,6 +148,8 @@ export class Menu{
         return;
       }
       if (chapter !== undefined) return this.showTransition(CAMPAIGN[chapter], { chapter:Number(chapter), solo:true });
+      if (action === "operations") return this.operations();
+      if (action === "plus") return this.startPlus();
       if (action === "load-save") return this.game.continueCampaign();
       if (action === "save-quit") {
         if (this.game.checkpoints.capture("field", "FIELD SAVE")) this.game.returnToMenu();
@@ -149,10 +167,12 @@ export class Menu{
       if (action === "restart") {
         const { chapter, solo } = this.game;
         this.game.returnToMenu();
+        if (this.game.run.mode === "plus") return this.startPlus();
         return this.showTransition(CAMPAIGN[solo ? chapter : 0], { chapter:solo ? chapter : 0, solo });
       }
       if (action === "restart-checkpoint") this.game.restartCheckpoint();
       if (action === "main-menu") {
+        if (button.id === "leave-briefing" && this.launch?.run?.mode === "plus" && !this.launch.previous) return this.operations();
         if (button.id === "leave-briefing" && this.launch) return this.show(this.launch.solo ? "chapters-panel" : "main-menu");
         this.game.returnToMenu();
       }
@@ -225,7 +245,7 @@ export class Menu{
     if (victory && !game.solo) {
       const {title,report} = ending(game.run,game.kit.complete);
       document.querySelector("#result-kicker").textContent = "ROLL CALL / " + title;
-      outcome.textContent = report;
+      outcome.textContent = report + (game.loadoutSaved ? "   •   New Game+ ready in Special Operations." : "   •   Could not save the loadout. Check browser storage.");
     }
     const rank = document.querySelector("#mission-rank");
     rank.classList.toggle("hidden", !victory || !rankReport);

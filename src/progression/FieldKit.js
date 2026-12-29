@@ -27,12 +27,13 @@ export class FieldKit {
   constructor(chapter, state = {}) {
     this.chapter = chapter;
     this.finds = new Set((state.finds ?? []).filter(id => findByType.has(id)));
-    this.learned = new Set();
+    this.inherited = new Set((state.inherited ?? []).filter(find));
+    this.learned = new Set(this.inherited);
     for (const id of state.learned ?? []) this.learn(id);
   }
 
   get points() {
-    return this.chapter + 1 + this.modules - [...this.learned].reduce((sum,id) => sum + find(id).cost, 0);
+    return this.chapter + 1 + this.modules - [...this.learned].reduce((sum,id) => sum + (this.inherited.has(id) ? 0 : find(id).cost), 0);
   }
 
   get modules() { return [...this.finds].filter(id => findByType.get(id).module).length; }
@@ -66,5 +67,5 @@ export class FieldKit {
     return true;
   }
 
-  serialize() { return { learned:[...this.learned], finds:[...this.finds] }; }
+  serialize() { return { learned:[...this.learned], finds:[...this.finds], inherited:[...this.inherited] }; }
 }

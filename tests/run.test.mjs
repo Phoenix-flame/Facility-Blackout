@@ -63,3 +63,30 @@ test("the rescue tally and broadcast route lead to four endings plus the inquiry
   }
   assert.equal(titles.size,4);
 });
+
+import { FieldKit } from "../src/progression/FieldKit.js";
+import { combatSettings } from "../src/progression/Run.js";
+import { DIFFICULTIES } from "../src/data/gameConfig.js";
+import { CheckpointManager } from "../src/core/CheckpointManager.js";
+
+test("NG+ inherits gear and free skills, resets finds and scales difficulty exactly once",()=>{
+  const storage = new Map();
+  const game = {weapons:{serialize:()=>({owned:[true,true],heat:90})},player:{armor:33,shield:{charges:2}},
+    kit:{learned:new Set(["medic","vitals"])}};
+  const saves = new CheckpointManager(game,{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)});
+  assert.equal(saves.loadout(),null);
+  assert.ok(saves.saveLoadout());
+  const inventory = saves.loadout();
+  assert.equal(inventory.weapons.heat,0);
+  assert.equal(inventory.armor,33);
+  const kit = new FieldKit(0,inventory.kit);
+  assert.ok(kit.has("vitals"));
+  assert.equal(kit.tapeCount,0);
+  assert.ok(kit.learn("loader"));
+  assert.equal(new FieldKit(0,kit.serialize()).points,0);
+  const base = DIFFICULTIES.Operative;
+  assert.equal(combatSettings(base,createRun("plus")).health,1.35);
+  assert.equal(base.health,1);
+  game.solo = true;
+  assert.equal(saves.saveLoadout(),false);
+});
