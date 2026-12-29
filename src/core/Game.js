@@ -1,3 +1,4 @@
+import { RenderStats } from "../effects/RenderStats.js";
 import { SmokeAndDebris } from "../effects/SmokeAndDebris.js";
 import { loadSettings } from "../data/graphicsPresets.js";
 import { FieldKit } from "../progression/FieldKit.js";
@@ -71,6 +72,7 @@ export class Game {
     this.scene.fog = new THREE.FogExp2(0x07100d, .022);
     this.camera = new THREE.PerspectiveCamera(this.settings.fov, 16 / 9, .05, 130);
     this.renderer = new THREE.WebGLRenderer({ antialias:false, powerPreference:"high-performance" });
+    this.renderStats = new RenderStats(this.renderer);
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMappingExposure = 1.65;
@@ -312,13 +314,19 @@ export class Game {
   }
 
   loop() {
-    const realDt = Math.min(.05, this.clock.getDelta() || .016);
+    const seconds = this.clock.getDelta() || .016;
+    const realDt = Math.min(.05, seconds);
     const dt = this.time.step(realDt, this.state === "playing");
     const time = (this.stats?.time || 0) + dt;
     try {
       if (dt > 0) this.update(dt, time);
-      if (this.level) this.level.effects.render();
-      else this.renderer.render(this.scene, this.camera);
+      this.renderStats.begin(seconds, this.state === "playing" && (this.debugMode || this.settings.showFps));
+      try {
+        if (this.level) this.level.effects.render();
+        else this.renderer.render(this.scene, this.camera);
+      } finally {
+        this.renderStats.end();
+      }
     } catch (error) { this.showError(error); }
     this.input.endFrame();
     requestAnimationFrame(this.loop);
