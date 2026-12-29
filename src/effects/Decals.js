@@ -57,6 +57,8 @@ export class Decals {
   }
 
   place(parent, point, normal, size, kind, angle = Math.random()*Math.PI*2, stretch = 1) {
+    // Static walls are drawn as instances. Marks live in the same zone.
+    if (parent.userData.wall) parent = this.game.level.zoneManager.groups.get(parent.userData.zoneId);
     const pool = this.marks[kind];
     let mark;
     if (pool.length >= limits[kind]) mark=pool.shift();

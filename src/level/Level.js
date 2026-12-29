@@ -1,3 +1,4 @@
+import { batchWalls } from "./WallBatches.js";
 import { Destruction } from "./Destruction.js";
 import { advanceWaves } from "../combat/reinforcements.js";
 import { FINDS } from "../data/collectibles.js";
@@ -65,6 +66,7 @@ export class Level {
     });
     for (const material of textured) applyParallax(material, game.settings);
     this.destruction = new Destruction(this);
+    batchWalls(this.wallMeshes);
     this.details = dressLevel(this);
     this.destruction.build();
     this.lighting = new Lighting(this);
