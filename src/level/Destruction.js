@@ -1,3 +1,4 @@
+import { DetailBatch } from "./DetailBatch.js";
 import * as THREE from "three";
 import { blockedByCover } from "../combat/blast.js";
 import { grilleLayout, fracture, splitStrip } from "./fracture.js";
@@ -53,10 +54,11 @@ export class Destruction {
       const batch = new THREE.InstancedMesh(new THREE.BoxGeometry(),
         new THREE.MeshStandardMaterial({roughness:.48,metalness:.37}),
         panels.reduce((sum,p)=>sum+p.parts.length,0));
-      batch.receiveShadow = true;
+      // Keep an independent CPU raycast proxy for shots from any direction.
       batch.userData.zoneId = zone.id;
       batch.userData.grille = true;
-      this.level.zoneManager.groups.get(zone.id).add(batch);
+      const { group, batches } = this.level.details.get(zone.id);
+      batches.push(new DetailBatch(group,batch.geometry,batch.material,panels.flatMap(p=>p.parts)));
       this.batches.push(batch);
       for (const panel of panels) panel.batch = batch;
       this.rebuild(batch);
@@ -64,17 +66,15 @@ export class Destruction {
   }
 
   rebuild(batch) {
-    // Compact the instance array so both rendering and raycasts skip holes.
+    // Rebuild hit surfaces only when fragments break or a save is loaded.
     batch.count = 0;
     for (const panel of this.panels) {
       if (panel.batch !== batch) continue;
       for (const part of panel.parts) {
         if (part.broken) continue;
-        batch.setMatrixAt(batch.count,part.matrix);
-        batch.setColorAt(batch.count++,new THREE.Color(part.color));
+        batch.setMatrixAt(batch.count++,part.matrix);
       }
     }
-    batch.instanceMatrix.needsUpdate = batch.instanceColor.needsUpdate = true;
     batch.boundingSphere = null;
   }
 

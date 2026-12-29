@@ -50,6 +50,11 @@ export class Visibility {
       batch.count = count;
       if (changed) batch.instanceMatrix.needsUpdate = true;
     }
+    for (const {group,batches,signs} of this.level.details.values()) {
+      if (!group.parent.visible) continue;
+      for (const batch of batches) batch.prepare(this);
+      for (const sign of signs) sign.visible = this.pointVisible(sign.position,1.15);
+    }
     for (const enemy of game.enemies.items) {
       this.show(enemy.mesh, (enemy.alive || enemy.stateTime < 2.4) && this.inView(enemy.mesh,2.4));
       if (!enemy.mesh.visible) continue;

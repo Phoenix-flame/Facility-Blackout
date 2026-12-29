@@ -1,3 +1,4 @@
+import { DetailBatch } from "./DetailBatch.js";
 import * as THREE from "three";
 import { cellCenter } from "../shared/math.js";
 import { TILE, WALL_HEIGHT } from "../data/worldConfig.js";
@@ -38,20 +39,21 @@ export function dressLevel(level) {
   const tube = new THREE.CylinderGeometry(1,1,1,6);
   const steel = new THREE.MeshStandardMaterial({roughness:.72, metalness:.24});
   const up = new THREE.Vector3(0,1,0);
-  const details = [];
+  const details = new Map();
   for (const zone of level.data.zones) {
     const group = new THREE.Group();
     group.name = "Maintenance details";
     level.zoneManager.groups.get(zone.id).add(group);
-    details.push(group);
-    const boxes = [], tubes = [], cases = [];
+    const batches = [], signs = [];
+    details.set(zone.id,{group,batches,signs});
+    const boxes = [], tubes = [];
     const part = new THREE.Object3D();
     function box(x,y,z,w,h,d,color,yaw=0) {
       part.position.set(x,y,z);
       part.rotation.set(0,yaw,0);
       part.scale.set(w,h,d);
       part.updateMatrix();
-      boxes.push([part.matrix.clone(),color]);
+      boxes.push({matrix:part.matrix.clone(),color});
     }
     function cable(a,b,r,color) {
       const axis = b.clone().sub(a);
@@ -59,7 +61,7 @@ export function dressLevel(level) {
       part.scale.set(r,axis.length()+.018,r);
       part.quaternion.setFromUnitVectors(up,axis.normalize());
       part.updateMatrix();
-      tubes.push([part.matrix.clone(),color]);
+      tubes.push({matrix:part.matrix.clone(),color});
     }
     const accent = zone.palette.accent;
     const here = ([x,z]) => level.zoneManager.zoneAtCell(x,z) === zone;
@@ -71,7 +73,7 @@ export function dressLevel(level) {
       box(x,y+1.84,z,.95,.28,.59,0x283939);
       box(x,y+1.98,z,.94,.045,.58,accent);
       for (const s of [-1,1]) box(x+s*.29,y+1.92,z,.07,.17,.62,0x76807b);
-      cases.push({ crate, start, end:boxes.length });
+      for (let i=start;i<boxes.length;i++) boxes[i].crate = crate;
       for (let i=0;i<8;i++) {
         const a=random.range(0,Math.PI*2), r=random.range(1.4,2.25);
         box(x+Math.cos(a)*r,y+.015+i*.002,z+Math.sin(a)*r,.33,.007,.47,
@@ -80,7 +82,7 @@ export function dressLevel(level) {
     }
     // Use exposed wall faces, leaving breaker panels and roof parapets clear.
     const {min,max} = zone.bounds;
-    const signs = [];
+    const locations = [];
     for (let z=min[1];z<=max[1];z++) for (let x=min[0];x<=max[0];x++) {
       if (level.isSolidCell(x,z)) continue;
       for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
@@ -88,7 +90,7 @@ export function dressLevel(level) {
         if (level.data.id === "storm" && (x+dx===0 || z+dz===0 || x+dx===max[0] || z+dz===max[1])) continue;
         if (level.data.breakers?.some(b=>b.cell[0]===x && b.cell[1]===z)) continue;
         const wx=cellCenter(x)+dx*(TILE/2-.06), wz=cellCenter(z)+dz*(TILE/2-.06);
-        if ((x*13+z*7)%11===0) signs.push([wx,wz,Math.atan2(-dx,-dz)]);
+        if ((x*13+z*7)%11===0) locations.push([wx,wz,Math.atan2(-dx,-dz)]);
         else if ((x*17+z*11)%5===0) {
           for (const side of [-.26,.26]) {
             const a = new THREE.Vector3(wx-.12*dx+side*dz,0,wz-.12*dz+side*dx);
@@ -100,14 +102,15 @@ export function dressLevel(level) {
         }
       }
     }
-    if (signs.length) {
+    if (locations.length) {
       const material = warning(zone);
       const geometry = new THREE.PlaneGeometry(2.16,.72);
-      for (const [x,z,yaw] of signs.slice(0,5)) {
+      for (const [x,z,yaw] of locations.slice(0,5)) {
         const sign = new THREE.Mesh(geometry,material);
         sign.position.set(x,1.82,z);
         sign.rotation.y = yaw;
         group.add(sign);
+        signs.push(sign);
       }
     }
     if (level.data.id !== "storm") for (const [cx,cz] of level.data.lights.filter(here)) {
@@ -125,22 +128,7 @@ export function dressLevel(level) {
     }
     for (const [geometry,instances] of [[cube,boxes],[tube,tubes]]) {
       if (!instances.length) continue;
-      const batch = new THREE.InstancedMesh(geometry,steel,instances.length);
-      instances.forEach(([matrix,color],i)=>{
-        batch.setMatrixAt(i,matrix);
-        batch.setColorAt(i,new THREE.Color(color));
-      });
-      if (instances === boxes) {
-        const hidden = new THREE.Matrix4().makeScale(0,0,0);
-        for (const { crate, start, end } of cases) {
-          crate.setCaseVisible = visible => {
-            for (let i=start;i<end;i++) batch.setMatrixAt(i, visible ? boxes[i][0] : hidden);
-            batch.instanceMatrix.needsUpdate = true;
-          };
-        }
-      }
-      batch.receiveShadow = true;
-      group.add(batch);
+      batches.push(new DetailBatch(group,geometry,steel,instances));
     }
   }
   return details;
