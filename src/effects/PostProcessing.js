@@ -114,10 +114,16 @@ export class PostProcessing {
     this.temporal = new TemporalAA(format, this.quad, level.game.camera, displayShader);
   }
 
+  invalidate() {
+    this.temporal.reset();
+    this.level.visibility.revision++;
+  }
+
   render() {
     const { game, scene } = this.level;
     const { renderer, camera, settings } = game;
     this.level.visibility.update();
+    this.level.lighting.prepareShadows();
     const u = this.quad.material.uniforms;
     const { zoneManager, zoneMaterials, scenery, data } = this.level;
     // Leave floodwater and the rooftop film to their planar reflectors.

@@ -68,6 +68,8 @@ export class Lighting {
     this.level = level;
     this.time = 0;
     this.matrix = new THREE.Matrix4();
+    this.shadowCamera = new THREE.Matrix4();
+    this.lastShadow = -Infinity;
     const rooftop = level.data.id === "storm";
     this.directional = directionalLight(level, rooftop);
     const ambient = new THREE.HemisphereLight(0xb6c4ca, 0x857669, rooftop ? 1.35 : 1.05);
@@ -99,6 +101,28 @@ export class Lighting {
       this.dust.frustumCulled = false;
       level.group.add(this.dust);
     }
+  }
+
+  prepareShadows() {
+    const { game, visibility } = this.level;
+    const { flashlight, camera } = game;
+    if (!game.settings.shadows) return;
+    // Keep the spotlight locked to the camera. Animated casters refresh at
+    // 30 Hz, with immediate updates for changes to the set of visible objects.
+    const refresh = visibility.revision !== this.shadowRevision || this.time-this.lastShadow >= 1/30-1e-6;
+    const sun = this.directional.shadow, beam = flashlight.shadow;
+    sun.autoUpdate = beam.autoUpdate = false;
+    if (refresh || !sun.map) {
+      sun.needsUpdate = true;
+      this.lastShadow = this.time;
+      this.shadowRevision = visibility.revision;
+    }
+    if (flashlight.visible && (refresh || !this.beamVisible || !beam.map ||
+        !this.shadowCamera.equals(camera.matrixWorld))) {
+      beam.needsUpdate = true;
+      this.shadowCamera.copy(camera.matrixWorld);
+    }
+    this.beamVisible = flashlight.visible;
   }
 
   contact(position, diameter) {

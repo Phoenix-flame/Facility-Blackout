@@ -81,7 +81,7 @@ export class Game {
   }
 
   applySettings() {
-    this.level?.effects.temporal.reset();
+    this.level?.effects.invalidate();
     const dimensions = this.settings.resolution === "native"
       ? [Math.max(640, innerWidth), Math.max(360, innerHeight)]
       : this.settings.resolution.split("x").map(Number);
@@ -447,7 +447,7 @@ export class Game {
   }
 
   restoreSnapshot(snapshot) {
-    this.level.effects.temporal.reset();
+    this.level.effects.invalidate();
     this.stats = JSON.parse(JSON.stringify(snapshot.stats));
     this.director.restore(snapshot.director, this.stats);
     this.level.restore(snapshot.level);

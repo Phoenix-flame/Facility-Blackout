@@ -11,6 +11,7 @@ export class Visibility {
     this.frustum = new THREE.Frustum();
     this.sphere = new THREE.Sphere();
     this.walls = new Set();
+    this.revision = 0;
   }
 
   update() {
@@ -18,6 +19,7 @@ export class Visibility {
     const { camera, settings } = game;
     if (this.zone !== zoneManager.currentId) {
       this.zone = zoneManager.currentId;
+      this.revision++;
       this.walls.clear();
       for (const mesh of wallMeshes) {
         if (mesh.scale.y < 1 || !zoneManager.isZoneVisible(mesh.userData.zoneId)) continue;
@@ -44,15 +46,23 @@ export class Visibility {
         }
         count++;
       }
+      if (changed || count !== batch.count) this.revision++;
       batch.count = count;
       if (changed) batch.instanceMatrix.needsUpdate = true;
     }
     for (const enemy of game.enemies.items) {
-      enemy.mesh.visible = (enemy.alive || enemy.stateTime < 2.4) && this.inView(enemy.mesh,2.4);
+      this.show(enemy.mesh, (enemy.alive || enemy.stateTime < 2.4) && this.inView(enemy.mesh,2.4));
     }
-    for (const item of pickups) item.mesh.visible = item.active && this.inView(item.mesh,.9);
-    for (const crate of crates) crate.mesh.visible = crate.active && this.inView(crate.mesh,1.65);
-    for (const barrel of barrels) barrel.mesh.visible = barrel.active && this.inView(barrel.mesh,1);
+    for (const item of pickups) this.show(item.mesh,item.active && this.inView(item.mesh,.9));
+    for (const crate of crates) this.show(crate.mesh,crate.active && this.inView(crate.mesh,1.65));
+    for (const barrel of barrels) this.show(barrel.mesh,barrel.active && this.inView(barrel.mesh,1));
+  }
+
+  show(mesh, visible) {
+    // Collection and destruction also change mesh.visible outside this pass.
+    if (mesh.userData.submitted !== visible) this.revision++;
+    mesh.userData.submitted = visible;
+    mesh.visible = visible;
   }
 
   inView(mesh,radius) {
