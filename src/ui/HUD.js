@@ -37,10 +37,10 @@ export class HUD{
   }
 
   setChapter(index, data) {
-    this.root.querySelector("#objective small").textContent = this.game.run.mode==="daily" ? "DAILY • "+this.game.run.date : this.game.solo ? "STANDALONE MISSION" : `${this.game.run.mode==="plus" ? "NG+ • " : ""}CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
+    this.root.querySelector("#objective small").textContent = this.game.run.mode==="survival" ? "SURVIVAL • LAST WARD" : this.game.run.mode==="daily" ? "DAILY • "+this.game.run.date : this.game.solo ? "STANDALONE MISSION" : `${this.game.run.mode==="plus" ? "NG+ • " : ""}CHAPTER ${index + 1} / ${CAMPAIGN.length}`;
     this.enemyDebug.sync();
     this.minimap.setChapter(data.mission
-      ? { upload:data.mission?.stations.length===4 ? "L / R / P • T SEND" : "L / R  •  T SEND", rescue:"O  TANK • A / B  WARDS", drain:data.mission?.stations.length===1 ? "E BYPASS" : "W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
+      ? { survival:"CLEAR 3 WAVES", upload:data.mission?.stations.length===4 ? "L / R / P • T SEND" : "L / R  •  T SEND", rescue:"O  TANK • A / B  WARDS", drain:data.mission?.stations.length===1 ? "E BYPASS" : "W / E  PUMPS", chord:"A / B / C  RESONATORS", relay:"K  CORE" }[data.mission.type] + "    ↑  EXIT"
       : "K KEY • T POWER • ◇ GRID");
     this.key.querySelector("small").textContent = data.mission ? "CHAPTER" : "RED KEY";
     this.key.querySelector("span").textContent = data.mission ? "0" + (index + 1) : "◆";

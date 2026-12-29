@@ -38,6 +38,9 @@ export function prepareDeck(data,run,chapter) {
       if (row[2]==="armor-full") row[2]="armor-shard";
     }
   }
+  if (run.mode==="survival") {
+    return {...data,pickups,enemies:[],mission:{type:"survival",stations:[]}};
+  }
   let {mission,enemies} = data;
   if (run.choices.flood === "bypass") {
     if (data.id === "flood") mission = {...mission,stations:mission.stations.filter(s=>s.id==="E"),bonusTime:25};

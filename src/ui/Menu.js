@@ -48,6 +48,9 @@ export class Menu{
   }
 
   operations() {
+    const difficulty = this.game.difficultyName;
+    const record = this.game.loadJson("facility-blackout-survival-"+difficulty);
+    document.querySelector("#survival-status").textContent = `${difficulty.toUpperCase()} / BEST ${record.waves ?? 0} WAVES / ${record.score ?? 0} PTS`;
     const {chapter,run} = dailyOperation();
     const best = localStorage.getItem("facility-blackout-best-daily-"+run.date+"-Operative");
     document.querySelector("#daily-rules").textContent = CAMPAIGN[chapter].name+" / "+dailyBrief(run);
@@ -154,6 +157,7 @@ export class Menu{
         return;
       }
       if (chapter !== undefined) return this.showTransition(CAMPAIGN[chapter], { chapter:Number(chapter), solo:true });
+      if (action === "survival") return this.game.start({chapter:2,solo:true,run:createRun("survival")});
       if (action === "daily") {
         const daily = dailyOperation();
         return this.showTransition(CAMPAIGN[daily.chapter],daily);
@@ -176,7 +180,7 @@ export class Menu{
       if (action === "restart-level") this.game.restartChapter();
       if (action === "restart") {
         const { chapter, solo } = this.game;
-        if (this.game.run.mode === "daily") return this.game.restartChapter();
+        if (["daily","survival"].includes(this.game.run.mode)) return this.game.restartChapter();
         this.game.returnToMenu();
         if (this.game.run.mode === "plus") return this.startPlus();
         return this.showTransition(CAMPAIGN[solo ? chapter : 0], { chapter:solo ? chapter : 0, solo });
@@ -262,6 +266,17 @@ export class Menu{
       const best = localStorage.getItem("facility-blackout-best-daily-"+game.run.date+"-Operative");
       document.querySelector("#result-kicker").textContent = "DAILY / "+game.run.date+" UTC • BEST "+(best ?? "—");
     }
+    const survival = game.run.mode==="survival";
+    if (survival) {
+      const key = "facility-blackout-survival-"+game.difficultyName;
+      const best = game.loadJson(key);
+      const waves = game.level.mission.cleared;
+      const record = {waves:Math.max(waves,best.waves ?? 0),score:Math.max(stats.score,best.score ?? 0)};
+      localStorage.setItem(key,JSON.stringify(record));
+      outcome.hidden = false;
+      outcome.textContent = `${waves} waves cleared. Personal best on ${game.difficultyName} • ${record.waves} waves / ${record.score} points.`;
+      document.querySelector("#result-kicker").textContent = "SURVIVAL • LAST WARD";
+    }
     const rank = document.querySelector("#mission-rank");
     rank.classList.toggle("hidden", !victory || !rankReport);
     if (rankReport) {
@@ -272,12 +287,12 @@ export class Menu{
     total.classList.toggle("hidden", game.solo);
     const bonuses = (game.previous.bonuses ?? 0) + stats.optionalCompleted;
     total.textContent = `CAMPAIGN • ${game.previous.score + stats.score} PTS • ${game.formatTime(game.previous.time + stats.time)} • ${bonuses} BONUSES`;
-    document.querySelector("#checkpoint-result-button").classList.toggle("hidden", !game.checkpoints.latest || victory);
+    document.querySelector("#checkpoint-result-button").classList.toggle("hidden", !game.checkpoints.latest || victory || survival);
     const rows = [
       ["SCORE", stats.score], ["TIME", game.formatTime(stats.time)],
       ["HOSTILES", stats.enemiesDefeated + "/" + stats.totalEnemies],
       ["ACCURACY", (stats.shotsFired ? Math.round(stats.shotsHit / stats.shotsFired * 100) : 0) + "%"],
-      ["DAMAGE", stats.damageReceived], ["OPTIONAL", stats.optionalCompleted + "/" + stats.optionalTotal]
+      ["DAMAGE", stats.damageReceived], survival ? ["WAVES",game.level.mission.cleared] : ["OPTIONAL", stats.optionalCompleted + "/" + stats.optionalTotal]
     ];
     rows.push(["SHIFT TAPES", game.kit.tapeCount + (game.solo ? "/2" : "/12")], ["MODULES", game.kit.modules + (game.solo ? "/1" : "/6")]);
     if (game.level.rescue) rows.push(["RESPONDERS",rescued(game.run)+(game.solo ? "/1" : "/6")]);

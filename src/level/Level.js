@@ -1,3 +1,4 @@
+import { Survival } from "../objectives/Survival.js";
 import { RescueSite } from "./RescueSite.js";
 import { Visibility } from "./Visibility.js";
 import { batchWalls } from "./WallBatches.js";
@@ -56,7 +57,8 @@ export class Level {
     this.powerOn = false;
     this.extractionUnlocked = false;
     this.secretFound = false;
-    this.mission = data.mission ? new ChapterMission(data.mission, game.random) : null;
+    this.mission = data.mission?.type === "survival" ? new Survival(data.mission) :
+      data.mission ? new ChapterMission(data.mission, game.random) : null;
     this.build();
     if (this.mission) this.scenery = new ChapterScenery(this);
     const textured = new Set();
@@ -343,7 +345,7 @@ export class Level {
       this.scenery.update(dt, player);
       if (this.mission.upload && !this.mission.ready) this.updateTransmission(dt, player);
       const seconds = Math.ceil(this.mission.remaining);
-      if (this.mission.tick(dt)) {
+      if (this.mission.tick(dt,this.game)) {
         this.game.audio.tone("locked");
         this.game.hud.notify("CORE DISCHARGED — COLLECT A NEW ONE");
         this.syncMission();

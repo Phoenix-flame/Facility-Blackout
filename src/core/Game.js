@@ -202,6 +202,7 @@ export class Game {
       this.player.shield.charges = charges;
     }
     if (data.mission) this.level.syncMission();
+    if (!checkpoint && this.run.mode==="survival") this.weapons.unlock(3,90);
     if (!checkpoint && this.chapter >= 3 && !this.weapons.owned[3]) this.weapons.unlock(3, 70);
     if (!checkpoint && this.run.mode === "daily") dailyKit(this);
     if (!checkpoint) {
@@ -219,7 +220,8 @@ export class Game {
     this.hud.setChapter(this.chapter, data);
     this.hud.updateKit();
     if (!checkpoint && this.level.mission?.phrase) this.level.playPhrase();
-    if (!checkpoint) this.hud.notify(`CHAPTER ${this.chapter + 1} — ${data.name.toUpperCase()}`);
+    if (!checkpoint && this.run.mode==="survival") this.hud.notify("WARD SURVIVAL • ALL WEAPONS ONLINE");
+    else if (!checkpoint) this.hud.notify(`CHAPTER ${this.chapter + 1} — ${data.name.toUpperCase()}`);
     if (checkpoint) this.hud.notify(`CHECKPOINT RESTORED — ${checkpoint.label}`);
   }
 
@@ -379,6 +381,7 @@ export class Game {
     this.audio.pauseGameplay();
     document.exitPointerLock?.();
     document.querySelector("#save-quit").hidden = this.solo;
+    document.querySelector("#pause-menu [data-action=restart-checkpoint]").hidden = this.run.mode==="survival";
     document.querySelector("#pause-menu [data-action=main-menu]").textContent = this.solo ? "END MISSION" : "QUIT TO LAST SAVE";
     this.menu.show("pause-menu");
     document.querySelector("#pointer-prompt").classList.remove("active");
@@ -511,6 +514,13 @@ export class Game {
   victory() {
     if (this.state !== "playing") return;
     this.state = "victory";
+    if (this.run.mode === "survival") {
+      this.audio.pauseGameplay();
+      document.exitPointerLock?.();
+      this.audio.tone("win");
+      this.hud.show(false);
+      return this.menu.showResult(true,this.stats);
+    }
     this.loadoutSaved = this.checkpoints.saveLoadout();
     this.checkpoints.clearCampaign();
     this.audio.pauseGameplay();

@@ -287,6 +287,22 @@ export class EnemyManager {
     }
   }
 
+  retireWave() {
+    // Character joints reuse cached geometry. Release only actor-owned GPU
+    // resources, including sentry tracks, before spawning the next group.
+    const shared = new Set(Object.values(this.geometryCache).flat(2));
+    const resources = new Set();
+    for (const enemy of this.items) {
+      enemy.mesh.traverse(part=>{
+        if (part.material) resources.add(part.material);
+        if (part.geometry && !shared.has(part.geometry)) resources.add(part.geometry);
+        if (part.isInstancedMesh) resources.add(part);
+      });
+    }
+    for (const resource of resources) resource.dispose();
+    this.clear();
+  }
+
   clear() {
     for (const enemy of this.items) enemy.mesh.parent?.remove(enemy.mesh);
     this.items.length = 0;
