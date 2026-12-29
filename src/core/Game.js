@@ -1,3 +1,4 @@
+import { rescued } from "../objectives/Distress.js";
 import { createRun, chapterSeed, prepareDeck } from "../progression/Run.js";
 import { RenderTargets } from "../effects/RenderTargets.js";
 import { AdaptiveQuality } from "../effects/AdaptiveQuality.js";
@@ -226,6 +227,7 @@ export class Game {
       this.weapons.restore(inventory.weapons);
       this.player.health = Math.max(60, inventory.health);
       this.player.armor = inventory.armor;
+      this.player.addArmor(10*rescued(this.run));
       this.player.shield.charges = inventory.charges;
       // Guarantee a usable primary even when the previous deck was rushed.
       if (!this.weapons.owned[1]) this.weapons.unlock(1, 8);
@@ -243,6 +245,7 @@ export class Game {
   finishChapter() {
     if (this.state !== "playing" || this.player.dead) return;
     const mission = this.level.mission;
+    if (this.level.rescue) this.run.responders[this.level.data.id] = this.level.rescue.status === "saved" ? "saved" : "lost";
     if (mission?.bonusEarned) {
       this.stats.optionalCompleted++;
       this.stats.score += 500;

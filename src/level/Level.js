@@ -1,3 +1,4 @@
+import { RescueSite } from "./RescueSite.js";
 import { Visibility } from "./Visibility.js";
 import { batchWalls } from "./WallBatches.js";
 import { Destruction } from "./Destruction.js";
@@ -70,6 +71,7 @@ export class Level {
     this.wallBatches = batchWalls(this.wallMeshes);
     this.details = dressLevel(this);
     this.destruction.build();
+    if (game.run?.mode !== "survival") this.rescue = new RescueSite(this);
     this.lighting = new Lighting(this);
     this.visibility = new Visibility(this);
     this.effects = new PostProcessing(this);
@@ -311,6 +313,7 @@ export class Level {
 
   update(dt, time, player) {
     this.zoneManager.update(player);
+    this.rescue?.update(dt,player);
     for (const station of this.breakers) if (station.travel < 1) station.update(dt);
     for (const door of this.doors) if (this.zoneManager.isZoneVisible(door.mesh.userData.zoneId)) door.update(dt);
     for (const pickup of this.pickups) if (this.zoneManager.isZoneActive(pickup.mesh.userData.zoneId)) pickup.update(dt, time, player);
@@ -568,6 +571,7 @@ export class Level {
   }
 
   interact(player) {
+    if (this.rescue?.prompt(player)) return this.rescue.interact();
     if (this.mission) return this.useInstrument(player);
     const station = this.stationInReach(player);
     if (station) return this.restoreCircuit(station, player);
@@ -581,6 +585,8 @@ export class Level {
   }
 
   interactionLabel(player) {
+    const rescue = this.rescue?.prompt(player);
+    if (rescue) return rescue;
     if (this.mission) {
       const station = this.nearbyInstrument(player);
       if (!station) return "";
@@ -667,7 +673,7 @@ export class Level {
     return {
       powerOn:this.powerOn, extractionUnlocked:this.extractionUnlocked, exitActive:this.exitActive, secretFound:this.secretFound,
       currentZone:this.zoneManager.currentId,
-      mission:this.mission?.serialize(),
+      mission:this.mission?.serialize(), rescue:this.rescue?.serialize(),
       grilles:this.destruction.serialize(),
       crateHealth:this.crates.map(crate => crate.health),
       brokenLamps:this.game.lowCostLights.map(light => !!light.userData.broken),
@@ -679,6 +685,8 @@ export class Level {
   }
 
   restore(state = {}) {
+    this.rescue?.restore(state.rescue);
+    this.rescue?.sync();
     if (state.mission) this.mission.restore(state.mission);
     this.powerOn = !!state.powerOn;
     this.extractionUnlocked = !!state.extractionUnlocked;

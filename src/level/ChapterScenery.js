@@ -16,7 +16,7 @@ function surface(width, height, paint) {
   return texture;
 }
 
-function marker(text, color) {
+export function marker(text, color) {
   const map = surface(128, 48, c => {
     c.fillStyle = "#071422";
     c.fillRect(0, 0, 128, 48);

@@ -145,3 +145,8 @@
   position:absolute; inset:0; margin:auto; pointer-events:none;
   width:min(100vw,calc(100vh * 16 / 9)); height:min(100vh,calc(100vw * 9 / 16));
 }
+
+#objective #distress { display:block; font-size:11px; color:#71eafa; margin-top:6px; letter-spacing:.04em }
+#objective #distress:empty { display:none }
+#objective #distress[data-status=lost] { color:#ff846d }
+#objective #distress[data-status=saved] { color:var(--acid) }

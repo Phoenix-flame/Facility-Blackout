@@ -1,3 +1,4 @@
+import { CALLS } from "../objectives/Distress.js";
 import { CAMPAIGN } from "../data/campaign.js";
 import { FINDS } from "../data/collectibles.js";
 
@@ -43,6 +44,7 @@ export function drawBriefing(data, solo) {
     mark(data.pickups.find(p=>p[2]==="red-key"), "K", "#ff6552");
     mark(data.switch.cell,"T","#fff0c7");
   }
+  mark(CALLS[data.id].beacon,"!","#56faff");
   mark(data.player,"S","#b8ff65");
   mark(data.exit.cell,"↑","#b8ff65");
 
