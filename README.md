@@ -27,13 +27,37 @@ Open `http://127.0.0.1:8131`. The included server deliberately uses a version-sp
 | Chapter | Objective | Optional challenge |
 | --- | --- | --- |
 | Sublevel R-07 | Recover the red key, restore power, defend the control room and reach the elevator. | Restore all three auxiliary circuits. |
-| The Drowned Line | Use the west and east valves in either order. The water slows movement until you drain the halls. | Open both valves within 45 seconds. |
+| The Drowned Line | Drain both halls in either order or choose the east bypass. The bypass leaves half the water and sends two crawlers into the ward. | Open both valves within 45 seconds or the bypass within 25 seconds. |
 | The Last Ward | Take oxygen from O to shelters A and B in either order. Return to O after the first delivery. | Supply both within 60 seconds. |
 | Echo Vault | Activate the coloured resonators in the displayed order. Press T to hear the phrase again. A wrong note resets the sequence. | Finish without a wrong note. |
-| Dead Air | Align aerials L and R, then activate T. Spend 16 seconds inside the ring while security attacks. Leaving pauses the transmission. | Send the whole broadcast without leaving the ring. |
+| Dead Air | Align L and R, then defend the ring at T for 16 seconds. The public route also requires relay P, a 24-second hold and a third security wave. Leaving pauses the transmission. | Send the whole broadcast without leaving the ring. |
 | Stormbreak | Carry a live core from the south mast to the north helipad in 22 seconds. A discharged core respawns at the mast. | Deliver a core within 12 seconds of pickup. |
 
 Use **M** for the chapter map. Lettered symbols mark interactable stations. The north arrow marks the exit and turns green when ready. Stand near a station and press **E** or **Space**.
+
+### Routes and distress calls
+
+Use **Mission Route** on the briefings for **The Drowned Line** and **Dead Air**. Review the map and consequences before deploying. Publishing the roll draws two extra drones to the rooftop. The broadcast choice and rescue tally determine which of four endings you see. Collecting all twelve tapes adds the inquiry scene to any ending.
+
+Six responders are stranded separately from the twelve ward workers. Each chapter offers one optional call. Press **E** at the cyan **!** to start its 45-second clock. The timer pauses with the game. Check your roster under **J → Mission briefing**.
+
+| Chapters | Side mission |
+| --- | --- |
+| Sublevel R-07 and Echo Vault | Go to **+** and press **E** to open the evacuation hatch. |
+| The Drowned Line and Dead Air | Activate **+** and defend the responder within four metres for six seconds. Moving away pauses the defense while the rescue clock continues. |
+| The Last Ward and Stormbreak | Collect the supply marked `*` with **E**, then reach **+** and press **E**. |
+
+Each rescue earns 750 points, one shield charge and 10 armor on every later deck, up to 100 armor. Missing the deadline or leaving the deck without a rescue loses that responder. Checkpoints include the timer, supplies and defense progress.
+
+Weapons, ammo, healing and armor shuffle between existing supply positions within each sector on a fresh run. Restarts and saved games keep the layout. Keys, skill modules and tapes have fixed locations.
+
+### Special Operations
+
+Open **Special Operations** from the main menu. Daily and Survival scores are local to this browser. Both modes leave the campaign slot alone.
+
+- **New Game+** unlocks on campaign completion. The last completed campaign supplies weapons, ammo, armor, banked shield charges and installed skills. You start at full health with extra pistol cells. Inherited skills cost no new points. Finds, decisions and responder outcomes reset. Hostiles have 35% more health, deal 20% more damage and attack 15% more frequently. Deploying replaces the active campaign save.
+- **Survival** starts in the Last Ward with all four weapons. Each wave increases health and damage. Groups grow to a maximum of twelve enemies. Each clear restores health and ammunition and gives nine seconds to regroup. Every third clear grants a shield charge. Leave by the north lift after wave three or stay for a higher score. Death ends the run. Records track score and cleared waves separately by difficulty.
+- **Daily Challenge** rotates at midnight UTC. Everyone gets the same chapter, supply layout, Operative difficulty, enemy modifier and equipment rule for that date. Check the rules before deploying or in the Field Kit. The daily uses the standard mission route. Play Again retries the same challenge.
 
 ### Field Kit and collectibles
 
@@ -180,7 +204,8 @@ The first group arrives when you start the objective. Later waves can arrive ear
 | --- | ---: | ---: | ---: | ---: |
 | Control room · 34 s override | 2 | 8 s | 11 s | 15 s |
 | Control room · 34 s override | 3 | 20 s | 23 s | 27 s |
-| Dead Air · 16 s upload | 2 | 6 s | 8 s | 10 s |
+| Dead Air · both routes | 2 | 6 s | 8 s | 10 s |
+| Dead Air · 24 s public upload | 3 | 17 s | 17 s | 17 s |
 
 Times are measured from the start of the objective. Enemy counts, damage, accuracy and mission timers stay fixed.
 
@@ -354,10 +379,10 @@ Milestones are ordered by dependency: combat feedback comes before larger encoun
 ### 0.14 — Replayability and challenge
 
 - Expand end-of-mission ranking with clear score breakdowns and stored personal bests per difficulty.
-- Randomize eligible pickups, patrol routes, and encounter compositions while keeping mandatory progression items fixed.
+- Extend supply randomization to patrol routes and encounter compositions while keeping mandatory progression items fixed.
 - Add optional challenge objectives such as no healing, all secrets, accuracy target, or time target.
-- Add New Game+ with remixed encounters, retained unlocks, and new upgrade combinations.
-- Add daily or user-entered seeds that reproduce placement and encounter decisions exactly.
+- Expand New Game+ with remixed encounters and new upgrade combinations.
+- Allow user-entered seeds alongside the UTC daily rotation.
 - Add a speedrun mode with an in-game timer, split times, deterministic seeds, and pause/loading rules.
 - Keep Recruit, Operative, and Nightmare distinct through AI behavior, resources, encounter composition, and checkpoint rules.
 
@@ -399,6 +424,8 @@ facility-blackout/
 │   ├── campaign.test.mjs
 │   ├── campaignSave.test.mjs
 │   ├── combatDirector.test.mjs
+│   ├── daily.test.mjs
+│   ├── distress.test.mjs
 │   ├── debris.test.mjs
 │   ├── fracture.test.mjs
 │   ├── enemyCombat.test.mjs
@@ -411,6 +438,8 @@ facility-blackout/
 │   ├── occlusion.test.mjs
 │   ├── renderStats.test.mjs
 │   ├── renderVisibility.js
+│   ├── run.test.mjs
+│   ├── survival.test.mjs
 │   ├── sight.test.mjs
 │   ├── textureNoise.test.mjs
 │   ├── verticalSlice.test.mjs
@@ -469,6 +498,7 @@ facility-blackout/
     │   ├── normalMap.js
     │   ├── occlusion.js
     │   ├── Pickup.js
+    │   ├── RescueSite.js
     │   ├── TextureFactory.js
     │   ├── textureNoise.js
     │   ├── Visibility.js
@@ -501,8 +531,13 @@ facility-blackout/
     │   └── Water.js
     ├── objectives/
     │   ├── ChapterMission.js
+    │   ├── Distress.js
+    │   ├── Survival.js
     │   └── TerminalDefense.js
     ├── progression/
+    │   ├── Daily.js
+    │   ├── Ending.js
+    │   ├── Run.js
     │   ├── FieldKit.js
     │   └── MissionRank.js
     ├── perception/

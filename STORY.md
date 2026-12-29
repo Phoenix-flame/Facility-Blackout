@@ -1,6 +1,6 @@
 # Facility Blackout · Operation Roll Call
 
-*Campaign story, including the ending and the twelve-tape epilogue.*
+*Campaign story, including all four endings and the twelve-tape epilogue.*
 
 ## The signature
 
@@ -24,6 +24,10 @@ The lift opens on a service route under the river. On the console, twelve badge 
 
 *Access expired. Presence unverified.*
 
+Six short calls follow on a second frequency. The response launch has a place for every member of its team, but each service hatch needs someone on the inside to release it. When you answer a call, the hatch starts a forty-five-second pressure cycle. After that it seals for the purge.
+
+Kit Rao, a fitter, is pinned behind the south hatch. June Moss has an air line snagged in the pump grating. Noor Bell needs a trauma bag. Leo Chen is locked inside the archive. Rosa West has security on her heels, and Sam Holt is stranded on the roof without a safety line. Each person you get out sends armor up in the next lift.
+
 ## II · The Drowned Line
 
 The lift stalls in water deep enough to drag at your boots. Mara tells you what she did.
@@ -37,6 +41,8 @@ You look at the water climbing up the lift doors. “Which wheel first?”
 “Whichever one you get to.”
 
 The west and east valves feed a gravity drain. Each turn gives you a little more speed. When the second hall empties, a pair of pressure gauges comes back online. Both needles sit in the red.
+
+There is a shortcut. Mara can divert the entire load to the east pump. The lift will run with the west hall still under water. If you choose the bypass, the first sound in the ward is the scrape of two sets of claws coming up through the drains.
 
 ## III · The Last Ward
 
@@ -64,6 +70,8 @@ For a moment your thumb rests over the cut switch. You send the whole reel to th
 
 The emergency channel belongs to the building until you align both aerials. Even then, your badge has to stay inside the induction ring to authenticate the correction. Leave the ring to take cover and the transmission waits for you.
 
+You can send the roll straight to dispatch or climb to the press relay and patch in every radio on the river. The public feed takes eight seconds longer. It also gives security time to launch two more drones toward the roof.
+
 Security closes in. Halfway through, the old all-clear cuts out. The channel is yours.
 
 “Dispatch, this is Seven. I signed without counting. Listen again.”
@@ -83,6 +91,15 @@ Inez counts the crew aboard. She steps in last. “Twelve.”
 You stand back to let her close the door.
 
 She reaches down. “Thirteen, Seven. You’re coming too.”
+
+## Four ways home
+
+The twelve cleaners and Seven board Rescue Six. On the river below, the response launch heads for the pier.
+
+- **No One Left** — You went public and brought all six responders home. Every tug reads the names back to Inez. You sign the corrected sheet on the pier.
+- **Open Record** — You went public, but the launch has empty seats. Families bring radios to the gate and demand a search.
+- **Safe Harbor** — Only dispatch heard the call. All eighteen survivors meet over breakfast to write a joint statement before the company can seal the record.
+- **The Empty Seats** — The company controls the private recording. Seven brings the unused life jackets ashore and writes the missing names on the first page.
 
 At dawn Mara meets you at the inquiry. The clerk has left a pencil on the table. This time you read the whole sheet before you sign.
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added campaign routes in The Drowned Line and Dead Air, six optional responder rescues, persistent consequences and four endings.
+- Weapon and supply locations now shuffle within each sector and persist across retries.
+- Added Special Operations with New Game+, escalating Survival waves and a daily UTC mission with two rotating modifiers.
+
 - Added optional adaptive quality targeting 60 FPS and a performance panel with frame timing, resolution, draw calls and triangles.
 - Batched wall and scenery geometry and culled hidden models, debris, particles and effects. Distant enemies use simpler geometry. Off-screen simulation and hit detection remain active.
 - Cached shadow maps and planar reflections, limited active lamps, shared a half-resolution pass for fog, reflections and ambient occlusion, and reduced temporal AA samples.
