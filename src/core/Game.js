@@ -102,6 +102,7 @@ export class Game {
   }
 
   resizeScene() {
+    this.lastRenderedState = null;
     const [width,height] = this.adaptive.dimensions(...this.renderSize);
     const canvas = this.renderer.domElement;
     if (canvas.width !== width || canvas.height !== height) this.renderer.setSize(width,height,false);
@@ -333,12 +334,17 @@ export class Game {
       if (dt > 0) this.update(dt, time);
       if (this.settings.adaptiveQuality && this.state === "playing" && !document.hidden &&
           this.adaptive.sample(seconds)) this.resizeScene();
-      this.renderStats.begin(seconds, this.state === "playing" && (this.debugMode || this.settings.showFps));
-      try {
-        if (this.level) this.level.effects.render();
-        else this.renderer.render(this.scene, this.camera);
-      } finally {
-        this.renderStats.end();
+      // Menus and pause overlays use the DOM. Keep their background until
+      // the world, camera or settings change, without submitting more frames.
+      if (this.state === "playing" || this.lastRenderedState !== this.state) {
+        this.renderStats.begin(seconds, this.state === "playing" && (this.debugMode || this.settings.showFps));
+        try {
+          if (this.level) this.level.effects.render();
+          else this.renderer.render(this.scene, this.camera);
+          this.lastRenderedState = this.state;
+        } finally {
+          this.renderStats.end();
+        }
       }
     } catch (error) { this.showError(error); }
     this.input.endFrame();
@@ -461,6 +467,7 @@ export class Game {
   }
 
   restoreSnapshot(snapshot) {
+    this.lastRenderedState = null;
     this.level.effects.invalidate();
     this.stats = JSON.parse(JSON.stringify(snapshot.stats));
     this.director.restore(snapshot.director, this.stats);
