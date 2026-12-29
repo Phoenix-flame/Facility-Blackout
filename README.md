@@ -211,7 +211,17 @@ Choose **Graphics Quality** in Settings. Presets leave resolution, field of view
 
 Light shafts need volumetric fog. Turn off **Lightning Flashes** to keep Stormbreak’s rain and wind without the sky flashes.
 
-Settings, difficulty, and the best score persist in `localStorage`. Add `?debug=true` to the URL to display coordinates, map cell, FPS, enemy-state totals, active projectiles, and active particles.
+**Adaptive Quality · 60 FPS** is off by default. When enabled, the game uses the selected resolution as a ceiling. Sustained slow frames lower each dimension in 10% steps, down to 60% of the selected size or 320×180, whichever is larger. Fog can drop from 12 to 8 samples and planar reflections can refresh at 20 Hz instead of 30 Hz. A longer run of smooth frames restores quality. The target depends on hardware and scene complexity. Turning the option off restores full quality immediately.
+
+**Performance Stats** shows FPS, frame time, current render size, draw calls and triangles for the entire frame, including shadows and reflections. **Submit** measures CPU time spent submitting the render work. **GPU** uses asynchronous WebGL timing when available and shows a dash otherwise. Compare the same camera angle and preset when testing changes. A frame that reuses a shadow map or reflection normally has fewer draws than a refresh frame.
+
+Settings, difficulty, and the best score persist in `localStorage`. Add `?debug=true` to display the performance panel and gameplay diagnostics, including position, enemy states, active projectiles and visible impact particles.
+
+### Rendering and visibility
+
+The renderer checks the camera frustum and skips objects fully covered by solid wall rows. It keeps a margin for shadow casters, tests the mirrored view on wet surfaces and keeps partial views through doorways. The minimap, collision, enemy simulation and bullet hits work independently of camera visibility. Wall and scenery batches submit visible instances together. Distant enemies use simpler geometry until the player moves closer or zooms in.
+
+Fog, screen-space reflections and ambient occlusion share a half-resolution pass. The composite uses depth to keep lighting from bleeding across edges. Contact shadows and temporal AA use the current render size. Render targets are reused across chapter loads and freed on return to the menu. A static pause screen redraws when settings change.
 
 ## Development roadmap
 
@@ -384,6 +394,7 @@ facility-blackout/
 ├── README.md
 ├── STORY.md
 ├── tests/
+│   ├── adaptiveQuality.test.mjs
 │   ├── ambientOcclusion.test.mjs
 │   ├── campaign.test.mjs
 │   ├── campaignSave.test.mjs
@@ -397,6 +408,9 @@ facility-blackout/
 │   ├── explosions.test.mjs
 │   ├── navigation.test.mjs
 │   ├── normalMap.test.mjs
+│   ├── occlusion.test.mjs
+│   ├── renderStats.test.mjs
+│   ├── renderVisibility.js
 │   ├── sight.test.mjs
 │   ├── textureNoise.test.mjs
 │   ├── verticalSlice.test.mjs
@@ -448,28 +462,36 @@ facility-blackout/
     │   ├── BreakerStation.js
     │   ├── ChapterScenery.js
     │   ├── Destruction.js
+    │   ├── DetailBatch.js
     │   ├── Door.js
     │   ├── fracture.js
     │   ├── Level.js
     │   ├── normalMap.js
+    │   ├── occlusion.js
     │   ├── Pickup.js
     │   ├── TextureFactory.js
     │   ├── textureNoise.js
+    │   ├── Visibility.js
+    │   ├── WallBatches.js
     │   └── ZoneManager.js
     ├── physics/
     │   └── CollisionSystem.js
     ├── audio/
     │   └── AudioManager.js
     ├── effects/
+    │   ├── AdaptiveQuality.js
     │   ├── debrisMotion.js
     │   ├── Decals.js
     │   ├── EmissiveBloom.js
     │   ├── ExplosionSystem.js
     │   ├── FresnelRim.js
+    │   ├── HalfResolution.js
     │   ├── ImpactSystem.js
     │   ├── Lighting.js
     │   ├── ParticleSystem.js
     │   ├── PostProcessing.js
+    │   ├── RenderStats.js
+    │   ├── RenderTargets.js
     │   ├── ScreenRays.js
     │   ├── ScreenSpaceAO.js
     │   ├── SmokeAndDebris.js
@@ -508,6 +530,12 @@ To run combat scenarios with the game's Three.js modules, open the browser conso
 
 ```js
 (await import("./tests/enemySimulation.js")).runEnemySimulation()
+```
+
+From the same console, check camera turns, occlusion, reflection visibility, wall hits and crate removal without starting a campaign.
+
+```js
+(await import("./tests/renderVisibility.js")).runRenderVisibility()
 ```
 
 ## Known limitations

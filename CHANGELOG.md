@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added optional adaptive quality targeting 60 FPS and a performance panel with frame timing, resolution, draw calls and triangles.
+- Batched wall and scenery geometry and culled hidden models, debris, particles and effects. Distant enemies use simpler geometry. Off-screen simulation and hit detection remain active.
+- Cached shadow maps and planar reflections, limited active lamps, shared a half-resolution pass for fog, reflections and ambient occlusion, and reduced temporal AA samples.
+- Reused render targets across chapters and stopped redrawing unchanged pause screens.
+
 - Added independently switchable screen-space floor reflections, directional contact shadows and temporal anti-aliasing. Existing graphics presets keep their quality tier.
 - Enemy hits leave directional blood or oil spray. Smoke drifts after explosions, and fragments bounce and settle.
 - Shots and explosions tear apart grilles and splinter crates. Checkpoints preserve broken grille segments and debris.
